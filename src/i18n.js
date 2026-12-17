@@ -67,7 +67,8 @@ const tr = {
   grBadJson: 'Bu bir Sayfa yedeği. Goodreads için indirdiğin "goodreads_library_export.csv" dosyasını seç.',
   grBadFile: 'Bu dosya Goodreads dışa aktarımı değil. Goodreads\'te "Export Library" ile indirdiğin "goodreads_library_export.csv" dosyasını seç.',
   grDone: 'Aktarım tamam', grAdded: '{n} kitap eklendi', grExisting: '{n} kitap zaten kitaplığındaydı',
-  grNone: 'Yeni kitap yok; hepsi zaten kitaplığında.', grRead: 'Okunmuş', ok: 'Tamam'
+  grNone: 'Yeni kitap yok; hepsi zaten kitaplığında.', grRead: 'Okunmuş', ok: 'Tamam',
+  grBroken: 'Dosya yarım ya da bozuk görünüyor. Goodreads\'ten "Export Library" ile yeniden indirip tekrar dene; kitaplığına hiçbir şey eklenmedi.'
 };
 
 const en = {
@@ -136,7 +137,8 @@ const en = {
   grBadJson: 'This is a Sayfa backup. For Goodreads, pick the "goodreads_library_export.csv" file you downloaded.',
   grBadFile: 'This isn’t a Goodreads export. Pick the "goodreads_library_export.csv" file you downloaded with "Export Library".',
   grDone: 'Import finished', grAdded: '{n} books added', grExisting: '{n} were already in your library',
-  grNone: 'No new books; they’re all in your library already.', grRead: 'Read', ok: 'OK'
+  grNone: 'No new books; they’re all in your library already.', grRead: 'Read', ok: 'OK',
+  grBroken: 'The file looks incomplete or damaged. Download it again with "Export Library" and try again; nothing was added to your library.'
 };
 
 export const DICT = { tr, en };

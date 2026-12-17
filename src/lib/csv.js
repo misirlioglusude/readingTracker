@@ -24,3 +24,10 @@ export function toCSV(header, rows) {
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   return [header.join(','), ...rows.map((r) => r.map(q).join(','))].join('\n');
 }
+
+/** Dosya tam mı: kapanmayan tırnak (yarım indirilmiş ya da elle bozulmuş dosya) yoksa true. */
+export function csvComplete(txt) {
+  let q = false;
+  for (let i = 0; i < txt.length; i++) if (txt.charCodeAt(i) === 34) q = !q;   // "" kaçışı iki kez çevirir: durum değişmez
+  return !q;
+}

@@ -30,8 +30,9 @@ export function openGoodreadsGuide() {
 export function runGoodreadsImport(txt) {
   const kind = detectImportFile(txt);
   if (kind === 'backup') return t('grBadJson');
+  if (kind === 'broken') return t('grBroken');
   if (kind !== 'goodreads') return t('grBadFile');
-  const r = planGoodreadsImport(txt, S.books.map((b) => b.title), uid);
+  const r = planGoodreadsImport(txt, S.books, uid);
   S.books.push(...r.books);
   S.onboarded = true;   // karşılamadan geldiyse kitaplığı dolu olarak başlar
   track('goodreads_import', { n: r.added, existing: r.existing });
