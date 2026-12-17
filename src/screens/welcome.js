@@ -6,7 +6,7 @@ import { app, register } from '../app.js';
 import { esc } from '../ui.js';
 import './goodreads.js';   // "Goodreads'ten içe aktar" rehberi (data-act="goodreadsGuide")
 
-const ART = `<svg viewBox="0 0 300 230" width="100%" style="max-width:300px" aria-hidden="true">
+const ART = `<svg viewBox="0 0 300 230" width="100%" style="max-width:280px;max-height:26vh" aria-hidden="true">
   <ellipse cx="150" cy="212" rx="128" ry="12" fill="var(--line)"/>
   <path d="M150 52C112 36 62 34 22 44v152c40-10 90-8 128 8z" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
   <path d="M150 52c38-16 88-18 128-8v152c-40-10-90-8-128 8z" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
@@ -23,21 +23,22 @@ let goal = 20;
 export function view() {
   return `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding-top:12px">
     ${ART}
-    <h1 class="h1" style="font-size:40px;margin-top:14px">${esc(t('welcomeTitle'))}</h1>
+    <h1 class="h1" style="font-size:clamp(32px, 10vw, 40px);margin-top:8px">${esc(t('welcomeTitle'))}</h1>
     <p class="mute" style="max-width:34ch">${esc(t('welcomeBody'))}</p>
     <p style="font-weight:600;margin-top:18px">${esc(t('welcomeGoal'))}</p>
     <div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr));width:100%">
-      ${[10, 20, 30, 45].map((v) => `<button class="btn ${v === goal ? 'ink' : ''}" data-act="pickGoal" data-v="${v}" aria-pressed="${v === goal}" style="min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1">
+      ${[10, 20, 30, 45].map((v) => `<button class="btn ${v === goal ? 'sel' : ''}" data-act="pickGoal" data-v="${v}" aria-pressed="${v === goal}" style="min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1">
         <span style="font-size:18px">${v}</span><span class="small" style="font-weight:500;opacity:.8">${esc(t('minutesShort'))}</span></button>`).join('')}
     </div>
     <p class="mute small">${esc(t('welcomeLater'))}</p>
-    <button class="btn pri block" data-act="begin" style="margin-top:22px;min-height:56px;font-size:17px">${esc(t('begin'))}</button>
-    <button class="btn ghost" data-act="goodreadsGuide">${esc(t('fromGoodreads'))}</button>
+    <button class="btn pri block" data-act="begin" style="margin-top:18px;min-height:56px;font-size:17px">${esc(t('begin'))}</button>
+    <button class="btn ghost" data-act="goodreadsGuide">${esc(t('welcomeGoodreads'))}</button>
   </div>`;
 }
 
 register({
-  pickGoal(el) { goal = +el.dataset.v; app.render(); },
+  // Seçilen hedef hemen duruma yazılır: kullanıcı Başla yerine Goodreads aktarımıyla girerse de kaybolmasın.
+  pickGoal(el) { goal = +el.dataset.v; S.goalMin = goal; app.render(); },
   begin() {
     S.goalMin = goal; S.onboarded = true; S.installedAt = S.installedAt || Date.now();
     track('onboarded', { goal });
