@@ -78,7 +78,7 @@ p { margin: 0; }
 /* Butonlar ve formlar */
 .btn { min-height: 48px; border-radius: var(--r-ctl); border: 1px solid var(--line2); background: transparent; padding: 10px 16px; font-weight: 600; }
 .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.ink { background: var(--dark); border-color: var(--dark); color: var(--on-dark); }
+.btn.ink { background: var(--sel); border-color: var(--sel); color: var(--on-sel); }   /* koyu temalarda açık: koyu zeminde kaybolmasın */
 .btn.hl { background: var(--hl); border-color: var(--hl); color: var(--hl-ink); }
 .btn.ghost { border-color: transparent; }
 .btn.sm { min-height: 40px; padding: 6px 14px; font-size: 14px; border-radius: 999px; }
@@ -118,6 +118,8 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .hl { background: linear-gradient(transparent 14%, var(--hl) 14%, var(--hl) 86%, transparent 86%); color: var(--hl-ink);
   padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .quote, .hl { overflow-wrap: anywhere; }
+/* Koyu temalarda fosfor şeridi tam satır: koyu mürekkebin İ/Ö/Ü noktaları ve Ş/Ç çengelleri koyu zemine düşmesin */
+[data-theme="night"] .hl, [data-theme="ink"] .hl { background: var(--hl); }
 .quote { font-family: "Newsreader Variable", Newsreader, Georgia, serif; font-size: 17px; line-height: 1.65; }
 
 /* Bugün */
@@ -221,3 +223,15 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .steps a { color: var(--accent); font-weight: 600; }
 .err { color: var(--accent); font-weight: 600; margin-top: 10px; }
 .err:empty { display: none; }
+
+/* Kitap detayı: bölümler aynı başlık ve aralıkla; alıntı kartı altı: solda sayfa, sağda tek "…" menüsü */
+.bsec { margin-top: 22px; margin-bottom: 8px; }
+.qcard { margin-top: 10px; padding: 12px 14px; }
+.qfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; min-height: 36px; }
+.qfoot .mute { white-space: nowrap; }
+.iconbtn.sm { width: 36px; height: 36px; font-size: 18px; line-height: 1; font-weight: 700; letter-spacing: 1px; }
+.qmenu { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.btn.danger { color: var(--accent); }
+/* Eşit genişlikte bölümlü seçim (kitap durumu): dar ekranda tek satırda kalır */
+.chips.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+.chips.seg .chip { padding: 6px 4px; font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

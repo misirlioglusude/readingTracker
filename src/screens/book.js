@@ -12,16 +12,31 @@ import { isCancel } from '../native.js';
 import { dkey } from '../lib/dates.js';
 import { editQuote } from '../lib/quotes.js';
 import { timerMinutesFor, manualSession } from '../lib/sessions.js';
+import { checkPage, checkMinutes, checkDate } from '../lib/validate.js';
 
 let current = null;
 let delArm = false;
 let scanned = [];
 let editing = null;   // düzenlenen alıntının id'si
+let menuFor = null;   // "…" menüsü açık alıntı
+let delQ = null;      // silme onayı bekleyen alıntı
+
+const errP = (id) => `<p id="${id}Err" class="err" role="alert" aria-live="polite"></p>`;
+
+/** Alan hatasını gösterir (ya da temizler). Hata varsa alan aria-invalid olur ve odak ona gider. */
+function fieldError(id, r) {
+  const el = document.getElementById(id), p = document.getElementById(id + 'Err');
+  if (!el || !p) return;
+  if (r && r.error) {
+    p.textContent = t(r.error, r.vars);
+    el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id + 'Err'); el.focus();
+  } else { p.textContent = ''; el.removeAttribute('aria-invalid'); }
+}
 
 export function sheetBook(id) {
   const b = book(id);
   if (!b) return;
-  if (current !== id) editing = null;
+  if (current !== id) { editing = null; menuFor = null; delQ = null; }
   current = id;
   const ss = S.sessions.filter((s) => s.bookId === id).sort((a, c) => c.start - a.start);
   const tot = ss.reduce((a, s) => a + s.min, 0);
@@ -30,64 +45,80 @@ export function sheetBook(id) {
   const pct = b.pages ? Math.min(100, Math.round((b.page / b.pages) * 100)) : 0;
   const r = b.reflection || {};
   const tmin = timerMinutesFor(S.timer, id);   // sayaçta bu kitap için süre varsa dakika alanına gelir
+  const done = b.status === 'done';
+  const today = dkey(new Date());
+
+  // İlerleme: bitmiş kitapta "Bitirdin · tarih", diğerlerinde sayfa güncelleme
+  const progress = done
+    ? `<div class="card" style="margin-top:12px"><p class="serif" style="font-size:22px">${esc(t('finishedOn', { d: b.finished ? fmtDate(b.finished) : '' }))}</p>
+        ${b.pages ? `<div class="prog" style="margin-top:10px"><i style="width:100%"></i></div><p class="mute small" style="margin-top:6px">${esc(t('pageOf', { p: b.page, t: b.pages }))}</p>` : ''}</div>`
+    : `<div class="card" style="margin-top:12px">${b.pages ? `<div class="between"><p class="serif" style="font-size:22px">${esc(t('pageOf', { p: b.page, t: b.pages }))}</p>
+        <p class="mute small">${eta ? esc(t('eta', { d: eta })) : ''}</p></div>
+        <div class="prog" style="margin:10px 0 12px"><i style="width:${pct}%"></i></div>` : ''}
+        <label class="f" for="pg"${b.pages ? ' style="margin-top:0"' : ''}>${esc(t('pageNow'))}</label>
+        <div class="row" style="flex-wrap:nowrap"><input id="pg" type="number" inputmode="numeric" min="0"${b.pages ? ` max="${b.pages}"` : ''} value="${b.page}" style="width:110px">
+        <button class="btn ink grow" data-act="setPage">${esc(t('updatePage'))}</button></div>${errP('pg')}</div>`;
+
+  const quoteHtml = (q) => (q.id === editing ? quoteEditHtml(q, b) : `<div class="card qcard">
+      <p class="quote"><span class="hl">${esc(q.text)}</span></p>
+      <div class="qfoot"><span class="mute small">${q.page !== '' && q.page != null ? esc(t('p')) + '&nbsp;' + esc(q.page) : ''}</span>
+        <button class="iconbtn sm" data-act="quoteMenu" data-q="${esc(q.id)}" aria-label="${esc(t('quoteMenu'))}" aria-haspopup="true" aria-expanded="${menuFor === q.id}">…</button></div>
+      ${menuFor === q.id ? `<div class="qmenu" role="group" aria-label="${esc(t('quoteMenu'))}">
+        <button class="btn sm" data-act="cardQuote" data-q="${esc(q.id)}">${esc(t('share'))}</button>
+        <button class="btn sm" data-act="editQuote" data-q="${esc(q.id)}">${esc(t('editQuote'))}</button>
+        <button class="btn sm danger" data-act="delQuote" data-q="${esc(q.id)}">${esc(delQ === q.id ? t('delSure') : t('del'))}</button></div>` : ''}
+    </div>`);
 
   openSheet(`
     <div class="row" style="align-items:flex-end;flex-wrap:nowrap;gap:16px">${coverHtml(b, true)}
       <div class="grow"><h2>${esc(b.title)}</h2><p class="mute">${esc(b.author)}</p>
-      <p class="mute small" style="margin-top:6px">${ss.length} · ${tot} ${esc(t('min'))}</p></div></div>
+      <p class="mute small" style="margin-top:6px">${esc(t('sessionsCount', { n: ss.length, m: tot }))}</p></div></div>
 
-    <div class="chips" style="margin-top:14px">${['reading', 'tbr', 'done', 'dnf'].map((s) => `<button class="chip" data-act="setStatus" data-s="${s}" aria-pressed="${b.status === s}">${esc(t(s))}</button>`).join('')}</div>
+    <div class="chips seg" role="group" aria-label="${esc(t('status'))}" style="margin-top:14px">${['reading', 'tbr', 'done', 'dnf'].map((s) => `<button class="chip" data-act="setStatus" data-s="${s}" aria-pressed="${b.status === s}">${esc(t(s))}</button>`).join('')}</div>
 
-    ${b.pages ? `<div class="card" style="margin-top:12px"><div class="between"><p class="serif" style="font-size:22px">${esc(t('pageOf', { p: b.page, t: b.pages }))}</p>
-      <p class="mute small">${eta ? esc(t('eta', { d: eta })) : ''}</p></div>
-      <div class="prog" style="margin:10px 0 12px"><i style="width:${pct}%"></i></div>
-      <div class="row" style="flex-wrap:nowrap"><input id="pg" type="number" inputmode="numeric" min="0" value="${b.page}" aria-label="${esc(t('pageNow'))}" style="width:110px">
-      <button class="btn ink grow" data-act="setPage">${esc(t('updatePage'))}</button></div></div>` :
-      `<label class="f" for="pg">${esc(t('pageNow'))}</label><div class="row" style="flex-wrap:nowrap"><input id="pg" type="number" inputmode="numeric" min="0" value="${b.page}">
-      <button class="btn ink" data-act="setPage">${esc(t('updatePage'))}</button></div>`}
+    ${progress}
 
-    <label class="f">${esc(t('rating'))}</label>
-    <div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-act="rate" data-n="${n}" class="${n <= b.rating ? 'on' : ''}" aria-label="${n}">★</button>`).join('')}</div>
+    <p class="sec bsec">${esc(t('rating'))}</p>
+    <div class="stars" role="group" aria-label="${esc(t('rating'))}">${[1, 2, 3, 4, 5].map((n) => `<button data-act="rate" data-n="${n}" class="${n <= b.rating ? 'on' : ''}" aria-pressed="${n <= b.rating}" aria-label="${esc(t('stars', { n }))}">★</button>`).join('')}</div>
 
-    <div class="between" style="margin-top:18px;align-items:center"><p class="sec" style="margin:0">${esc(t('quotes'))} <span class="mute small">${b.quotes.length}</span></p>
+    ${done ? `<p class="sec bsec">${esc(t('reflectTitle'))}</p>
+      ${['reflectQ1', 'reflectQ2', 'reflectQ3'].map((k, i) => `<label class="f" for="rq${i}">${esc(t(k))}</label><textarea id="rq${i}" style="min-height:64px">${esc(r[i] || '')}</textarea>`).join('')}
+      <button class="btn ink block" data-act="saveReflection" style="margin-top:10px">${esc(t('save'))}</button>` : ''}
+
+    <div class="between bsec" style="align-items:center"><p class="sec" style="margin:0">${esc(t('quotes'))} <span class="mute small">${b.quotes.length}</span></p>
       <button class="btn hl sm" data-act="scanQuote">${icon.camera} ${esc(t('scanPage'))}</button></div>
     ${Number.isFinite(left) ? `<p class="mute small" style="text-align:right;margin-top:4px">${esc(t('scansLeft', { n: left }))}</p>` : ''}
-    <textarea id="qt" placeholder="${esc(t('quotePh'))}" style="margin-top:8px"></textarea>
-    <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="qp" type="number" inputmode="numeric" placeholder="${esc(t('atPage'))}" style="width:110px">
-      <button class="btn grow" data-act="addQuote">${esc(t('addQuote'))}</button></div>
-    ${b.quotes.map((q) => (q.id === editing ? quoteEditHtml(q) : `<div class="card" style="margin-top:10px;padding:12px 14px"><p class="quote"><span class="hl">${esc(q.text)}</span></p>
-      <div class="between small mute" style="margin-top:6px"><span>${q.page ? esc(t('p')) + ' ' + esc(q.page) : ''}</span>
-      <span class="row" style="gap:4px"><button class="btn ghost sm" data-act="editQuote" data-q="${esc(q.id)}">${esc(t('editQuote'))}</button>
-      <button class="btn ghost sm" data-act="cardQuote" data-q="${esc(q.id)}">${esc(t('shareCard'))}</button>
-      <button class="btn ghost sm" data-act="delQuote" data-q="${esc(q.id)}">${esc(t('del'))}</button></span></div></div>`)).join('')}
+    <textarea id="qt" placeholder="${esc(t('quotePh'))}" aria-label="${esc(t('addQuote'))}" style="margin-top:8px"></textarea>${errP('qt')}
+    <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="qp" type="number" inputmode="numeric" min="0" placeholder="${esc(t('atPage'))}" aria-label="${esc(t('atPage'))}" style="width:110px">
+      <button class="btn ink grow" data-act="addQuote">${esc(t('addQuote'))}</button></div>${errP('qp')}
+    ${b.quotes.map(quoteHtml).join('')}
 
-    ${b.status === 'done' ? `<p class="sec" style="margin-top:18px">3 ${S.lang === 'tr' ? 'soruda özetin' : 'questions'}</p>
-      ${['reflectQ1', 'reflectQ2', 'reflectQ3'].map((k, i) => `<label class="f" for="rq${i}">${esc(t(k))}</label><textarea id="rq${i}" style="min-height:64px">${esc(r[i] || '')}</textarea>`).join('')}
-      <button class="btn" data-act="saveReflection" style="margin-top:10px">${esc(t('save'))}</button>` :
-      `<div class="card row" style="margin-top:18px;border-style:dashed;flex-wrap:nowrap">${icon.pen}<p class="small">${esc(t('reflect'))}</p></div>`}
+    ${done ? '' : `<div class="card row" style="margin-top:22px;border-style:dashed;flex-wrap:nowrap">${icon.pen}<p class="small">${esc(t('reflect'))}</p></div>`}
 
-    <p class="sec" style="margin-top:18px">${esc(t('sessions'))}</p>
-    <div class="row" style="flex-wrap:nowrap"><input id="sm" type="number" inputmode="numeric" min="1" value="${tmin || ''}" placeholder="${esc(t('minutes'))}" aria-label="${esc(t('minutes'))}" style="width:100px">
-      <input id="sd" type="date" value="${dkey(new Date())}" max="${dkey(new Date())}" aria-label="${esc(t('date'))}" style="width:auto">
-      <button class="btn" data-act="addSession">${esc(t('addSession'))}</button></div>
+    <p class="sec bsec">${esc(t('sessions'))}</p>
+    <div class="grid2"><div><label class="f" for="sm" style="margin-top:0">${esc(t('minutes'))}</label>
+        <input id="sm" type="number" inputmode="numeric" min="1" max="1440" value="${tmin || ''}"></div>
+      <div><label class="f" for="sd" style="margin-top:0">${esc(t('date'))}</label>
+        <input id="sd" type="date" value="${today}" max="${today}"></div></div>
+    ${errP('sm')}${errP('sd')}
     ${tmin ? `<p class="mute small" style="margin-top:6px">${esc(t('timerFill', { n: tmin }))}</p>` : ''}
+    <button class="btn ink block" data-act="addSession" style="margin-top:10px">${esc(t('addSessionBtn'))}</button>
     ${ss.slice(0, 12).map((s) => `<div class="between small mute" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(fmtDate(s.start))}</span>
       <span>${s.min} ${esc(t('min'))}${s.to > s.from ? ' · ' + s.from + '→' + s.to : ''}</span></div>`).join('')}
 
-    <div class="row" style="margin-top:20px"><button class="btn grow" data-act="closeSheet">${esc(t('close'))}</button>
-      <button class="btn" style="color:var(--accent)" data-act="delBook">${esc(delArm ? t('sure') : t('del'))}</button></div>`,
-  { onClose: () => { delArm = false; editing = null; } });
+    <div class="row" style="margin-top:22px;flex-wrap:nowrap"><button class="btn grow" data-act="closeSheet">${esc(t('close'))}</button>
+      <button class="btn danger" data-act="delBook">${esc(delArm ? t('sure') : t('delBook'))}</button></div>`,
+  { onClose: () => { delArm = false; editing = null; menuFor = null; delQ = null; } });
   if (editing) setTimeout(() => { const e = document.getElementById('eq'); if (e) { e.focus(); e.scrollIntoView({ block: 'center' }); } }, 50);
 }
 
 /** Alıntıyı yerinde düzenleme: metin + sayfa, Kaydet / Vazgeç. */
-function quoteEditHtml(q) {
-  return `<div class="card" style="margin-top:10px;padding:12px 14px;border-color:var(--accent)">
-    <textarea id="eq" aria-label="${esc(t('editQuote'))}">${esc(q.text)}</textarea>
-    <p id="eqErr" class="small" role="alert" style="color:var(--accent);margin-top:4px"></p>
-    <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="eqp" type="number" inputmode="numeric" min="0" value="${esc(q.page)}" placeholder="${esc(t('atPage'))}" aria-label="${esc(t('atPage'))}" style="width:110px">
+function quoteEditHtml(q, b) {
+  return `<div class="card qcard" style="border-color:var(--accent)">
+    <textarea id="eq" aria-label="${esc(t('editQuote'))}">${esc(q.text)}</textarea>${errP('eq')}
+    <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="eqp" type="number" inputmode="numeric" min="0"${b.pages ? ` max="${b.pages}"` : ''} value="${esc(q.page)}" placeholder="${esc(t('atPage'))}" aria-label="${esc(t('atPage'))}" style="width:96px">
       <button class="btn ink grow" data-act="saveQuote" data-q="${esc(q.id)}">${esc(t('save'))}</button>
-      <button class="btn" data-act="cancelQuote">${esc(t('cancel'))}</button></div></div>`;
+      <button class="btn" data-act="cancelQuote">${esc(t('cancel'))}</button></div>${errP('eqp')}</div>`;
 }
 
 function sheetScanResult(lines) {
@@ -111,8 +142,10 @@ register({
   },
   setPage() {
     const b = book(current);
+    const v = checkPage(document.getElementById('pg').value, b.pages);
+    if (v.error) { fieldError('pg', v); return; }
     const wasDone = b.status === 'done';
-    setPage(b, document.getElementById('pg').value);
+    setPage(b, v.value);
     save();
     if (!wasDone && b.status === 'done') { closeSheet(); app.render(); return; }
     sheetBook(b.id); app.render();
@@ -121,24 +154,31 @@ register({
   addQuote() {
     const b = book(current);
     const text = document.getElementById('qt').value.trim();
-    if (!text) return;
-    b.quotes.unshift({ id: uid(), text, page: document.getElementById('qp').value, at: Date.now() });
+    if (!text) { fieldError('qt', { error: 'quoteEmpty' }); return; }
+    const pg = checkPage(document.getElementById('qp').value, b.pages, { allowEmpty: true });
+    if (pg.error) { fieldError('qp', pg); return; }
+    b.quotes.unshift({ id: uid(), text, page: String(pg.value), at: Date.now() });
     track('quote_added', { via: 'typed' });
     save(); sheetBook(b.id);
   },
-  editQuote(el) { editing = el.dataset.q; sheetBook(current); },
+  quoteMenu(el) { menuFor = menuFor === el.dataset.q ? null : el.dataset.q; delQ = null; sheetBook(current);
+    const btn = document.querySelector(`[data-act=quoteMenu][data-q="${CSS.escape(el.dataset.q)}"]`); if (btn) btn.focus(); },
+  editQuote(el) { editing = el.dataset.q; menuFor = null; sheetBook(current); },
   cancelQuote() { editing = null; sheetBook(current); },
   saveQuote(el) {
     const b = book(current);
-    if (!editQuote(b.quotes, el.dataset.q, document.getElementById('eq').value, document.getElementById('eqp').value)) {
-      document.getElementById('eqErr').textContent = t('quoteEmpty');
-      document.getElementById('eq').focus();
-      return;
-    }
+    const pg = checkPage(document.getElementById('eqp').value, b.pages, { allowEmpty: true });
+    if (pg.error) { fieldError('eqp', pg); return; }
+    if (!editQuote(b.quotes, el.dataset.q, document.getElementById('eq').value, pg.value)) { fieldError('eq', { error: 'quoteEmpty' }); return; }
     track('quote_edited');
     editing = null; save(); sheetBook(b.id); toast(t('saved'));
   },
-  delQuote(el) { const b = book(current); b.quotes = b.quotes.filter((q) => q.id !== el.dataset.q); save(); sheetBook(b.id); },
+  delQuote(el) {
+    const b = book(current);
+    if (delQ !== el.dataset.q) { delQ = el.dataset.q; sheetBook(b.id); return; }   // ikinci dokunuşta siler
+    b.quotes = b.quotes.filter((q) => q.id !== el.dataset.q);
+    delQ = null; menuFor = null; save(); sheetBook(b.id); toast(t('deleted'));
+  },
   cardQuote(el) { app.openCard('quote', { bookId: current, quoteId: el.dataset.q }); },
   async scanQuote() {
     if (scansLeft() <= 0) { if (canShow('scan_limit')) app.offer('scan_limit'); return; }
@@ -170,8 +210,11 @@ register({
   },
   addSession() {
     const b = book(current);
-    const s = manualSession({ bookId: b.id, min: document.getElementById('sm').value, dateKey: document.getElementById('sd').value, page: b.page, id: uid() });
-    if (!s) { document.getElementById('sm').focus(); return; }
+    const mn = checkMinutes(document.getElementById('sm').value);
+    fieldError('sm', mn); if (mn.error) return;
+    const dt = checkDate(document.getElementById('sd').value);
+    fieldError('sd', dt); if (dt.error) return;
+    const s = manualSession({ bookId: b.id, min: mn.value, dateKey: dt.value, page: b.page, id: uid() });
     S.sessions.push(s);
     // Sayaçtaki süre bu oturuma geçti: sayaç sıfırlanır, sonra "Bitir" ile aynı süre ikinci kez kaydedilmez.
     const fromTimer = timerMinutesFor(S.timer, b.id) > 0;

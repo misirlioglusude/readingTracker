@@ -6,6 +6,7 @@ import { esc, coverHtml, openSheet, closeSheet, toast, ribbonSvg, icon } from '.
 import { byDay, streak, bestStreak, streakAtRisk } from '../lib/stats.js';
 import { dkey, addDays } from '../lib/dates.js';
 import { haptic } from '../native.js';
+import { checkMinutes, checkPage } from '../lib/validate.js';
 import { emptyTimer, elapsedMs, timerBusy, startTimer, pauseTimer, sessionStart, todayMinutes, canSaveTimer } from '../lib/timer.js';
 import { afterFirstBook } from '../offers.js';
 
@@ -159,8 +160,10 @@ function sheetStop() {
   const mn = Math.max(1, Math.round(elapsed() / 6e4));
   pendingId = uid();
   openSheet(`<h2>${esc(t('sessionSave'))}</h2><p class="mute">${esc(b ? b.title : '')}</p>
-    <label class="f" for="smin">${esc(t('minutes'))}</label><input id="smin" type="number" inputmode="numeric" min="1" value="${mn}">
-    <label class="f" for="spg">${esc(t('pageNow'))}</label><input id="spg" type="number" inputmode="numeric" min="0" value="${b ? b.page : 0}">
+    <label class="f" for="smin">${esc(t('minutes'))}</label><input id="smin" type="number" inputmode="numeric" min="1" max="1440" value="${mn}">
+    <p id="sminErr" class="err" role="alert"></p>
+    <label class="f" for="spg">${esc(t('pageNow'))}</label><input id="spg" type="number" inputmode="numeric" min="0"${b && b.pages ? ` max="${b.pages}"` : ''} value="${b ? b.page : 0}">
+    <p id="spgErr" class="err" role="alert"></p>
     <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="saveSession">${esc(t('save'))}</button>
     <button class="btn" data-act="discardSession">${esc(t('discard'))}</button></div>`);
   setTimeout(() => { const e = document.getElementById('spg'); if (e) { e.focus(); e.select(); } }, 250);
@@ -185,13 +188,21 @@ register({
     // Çift dokunma / kapanırken ikinci dokunuş: sayaç zaten sıfırlandıysa ya da bu oturum yazıldıysa dur.
     if (!canSaveTimer(S.timer, S.sessions, pendingId)) { closeSheet(); app.render(); return; }
     const b = book(S.timer.bookId) || book(S.current);
-    const mn = Math.max(1, parseInt(document.getElementById('smin').value, 10) || 1);
+    const mv = checkMinutes(document.getElementById('smin').value);
+    const pv = checkPage(document.getElementById('spg').value, b ? b.pages : 0);
+    for (const [id, v] of [['smin', mv], ['spg', pv]]) {
+      const el = document.getElementById(id), p = document.getElementById(id + 'Err');
+      p.textContent = v.error ? t(v.error, v.vars) : '';
+      if (v.error) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    }
+    if (mv.error || pv.error) { document.getElementById(mv.error ? 'smin' : 'spg').focus(); return; }
+    const mn = mv.value;
     // Oturum BAŞLADIĞI güne yazılır (gece yarısını geçse ya da ertesi sabah kaydedilse de).
     const start = sessionStart(S.timer, mn);
     if (b) {
       const from = b.page;
       S.sessions.push({ id: pendingId || uid(), bookId: b.id, start, end: start + mn * 6e4, min: mn, from, to: from });
-      setPage(b, document.getElementById('spg').value);
+      setPage(b, pv.value);
       S.sessions[S.sessions.length - 1].to = b.page;
     }
     track('session_saved', { min: mn });
