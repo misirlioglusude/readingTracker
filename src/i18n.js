@@ -72,6 +72,7 @@ const tr = {
   grBadFile: 'Bu dosya Goodreads dışa aktarımı değil. Goodreads\'te "Export Library" ile indirdiğin "goodreads_library_export.csv" dosyasını seç.',
   grDone: 'Aktarım tamam', grAdded: '{n} kitap eklendi', grExisting: '{n} kitap zaten kitaplığındaydı',
   grNone: 'Yeni kitap yok; hepsi zaten kitaplığında.', grRead: 'Okunmuş', ok: 'Tamam',
+  grSkipped: '{n} satır okunamadı ve atlandı (sütunları kaymış). Dosyayı Goodreads\'ten yeniden indirirsen düzelir.',
   grBroken: 'Dosya yarım ya da bozuk görünüyor. Goodreads\'ten "Export Library" ile yeniden indirip tekrar dene; kitaplığına hiçbir şey eklenmedi.'
 };
 
@@ -146,6 +147,7 @@ const en = {
   grBadFile: 'This isn’t a Goodreads export. Pick the "goodreads_library_export.csv" file you downloaded with "Export Library".',
   grDone: 'Import finished', grAdded: '{n} books added', grExisting: '{n} were already in your library',
   grNone: 'No new books; they’re all in your library already.', grRead: 'Read', ok: 'OK',
+  grSkipped: '{n} rows couldn’t be read and were skipped (shifted columns). Downloading the file again from Goodreads fixes this.',
   grBroken: 'The file looks incomplete or damaged. Download it again with "Export Library" and try again; nothing was added to your library.'
 };
 

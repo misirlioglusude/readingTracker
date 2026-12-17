@@ -15,6 +15,13 @@ export const Camera = () => plugin('Camera');
 export const Purchases = () => plugin('Purchases');
 export const App = () => plugin('App');
 
+/** Kullanıcı vazgeçti mi (kamera/paylaşım/barkod sayfasını kapattı)? Gerçek hatadan ayırmak için. */
+export function isCancel(e) {
+  if (!e) return true;
+  if (e.name === 'AbortError') return true;
+  return /cancel|vazge|dismiss/i.test(String(e.message || e.errorMessage || e.code || e));
+}
+
 export function haptic(style = 'LIGHT') {
   const h = Haptics();
   if (h) h.impact({ style }).catch(() => {});

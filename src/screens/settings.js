@@ -5,7 +5,7 @@ import { app, register } from '../app.js';
 import { esc, toast, icon } from '../ui.js';
 import { isPremium, devPremium, restore } from '../premium.js';
 import { THEMES } from '../themes.js';
-import { LocalNotifications, Share, Filesystem } from '../native.js';
+import { LocalNotifications, Share, Filesystem, isCancel } from '../native.js';
 import { toCSV } from '../lib/csv.js';
 import { dkey } from '../lib/dates.js';
 import { detectImportFile } from '../lib/goodreads.js';
@@ -70,6 +70,7 @@ async function exportText(text, name, mime) {
     a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (e) {
+    if (isCancel(e)) return;   // paylaşım sayfası kapatıldı: ham veriyi ekrana dökme
     const d = document.getElementById('dump');
     d.style.display = 'block'; d.value = text;
   }

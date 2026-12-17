@@ -85,27 +85,30 @@ function dupIndex(books) {
  * Aktarım planı ve özeti. Kitaplıkta zaten olan (ya da dosyada ikinci kez geçen) kitaplar atlanır.
  * @param {string} txt CSV metni
  * @param {Array<{title:string, author?:string, isbn?:string}|string>} have kitaplıktaki kitaplar (ya da yalnız başlıklar)
- * @returns {{books:object[], added:number, existing:number, counts:{done:number, reading:number, tbr:number}}}
+ * @returns {{books:object[], added:number, existing:number, skipped:number, counts:{done:number, reading:number, tbr:number}}}
+ *   skipped: kayık (başlıktan fazla hücreli) satırlar; verisi yanlış sütunlara düştüğü için aktarılmaz
  */
 export function planGoodreadsImport(txt, have = [], uid) {
   const idx = dupIndex(have.map((b) => (typeof b === 'string' ? { title: b } : b)));
   let existing = 0;
+  const skipped = { n: 0 };
   const books = importGoodreads(txt, (b) => {
     if (idx.has(b)) { existing++; return true; }
     idx.add(b);
     return false;
-  }, uid);
+  }, uid, skipped);
   const counts = { done: 0, reading: 0, tbr: 0 };
   for (const b of books) counts[b.status] = (counts[b.status] || 0) + 1;
-  return { books, added: books.length, existing, counts };
+  return { books, added: books.length, existing, skipped: skipped.n, counts };
 }
 
 /**
  * @param {string} txt CSV metni
  * @param {(book:{title:string, author:string, isbn:string})=>boolean} exists true dönerse kitap atlanır
  * @param {()=>string} uid kimlik üretici
+ * @param {{n:number}} [skipped] kayık satır sayacı
  */
-export function importGoodreads(txt, exists = () => false, uid = () => Math.random().toString(36).slice(2)) {
+export function importGoodreads(txt, exists = () => false, uid = () => Math.random().toString(36).slice(2), skipped = { n: 0 }) {
   const rows = parseCSV(stripBom(txt));
   if (!rows.length) return [];
   const head = rows.shift().map((h) => h.trim());
@@ -113,6 +116,8 @@ export function importGoodreads(txt, exists = () => false, uid = () => Math.rand
   for (const k of ['Title', 'Author', 'ISBN', 'ISBN13', 'My Rating', 'Number of Pages', 'Date Read', 'Date Added', 'Exclusive Shelf']) col[k] = head.indexOf(k);
   const out = [];
   for (const r of rows) {
+    // Tırnaksız virgül (elle düzenlenmiş dosya) sütunları kaydırır: başlık "Kürk Mantolu Madonna (Seri" olur, raf tarih olur.
+    if (r.length > head.length && r.slice(head.length).some((x) => x.trim())) { skipped.n++; continue; }
     const g = (k) => (col[k] < 0 ? '' : clean(r[col[k]]));
     const title = g('Title');
     if (!title) continue;

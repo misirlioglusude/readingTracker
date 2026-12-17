@@ -145,3 +145,18 @@ describe('Goodreads: aynı kitabın tekrar aktarılması', () => {
     expect(normKey('Şeker Portakalı')).toBe(normKey('SEKER PORTAKALI'));
   });
 });
+
+describe('Goodreads: kayık satırlar', () => {
+  it('tırnaksız virgüllü başlık: satır atlanır ve sayılır, diğerleri doğru', () => {
+    const txt = 'Book Id,Title,Author,ISBN,ISBN13,My Rating,Number of Pages,Date Read,Date Added,Exclusive Shelf\n' +
+      '1,Kürk Mantolu Madonna (Seri, #1),Sabahattin Ali,,,0,160,,2026/11/01,currently-reading\n' +
+      '2,İnce Memed,Yaşar Kemal,,,0,436,,2025/01/10,currently-reading\n';
+    const r = planGoodreadsImport(txt, []);
+    expect(r.skipped).toBe(1);
+    expect(r.books.map((b) => [b.title, b.status])).toEqual([['İnce Memed', 'reading']]);
+  });
+  it('sondaki boş fazla hücre (virgülle biten satır) kayık sayılmaz', () => {
+    const r = planGoodreadsImport('Title,Exclusive Shelf\nSefiller,read,\n', []);
+    expect(r).toMatchObject({ added: 1, skipped: 0 });
+  });
+});

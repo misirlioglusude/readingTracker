@@ -1,4 +1,7 @@
 // Giriş noktası: yükleme, sekmeler, olay yönlendirme, sayaç, açılış kontrolleri.
+// Yazı tipleri uygulamanın içinde: internetsiz açılışta da aynı görünüm, Google'a istek yok.
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/inter/wght.css';
 import './styles.css';
 import { S, load, save } from './store.js';
 import { t } from './i18n.js';

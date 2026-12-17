@@ -35,7 +35,7 @@ export function runGoodreadsImport(txt) {
   const r = planGoodreadsImport(txt, S.books, uid);
   S.books.push(...r.books);
   S.onboarded = true;   // karşılamadan geldiyse kitaplığı dolu olarak başlar
-  track('goodreads_import', { n: r.added, existing: r.existing });
+  track('goodreads_import', { n: r.added, existing: r.existing, skipped: r.skipped });
   save();
   app.render();
   showSummary(r);
@@ -48,6 +48,7 @@ function showSummary(r) {
     <h2 style="text-align:center">${esc(t('grDone'))}</h2>
     <p style="text-align:center;margin-top:8px;font-weight:600">${esc(r.added ? t('grAdded', { n: r.added }) : t('grNone'))}</p>
     ${r.existing ? `<p class="mute" style="text-align:center;margin-top:2px">${esc(t('grExisting', { n: r.existing }))}</p>` : ''}
+    ${r.skipped ? `<p class="err" style="text-align:center">${esc(t('grSkipped', { n: r.skipped }))}</p>` : ''}
     ${r.added ? `<div class="grid3" style="margin-top:16px">${stat(r.counts.done, t('grRead'))}${stat(r.counts.reading, t('reading'))}${stat(r.counts.tbr, t('tbr'))}</div>` : ''}
     <button class="btn pri block" data-act="goodreadsDone" style="margin-top:18px">${esc(t('ok'))}</button>`,
   { onClose: () => app.render() });

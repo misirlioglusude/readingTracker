@@ -5,7 +5,7 @@ import { app, register } from '../app.js';
 import { esc, coverHtml, openSheet, closeSheet, toast, icon } from '../ui.js';
 import { etaDays } from '../lib/stats.js';
 import { searchBooks, searchIsbn } from '../lib/books.js';
-import { BarcodeScanner } from '../native.js';
+import { BarcodeScanner, isCancel } from '../native.js';
 import { timerBusy } from '../lib/timer.js';
 
 let filt = 'reading';
@@ -82,7 +82,7 @@ register({
       const r = await BarcodeScanner().scan();
       const c = r.barcodes && r.barcodes[0];
       if (c) { document.getElementById('q').value = c.rawValue; runSearch(searchIsbn, c.rawValue); }
-    } catch (e) { /* vazgeçti */ }
+    } catch (e) { if (!isCancel(e)) toast(t('camDenied')); }
   },
   submit_sf() {
     const q = document.getElementById('q').value.trim();

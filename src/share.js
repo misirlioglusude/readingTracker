@@ -24,8 +24,8 @@ export function qrMatrix(text = SHARE_URL) {
 export const SIG_H = 200;
 
 const W = 1080, H = 1350;
-const SERIF = '"Newsreader", Georgia, serif';
-const SANS = 'Inter, system-ui, sans-serif';
+const SERIF = '"Newsreader Variable", "Newsreader", Georgia, serif';
+const SANS = '"Inter Variable", Inter, system-ui, sans-serif';
 
 function wrap(ctx, text, maxW) {
   const words = String(text).split(/\s+/);

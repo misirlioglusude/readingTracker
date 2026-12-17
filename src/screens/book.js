@@ -8,6 +8,7 @@ import { setPage, finishBook, resetTimer } from './today.js';
 import { scansLeft, recordScan } from '../premium.js';
 import { scanAvailable, scanPage, joinLines } from '../scan.js';
 import { canShow } from '../offers.js';
+import { isCancel } from '../native.js';
 import { dkey } from '../lib/dates.js';
 import { editQuote } from '../lib/quotes.js';
 import { timerMinutesFor, manualSession } from '../lib/sessions.js';
@@ -148,7 +149,10 @@ register({
       if (!lines.length) { toast(t('scanNoText')); return; }
       recordScan(); track('quote_scan');
       sheetScanResult(lines);
-    } catch (e) { /* kamera kapatıldı */ }
+    } catch (e) {
+      if (e && e.message === 'ocr') toast(t('scanNoText'));
+      else if (!isCancel(e)) toast(t('camDenied'));   // izin reddi vb.; vazgeçince sessiz
+    }
   },
   toggleLine(el) { const l = scanned[+el.dataset.i]; l.on = !l.on; el.setAttribute('aria-pressed', String(l.on)); },
   useLines() {

@@ -7,6 +7,7 @@ import { DESIGNS, drawCard, shareCanvas } from '../share.js';
 import { isPremium, signatureShown } from '../premium.js';
 import { monthSummary } from '../lib/stats.js';
 import { canShow } from '../offers.js';
+import { isCancel } from '../native.js';
 
 let state = null;   // { kind, data, design, offer }
 let canvas = null;
@@ -84,6 +85,6 @@ register({
       await shareCanvas(canvas, `sayfa-${state.kind}.png`);
       track('card_shared', { kind: state.kind, design: state.design, signature: signatureShown() });
       if (state.offer && canShow(state.offer)) { const o = state.offer; state.offer = null; setTimeout(() => app.offer(o), 600); }
-    } catch (e) { if (e && e.name !== 'AbortError') toast(t('shareFail')); }
+    } catch (e) { if (!isCancel(e)) toast(t('shareFail')); }
   }
 });

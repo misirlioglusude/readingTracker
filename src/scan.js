@@ -25,7 +25,8 @@ export async function scanPage() {
   const cam = Camera();
   const photo = await cam.getPhoto({ resultType: 'base64', source: 'CAMERA', quality: 85, correctOrientation: true });
   if (!photo || !photo.base64String) return null;
-  return recognize(photo.base64String);
+  // Kamera hatası (izin/iptal) ile metin tanıma hatasını ayır: ekranda farklı mesaj.
+  try { return await recognize(photo.base64String); } catch (e) { const err = new Error('ocr'); err.cause = e; throw err; }
 }
 
 /** Seçilen satırları birleştirir; satır sonu tirelerini düzeltir ("oku-\nmak" → "okumak"). */
