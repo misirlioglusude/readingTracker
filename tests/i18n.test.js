@@ -44,3 +44,22 @@ describe('Türkçe metin', () => {
     expect(parseCSV('\uFEFF' + toCSV(['Kitap', 'Yazar'], rows)).slice(1)).toEqual(rows);
   });
 });
+
+describe('ekranlarda gömülü dil metni yok', () => {
+  it("screens/*.js içinde S.lang === 'tr' ? 'metin' : 'text' kalıbı yok (yalnız tarih/gün kısaltması istisna)", async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const dir = new URL('../src/screens/', import.meta.url);
+    const bad = [];
+    for (const f of readdirSync(dir)) {
+      readFileSync(new URL(f, dir), 'utf8').split('\n').forEach((line, i) => {
+        if (/S\.lang === 'tr' \?/.test(line) && !/tr-TR|\['Pz'/.test(line)) bad.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+  it('tema ve kart tasarımı adları iki dilde', () => {
+    for (const k of ['theme_auto', 'theme_paper', 'theme_night', 'theme_sage', 'theme_ink', 'theme_rose', 'design_defter', 'design_gece', 'design_fosfor', 'design_adacayi'])
+      for (const l of ['tr', 'en']) expect(DICT[l][k], l + ':' + k).toBeTruthy();
+    expect(DICT.tr.design_adacayi).toBe('Adaçayı');
+  });
+});

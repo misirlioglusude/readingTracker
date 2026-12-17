@@ -1,4 +1,5 @@
-// Küçük arayüz yardımcıları: kaçışlama, alttan açılan sayfa, bildirim, kapak, ikonlar.
+// Küçük arayüz yardımcıları: kaçışlama, alttan açılan sayfa, onay penceresi, bildirim, kapak, ikonlar.
+import { register } from './app.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
 
@@ -85,3 +86,22 @@ export const ribbonSvg = (w = 30, h = 40) =>
   `<svg width="${w}" height="${h}" viewBox="0 0 30 40" aria-hidden="true"><path d="M2 1h26v38l-13-9-13 9z" fill="var(--accent)"/><path d="M2 1h26v6H2z" fill="#000" opacity=".15"/></svg>`;
 
 export const fmtNum = (n, lang) => new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 1 }).format(n);
+
+/* ---------- onay penceresi ----------
+ * Geri alınamaz işlemler için: ne olacağını yazar; Vazgeç her zaman görünür ve odak oradadır (yanlışlıkla Enter silmesin).
+ * @param {{title:string, body:string (HTML, kaçışlanmış), ok:string, danger?:boolean, extra?:{label:string, run:Function}, onOk:Function, cancel:string}} o
+ */
+let pendingConfirm = null;
+export function confirmSheet(o) {
+  pendingConfirm = o;
+  openSheet(`<h2>${esc(o.title)}</h2>${o.body}
+    <div class="row" style="margin-top:18px;flex-wrap:nowrap"><button class="btn grow" data-act="confirmNo" data-autofocus>${esc(o.cancel)}</button>
+    <button class="btn ${o.danger ? 'pri' : 'ink'} grow" data-act="confirmYes">${esc(o.ok)}</button></div>
+    ${o.extra ? `<button class="btn ghost block" data-act="confirmExtra" style="margin-top:6px">${esc(o.extra.label)}</button>` : ''}`,
+  { onClose: () => { pendingConfirm = null; } });
+}
+register({
+  confirmNo() { closeSheet(); },
+  confirmYes() { const o = pendingConfirm; pendingConfirm = null; closeSheet(); if (o) o.onOk(); },
+  confirmExtra() { const o = pendingConfirm; if (o && o.extra) o.extra.run(); }
+});

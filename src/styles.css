@@ -200,7 +200,7 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .plan .tag { font-size: 11px; font-weight: 700; background: var(--accent); color: var(--on-accent); padding: 3px 8px; border-radius: 99px; }
 .feat { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin: 8px 0; }
 .feat svg { flex: none; margin-top: 2px; color: var(--accent); }
-.themes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.themes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .themes button { aspect-ratio: 1; border-radius: var(--r-ctl); border: 2px solid var(--line); position: relative; padding: 0; }
 .themes button[aria-pressed="true"] { border-color: var(--accent); }
 .themes button .lock { position: absolute; bottom: 4px; left: 0; right: 0; justify-content: center; }
@@ -209,9 +209,9 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .scanlines button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
 
 /* Açma/kapama anahtarı (ör. kart imzası). .locked: ücretsizde açık görünür ama soluk. */
-.switch { flex: none; position: relative; width: 52px; height: 32px; border-radius: 999px; border: 0; padding: 0; background: var(--track); }
+.switch { flex: none; position: relative; width: 52px; height: 32px; border-radius: 999px; border: 0; padding: 0; background: var(--line2); }
 .switch[aria-checked="true"] { background: var(--accent); }
-.switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--on-accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s; }
 .switch[aria-checked="true"] i { transform: translateX(20px); }
 .switch.locked { opacity: .55; }
 
@@ -235,3 +235,10 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 /* Eşit genişlikte bölümlü seçim (kitap durumu): dar ekranda tek satırda kalır */
 .chips.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; }
 .chips.seg .chip { padding: 6px 4px; font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Ayarlar */
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.okmsg { color: var(--ink); font-weight: 600; margin-top: 10px; padding-left: 10px; border-left: 3px solid var(--accent); }
+.okmsg:empty { display: none; }
+.soon { font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--mute); border: 1px solid var(--line2); border-radius: 99px; padding: 2px 8px; }
+.dlist { margin: 10px 0 12px; padding-left: 20px; }
+.dlist li { margin: 4px 0; }

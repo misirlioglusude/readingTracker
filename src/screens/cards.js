@@ -15,8 +15,7 @@ let canvas = null;
 function cardData() {
   const { kind, data } = state;
   const labels = {
-    p: t('p'), pages: S.lang === 'tr' ? 'sayfa' : 'pages', days: S.lang === 'tr' ? 'gün' : 'days', books: S.lang === 'tr' ? 'kitap' : 'books',
-    finished: S.lang === 'tr' ? 'Bitirdim' : 'Finished', tagline: t('sigTagline')
+    p: t('p'), pages: t('cPages'), days: t('cDays'), books: t('cBooks'), finished: t('cFinished'), tagline: t('sigTagline')
   };
   if (kind === 'quote') {
     const b = book(data.bookId), q = b && b.quotes.find((x) => x.id === data.quoteId);
@@ -28,14 +27,14 @@ function cardData() {
     return { labels, payload: {
       label: new Date(data.year, data.month, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }),
       minutesLabel: h >= 1 ? (Math.round(h * 10) / 10).toLocaleString(locale()) : s.minutes,
-      minutesUnit: h >= 1 ? (S.lang === 'tr' ? 'saat okuma' : 'hours read') : (S.lang === 'tr' ? 'dakika okuma' : 'minutes read'),
+      minutesUnit: h >= 1 ? t('cHoursRead') : t('cMinutesRead'),
       pages: s.pages, days: s.days, books: s.books.map((b) => ({ title: b.title, color: bookColor(b) }))
     } };
   }
   const b = book(data.bookId);
   return { labels, payload: {
     title: b ? b.title : '', author: b ? b.author : '', color: b ? bookColor(b) : null,
-    statsLine: S.lang === 'tr' ? `${data.days} günde · ${data.minutes} dakika` : `${data.days} days · ${data.minutes} minutes`
+    statsLine: t('cStatsLine', { d: data.days, m: data.minutes })
   } };
 }
 
@@ -51,7 +50,7 @@ function render() {
   openSheet(`<h2>${esc(t('shareCard'))}</h2>
     <img id="cardImg" class="cardprev" alt="" style="aspect-ratio:4/5;background:var(--card);margin-top:8px">
     <div class="chips" style="margin-top:14px">${DESIGNS.map((d) => `<button class="chip" data-act="pickDesign" data-d="${d.id}" aria-pressed="${state.design === d.id}"
-      style="display:inline-flex;align-items:center;gap:6px"><span style="width:16px;height:16px;border-radius:50%;background:${d.bg};border:2px solid ${d.accent}"></span>${esc(d.id)}${!d.free && !plus ? ' ' + icon.lock : ''}</button>`).join('')}</div>
+      style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:${d.bg};border:2px solid ${d.accent}"></span>${esc(t('design_' + d.id))}${!d.free && !plus ? ' ' + icon.lock : ''}</button>`).join('')}</div>
     <div class="between" style="margin-top:14px;align-items:center;gap:12px">
       <div class="grow"><b>${esc(t('signature'))}</b>${plus ? '' : ` <span class="lock">${icon.lock} ${esc(t('locked'))}</span>`}
         <p class="mute small">${esc(t('signatureSub'))}</p></div>

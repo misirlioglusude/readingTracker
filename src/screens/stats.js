@@ -64,7 +64,7 @@ export function view() {
     </div>
     <section><div class="between" style="margin-bottom:8px"><p class="sec" style="margin:0">${esc(t('heat'))}</p><p class="mute small">${esc(t('heatHint'))}</p></div>
       <div class="heat">${cells}</div></section>
-    <section><p class="sec" style="margin-bottom:6px">${S.lang === 'tr' ? 'Aylık sayfa' : 'Pages per month'}</p>
+    <section><p class="sec" style="margin-bottom:6px">${esc(t('monthlyPages'))}</p>
       ${mons.map((x) => `<div class="hbar"><span>${esc(new Date(x[0], x[1], 1).toLocaleDateString(locale(), { month: 'short' }))}</span><div class="tr"><i style="width:${(x[2] / mx) * 100}%"></i></div><b>${x[2]} ${esc(t('p'))}</b></div>`).join('')}</section>
     <button class="linkcard" data-act="monthCard">${ribbonSvg(26, 34)}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('monthRecap', { m: lastMonthName }))}</p>
       <p class="sub">${esc(t('shareCard'))}</p></div>${icon.chev}</button>

@@ -69,7 +69,7 @@ export function showJourney() {
     <p class="mute">${esc(t('journeySub', { a: ys[0], b: ys[ys.length - 1], n: ys.reduce((a, k) => a + years[k], 0) }))}</p>
     <div style="margin-top:14px">${ys.map((y) => {
       const bs = S.books.filter((b) => b.status === 'done' && b.finished && new Date(b.finished).getFullYear() === y);
-      return `<div class="card" style="margin-bottom:10px"><div class="between"><p class="serif" style="font-size:22px">${y}</p><p class="mute small">${years[y]} ${S.lang === 'tr' ? 'kitap' : 'books'}</p></div>
+      return `<div class="card" style="margin-bottom:10px"><div class="between"><p class="serif" style="font-size:22px">${y}</p><p class="mute small">${esc(t('nBooks', { n: years[y] }))}</p></div>
         <div class="shelf" style="height:${40 + (years[y] / mx) * 40}px">${bs.slice(0, 40).map((b, i) => `<i style="height:${50 + ((i * 37) % 40)}%;background:${esc(bookColor(b))}" title="${esc(b.title)}"></i>`).join('')}</div></div>`;
     }).join('')}</div>
     <button class="btn block" data-act="closeSheet">${esc(t('close'))}</button>`);
