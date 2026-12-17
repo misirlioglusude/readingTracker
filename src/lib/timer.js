@@ -57,3 +57,18 @@ export function todayMinutes(byDayMap, timer, now = Date.now()) {
 
 /** "Bitir → Kaydet" yazılabilir mi: sayaçta süre olmalı ve bu kimlikle oturum henüz yazılmamış olmalı (çift dokunma). */
 export const canSaveTimer = (timer, sessions, id) => timerBusy(timer) && !sessions.some((s) => s.id === id);
+
+/** "Sayaç açık unutulmuş olabilir" eşiği (dakika). */
+export const FORGOTTEN_MIN = 180;
+
+/**
+ * Sayaç 3 saatten uzun süredir sayıyorsa (çalışıyor ya da duraklatılmış) uyarı bilgisi. Süre otomatik silinmez;
+ * kullanıcı düzenler ya da onaylar. Duvar saatiyle hesaplandığı için sayaç günlerce açık kalsa da uyarı çıkar.
+ * @returns {{ min:number, hours:number, overDay:boolean } | null}
+ */
+export function forgottenTimer(timer, now = Date.now()) {
+  if (!timerBusy(timer)) return null;
+  const min = Math.floor(elapsedMs(timer, now) / 6e4);
+  if (min <= FORGOTTEN_MIN) return null;
+  return { min, hours: Math.floor(min / 60), overDay: min > 1440 };
+}

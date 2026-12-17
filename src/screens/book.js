@@ -14,6 +14,7 @@ import { editQuote } from '../lib/quotes.js';
 import { timerMinutesFor, manualSession } from '../lib/sessions.js';
 import { checkPage, checkMinutes, checkDate } from '../lib/validate.js';
 import { removeBook, deleteBookNotes } from '../lib/library.js';
+import { forgotHtml } from './today.js';
 
 let current = null;
 let scanned = [];
@@ -101,7 +102,7 @@ export function sheetBook(id) {
       <div><label class="f" for="sd" style="margin-top:0">${esc(t('date'))}</label>
         <input id="sd" type="date" value="${today}" max="${today}"></div></div>
     ${errP('sm')}${errP('sd')}
-    ${tmin ? `<p class="mute small" style="margin-top:6px">${esc(t('timerFill', { n: tmin }))}</p>` : ''}
+    ${tmin ? `<p class="mute small" style="margin-top:6px">${esc(t('timerFill', { n: tmin }))}</p>${forgotHtml('sheet')}` : ''}
     <button class="btn ink block" data-act="addSession" style="margin-top:10px">${esc(t('addSessionBtn'))}</button>
     ${ss.slice(0, 12).map((s) => `<div class="between small mute" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(fmtDate(s.start))}</span>
       <span>${s.min} ${esc(t('min'))}${s.to > s.from ? ' · ' + s.from + '→' + s.to : ''}</span></div>`).join('')}

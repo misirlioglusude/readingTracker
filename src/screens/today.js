@@ -7,7 +7,7 @@ import { byDay, streak, bestStreak, streakAtRisk } from '../lib/stats.js';
 import { dkey, addDays } from '../lib/dates.js';
 import { haptic } from '../native.js';
 import { checkMinutes, checkPage } from '../lib/validate.js';
-import { emptyTimer, elapsedMs, timerBusy, startTimer, pauseTimer, sessionStart, todayMinutes, canSaveTimer } from '../lib/timer.js';
+import { emptyTimer, elapsedMs, timerBusy, startTimer, pauseTimer, sessionStart, todayMinutes, canSaveTimer, forgottenTimer } from '../lib/timer.js';
 import { afterFirstBook } from '../offers.js';
 
 export const elapsed = () => elapsedMs(S.timer);
@@ -72,6 +72,7 @@ export function view() {
       <p class="digits" id="dig">00:00</p>
       <div class="ticks" id="ticks">${Array.from({ length: Math.min(S.goalMin, 60) }, () => '<i></i>').join('')}</div>
       <p class="small" id="goalTxt" aria-live="polite" style="text-align:center;margin:8px 0 14px;text-wrap:balance"></p>
+      <div id="forgot">${forgotHtml()}</div>
       <div class="grid2">
         ${S.timer.running ? `<button class="btn ink" data-act="pause">${esc(t('pause'))}</button>` : `<button class="btn pri" data-act="start">${esc(S.timer.accum ? t('resume') : t('start'))}</button>`}
         <button class="btn" data-act="stop" ${busy ? '' : 'disabled'}>${esc(t('finish'))}</button>
@@ -117,6 +118,8 @@ export function tick() {
   const on = Math.floor(todayMin);
   document.querySelectorAll('#ticks i').forEach((el, i) => el.classList.toggle('on', i < on));
   const left = Math.ceil(S.goalMin - todayMin);
+  const fg = document.getElementById('forgot');
+  if (fg) { const h = forgotHtml(); if (fg.innerHTML !== h) fg.innerHTML = h; }
   const gt = document.getElementById('goalTxt');
   const done = left <= 0;
   if (gt.dataset.done !== String(done) || !done) {
@@ -155,18 +158,30 @@ export function finishBook(b) {
   }, 350);
 }
 
+/** Sayaç 3 saatten uzun açıksa: uyarı (süre silinmez; kullanıcı düzeltir ya da onaylar). */
+export function forgotHtml(where = 'card') {
+  const f = forgottenTimer(S.timer);
+  if (!f) return '';
+  const msg = where === 'card' ? t('forgotCard', { h: f.hours }) : f.overDay ? t('forgotOverDay', { h: f.hours }) : t('forgotSheet', { h: f.hours });
+  return `<p class="warn" role="status">${esc(msg)}</p>`;
+}
+
 function sheetStop() {
   const b = book(S.timer.bookId) || book(S.current);
   const mn = Math.max(1, Math.round(elapsed() / 6e4));
+  const long = forgottenTimer(S.timer);
+  if (long) track('timer_forgotten', { min: long.min });
   pendingId = uid();
   openSheet(`<h2>${esc(t('sessionSave'))}</h2><p class="mute">${esc(b ? b.title : '')}</p>
+    ${forgotHtml('sheet')}
     <label class="f" for="smin">${esc(t('minutes'))}</label><input id="smin" type="number" inputmode="numeric" min="1" max="1440" value="${mn}">
     <p id="sminErr" class="err" role="alert"></p>
     <label class="f" for="spg">${esc(t('pageNow'))}</label><input id="spg" type="number" inputmode="numeric" min="0"${b && b.pages ? ` max="${b.pages}"` : ''} value="${b ? b.page : 0}">
     <p id="spgErr" class="err" role="alert"></p>
-    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="saveSession">${esc(t('save'))}</button>
+    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="saveSession">${esc(long && !long.overDay ? t('confirmSave') : t('save'))}</button>
     <button class="btn" data-act="discardSession">${esc(t('discard'))}</button></div>`);
-  setTimeout(() => { const e = document.getElementById('spg'); if (e) { e.focus(); e.select(); } }, 250);
+  // Uzun süre: odak dakikada (düzeltmek için); normalde sayfa numarasında.
+  setTimeout(() => { const e = document.getElementById(long ? 'smin' : 'spg'); if (e) { e.focus(); e.select(); } }, 250);
 }
 
 register({

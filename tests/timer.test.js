@@ -83,3 +83,26 @@ describe('çift kayıt', () => {
     expect(timerBusy(emptyTimer())).toBe(false);
   });
 });
+
+import { forgottenTimer, FORGOTTEN_MIN } from '../src/lib/timer.js';
+describe('sayaç açık unutulmuş olabilir (3 saat)', () => {
+  const T = new Date(2026, 11, 18, 9).getTime();
+  it('3 saat ve altı: uyarı yok', () => {
+    expect(forgottenTimer(startTimer(emptyTimer(), 'b', T), T + FORGOTTEN_MIN * 6e4)).toBeNull();
+    expect(forgottenTimer(emptyTimer(), T)).toBeNull();
+  });
+  it('3 saati aşınca uyarı; süre olduğu gibi kalır (otomatik silinmez)', () => {
+    const t = startTimer(emptyTimer(), 'b', T);
+    const f = forgottenTimer(t, T + 181 * 6e4);
+    expect(f).toEqual({ min: 181, hours: 3, overDay: false });
+    expect(elapsedMs(t, T + 181 * 6e4)).toBe(181 * 6e4);
+  });
+  it('günlerce açık kalsa da uyarı çıkar (uygulama kapalıyken geçen süre dahil)', () => {
+    const t = JSON.parse(JSON.stringify(startTimer(emptyTimer(), 'b', T)));
+    expect(forgottenTimer(t, T + 3 * 24 * 36e5)).toEqual({ min: 4320, hours: 72, overDay: true });
+  });
+  it('duraklatılmış ama uzun birikmiş süre de uyarır', () => {
+    const p = pauseTimer(startTimer(emptyTimer(), 'b', T), T + 4 * 36e5);
+    expect(forgottenTimer(p, T + 30 * 864e5).hours).toBe(4);
+  });
+});

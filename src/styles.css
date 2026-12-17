@@ -271,3 +271,6 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .wrow .wb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; padding-top: .1em; }
 .wrow .wm { font-weight: 600; font-size: 14px; white-space: nowrap; }
 .wrow svg { color: var(--mute); }
+/* Uyarı (ör. sayaç açık unutulmuş): sakin, kenarı ayraç renginde */
+.warn { margin: 10px 0 4px; padding: 10px 12px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; font-size: 14px; }
+.warn:empty, #forgot:empty { display: none; }
