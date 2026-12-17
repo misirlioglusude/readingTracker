@@ -179,7 +179,7 @@ register({
     const b = book(current);
     if (!delArm) { delArm = true; sheetBook(b.id); return; }
     S.books = S.books.filter((x) => x.id !== b.id);
-    S.sessions = S.sessions.filter((s) => s.bookId !== b.id);
+    // Oturumlar SİLİNMEZ: okunan günler, seri ve istatistikler geriye dönük bozulmasın.
     if (S.timer.bookId === b.id) resetTimer();
     delArm = false; save(); closeSheet(); app.render();
   }

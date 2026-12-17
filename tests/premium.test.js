@@ -8,7 +8,7 @@ import { addDays } from '../src/lib/dates.js';
 const now = new Date(2026, 11, 6, 10, 0);
 const at = (daysAgo) => { const d = addDays(now, -daysAgo); d.setHours(20); return { bookId: 'b', start: d.getTime(), min: 20, from: 0, to: 5 }; };
 
-beforeEach(() => reset());
+beforeEach(() => { reset(); devPremium(false); });
 
 describe('seri koruyucu', () => {
   it('ücretsizde çalışmaz', () => {

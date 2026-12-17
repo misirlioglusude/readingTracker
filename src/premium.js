@@ -21,6 +21,7 @@ export const FEATURES = {
 export function isPremium() {
   const p = S.premium;
   if (!p.active) return false;
+  if (p.dev && !import.meta.env.DEV) return false;   // geliştirici anahtarı yayın derlemesinde yetki vermez
   if (p.until && Date.now() > p.until) return false;
   return true;
 }
@@ -112,7 +113,7 @@ export async function loadPrices() {
 
 function applyCustomerInfo(info) {
   const ent = info && info.entitlements && info.entitlements.active && info.entitlements.active.plus;
-  S.premium.active = !!ent || S.premium.dev;
+  S.premium.active = !!ent || (import.meta.env.DEV && S.premium.dev);
   S.premium.plan = ent ? ent.productIdentifier : S.premium.plan;
   S.premium.until = ent && ent.expirationDate ? Date.parse(ent.expirationDate) : null;
   save();

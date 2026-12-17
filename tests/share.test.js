@@ -4,7 +4,7 @@ import { devPremium, signatureShown } from '../src/premium.js';
 import { qrMatrix, DESIGNS } from '../src/share.js';
 import { SHARE_URL } from '../src/config.js';
 
-beforeEach(() => reset());
+beforeEach(() => { reset(); devPremium(false); });
 
 describe('kart imzası', () => {
   it('herkeste varsayılan açık', () => { expect(S.cardSignature).toBe(true); expect(signatureShown()).toBe(true); });

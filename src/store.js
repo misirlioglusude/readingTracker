@@ -35,37 +35,141 @@ export function fresh() {
 
 export let S = fresh();
 
-/** Eski sürüm verisini yeni şemaya taşır. */
-function migrate(o) {
-  const s = Object.assign(fresh(), o);
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const num = (x, d = 0) => (Number.isFinite(+x) && x !== '' && x !== null ? +x : d);
+const STATUSES = ['reading', 'tbr', 'done', 'dnf'];
+
+/**
+ * Eski sürüm verisini / yedeği şemaya taşır. Var olan geçerli alanlara DOKUNMAZ (dışa aktar → geri yükle birebir
+ * aynı kalsın); yalnız eksik ya da bozuk alanları doldurur. Bilinmeyen alanlar korunur (yeni sürümün yedeği de açılır).
+ */
+export function migrate(o) {
+  const f = fresh();
+  const s = Object.assign(f, o);
   s.v = 2;
-  s.premium = Object.assign(fresh().premium, o.premium || {});
-  s.offers = Object.assign(fresh().offers, o.offers || {});
-  if (o.onboarded === undefined) s.onboarded = (o.books || []).length > 0;
-  for (const b of s.books) { b.quotes = b.quotes || []; b.rating = b.rating || 0; }
+  for (const k of ['remind', 'timer', 'premium', 'offers']) s[k] = Object.assign(fresh()[k], isObj(o[k]) ? o[k] : {});
+  for (const k of ['shown', 'dismissed']) if (!isObj(s.offers[k])) s.offers[k] = {};
+  for (const k of ['books', 'sessions', 'freezes', 'events']) if (!Array.isArray(s[k])) s[k] = [];
+  for (const k of ['freezeUse', 'scans']) if (!isObj(s[k])) s[k] = {};
+  if (o.onboarded === undefined) s.onboarded = s.books.length > 0;
+  s.goalMin = Math.max(1, num(s.goalMin, 20));
+  s.yearGoal = Math.max(1, num(s.yearGoal, 24));
+  s.books = s.books.filter((b) => isObj(b) && String(b.title || '').trim());
+  for (const b of s.books) {
+    if (!b.id) b.id = uid();
+    if (typeof b.title !== 'string') b.title = String(b.title);
+    if (b.author == null) b.author = '';
+    if (!STATUSES.includes(b.status)) b.status = 'tbr';
+    if (!Number.isFinite(b.pages)) b.pages = Math.max(0, num(b.pages));
+    if (!Number.isFinite(b.page)) b.page = Math.max(0, num(b.page));
+    if (!Number.isFinite(b.rating)) b.rating = Math.min(5, Math.max(0, num(b.rating)));
+    if (!Number.isFinite(b.added)) b.added = num(b.added, s.installedAt);
+    if (b.finished === undefined) b.finished = null;
+    b.quotes = (Array.isArray(b.quotes) ? b.quotes : []).filter((q) => isObj(q) && String(q.text || '').trim());
+    for (const q of b.quotes) { if (!q.id) q.id = uid(); if (q.page == null) q.page = ''; }
+  }
+  s.sessions = s.sessions.filter((x) => isObj(x) && Number.isFinite(+x.start));
+  for (const x of s.sessions) {
+    if (!x.id) x.id = uid();
+    if (!Number.isFinite(x.min)) x.min = Math.max(0, num(x.min));
+    if (!Number.isFinite(x.from)) x.from = num(x.from);
+    if (!Number.isFinite(x.to)) x.to = num(x.to, x.from);
+  }
   return s;
 }
 
+/**
+ * Geri yüklenecek yedek geçerli mi? Geçersizse neden (metin), geçerliyse null.
+ * Bozuk dosya mevcut veriye ASLA dokunmamalı: replace() önce bunu sorar.
+ */
+export function validateBackup(j) {
+  if (!isObj(j)) return 'not an object';
+  if (!Array.isArray(j.books)) return 'no books';
+  if (j.books.some((b) => !isObj(b) || typeof b.title !== 'string' || !b.title.trim())) return 'bad book';
+  if (j.sessions !== undefined && (!Array.isArray(j.sessions) || j.sessions.some((x) => !isObj(x) || !Number.isFinite(+x.start)))) return 'bad session';
+  return null;
+}
+
+/* ---------- kalıcılık ----------
+ * Telefonda iki depo var: Preferences (asıl; iOS localStorage'ı yer darlığında silebilir) ve localStorage (eşzamanlı).
+ * Her kayıtla birlikte ayrı anahtarda zaman damgası tutulur; açılışta hangisi daha yeniyse o okunur.
+ * Okunamayan (bozuk) kayıt silinmez: CORRUPT_KEY'e kopyalanır, kurtarılabilir.
+ */
+const STAMP = KEY + '.at';
+const CORRUPT_KEY = KEY + '.corrupt';
+export const BEFORE_RESTORE_KEY = KEY + '.before-restore';
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+
+/** Depolardan okunan adaylar arasından en yeni geçerli kaydı seçer. Saf: tests/store.test.js */
+export function pickStored(cands) {
+  let best = null;
+  const corrupt = [];
+  for (const c of cands) {
+    if (!c || !c.raw) continue;
+    let o;
+    try { o = JSON.parse(c.raw); } catch (e) { corrupt.push(c.raw); continue; }
+    if (!isObj(o)) { corrupt.push(c.raw); continue; }
+    if (!best || (+c.at || 0) > (+best.at || 0)) best = { ...c, o };
+  }
+  return { data: best ? best.o : null, corrupt };
+}
+
 export async function load() {
-  let j = null;
+  const cands = [];
   const P = Preferences();
   if (P) {
-    try { j = (await P.get({ key: KEY })).value || (await P.get({ key: OLD_KEY })).value; } catch (e) { /* yoksay */ }
+    try {
+      const raw = (await P.get({ key: KEY })).value || (await P.get({ key: OLD_KEY })).value;
+      cands.push({ raw, at: (await P.get({ key: STAMP })).value });
+    } catch (e) { /* yoksay */ }
   }
-  if (!j) { try { j = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); } catch (e) { /* yoksay */ } }
-  if (j) { try { S = migrate(JSON.parse(j)); } catch (e) { S = fresh(); } }
+  cands.push({ raw: lsGet(KEY) || lsGet(OLD_KEY), at: lsGet(STAMP) });
+  const { data, corrupt } = pickStored(cands);
+  if (corrupt.length) {
+    lsSet(CORRUPT_KEY, corrupt[0]);
+    if (P) P.set({ key: CORRUPT_KEY, value: corrupt[0] }).catch(() => {});
+  }
+  if (data) { try { S = migrate(data); } catch (e) { S = fresh(); } }
   return S;
 }
 
 export function save() {
   const j = JSON.stringify(S);
-  try { localStorage.setItem(KEY, j); } catch (e) { /* yoksay */ }
+  const at = String(Date.now());
+  if (lsSet(KEY, j)) lsSet(STAMP, at);
   const P = Preferences();
-  if (P) P.set({ key: KEY, value: j }).catch(() => {});
+  if (P) P.set({ key: KEY, value: j }).then(() => P.set({ key: STAMP, value: at })).catch(() => {});
 }
 
-export function replace(next) { S = migrate(next); save(); }
-export function reset(keepLang = true) { const l = S.lang; S = fresh(); if (keepLang) S.lang = l; save(); }
+/**
+ * Yedeği geri yükler. Geçersiz yedekte hata atar ve mevcut veriye dokunmaz.
+ * Sayfa+ durumu ve çalışan sayaç cihazdakinden gelir (yedekteki "premium" alanına güvenilmez; eski sayaç saatler sonra açılmaz).
+ * Mevcut veri önce BEFORE_RESTORE_KEY'e kopyalanır.
+ */
+export function replace(next) {
+  const why = validateBackup(next);
+  if (why) throw new Error('invalid backup: ' + why);
+  const s = migrate(JSON.parse(JSON.stringify(next)));
+  s.premium = S.premium;
+  s.timer = S.timer;
+  if (s.timer.bookId && !s.books.some((b) => b.id === s.timer.bookId)) s.timer = fresh().timer;
+  lsSet(BEFORE_RESTORE_KEY, JSON.stringify(S));
+  const P = Preferences();
+  if (P) P.set({ key: BEFORE_RESTORE_KEY, value: JSON.stringify(S) }).catch(() => {});
+  S = s;
+  save();
+}
+
+/** Tüm verileri siler. Dil ve satın alınmış Sayfa+ korunur (satın alım kullanıcı verisi değil, mağazanın kaydı). */
+export function reset(keepLang = true) {
+  const l = S.lang, p = S.premium;
+  S = fresh();
+  if (keepLang) S.lang = l;
+  S.premium = p;
+  save();
+}
 
 /**
  * Ürün olayları. Şimdilik cihazda son 300 olay tutulur; analitik servisi eklenince buradan gönderilir.
