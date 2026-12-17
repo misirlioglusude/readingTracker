@@ -41,12 +41,18 @@ export function view() {
 
   let h = `<header><p class="mute small">${esc(date)}</p><h1 class="h1">${esc(greeting())}</h1></header>`;
 
-  // Seri kartı
+  // Hiç kitap yok: tek adım (kitap ekle). Seri ve hafta henüz anlamsız; gösterilmez.
+  if (!b && !S.sessions.length) {
+    return h + `<section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
+      <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>`;
+  }
+
+  // Seri kartı (ton: kaygı değil, bir sonraki küçük adım)
   const risk = st > 0 && streakAtRisk(m, S.freezes);
   h += `<section class="card dark row" style="gap:14px;flex-wrap:nowrap">
     <div style="flex:none;width:52px;display:grid;place-items:center">${ribbonSvg(40, 54)}</div>
     <div class="grow"><p class="serif" style="font-size:34px;line-height:1">${st ? esc(t('streakDays', { n: st })) : '0'}</p>
-    <p class="small" style="color:var(--on-dark-mute);margin-top:4px">${esc(st ? (risk ? t('streakRisk') : t('streakSub', { b: best })) : t('streakZero'))}</p></div>
+    <p class="small" style="color:var(--on-dark-mute);margin-top:4px">${esc(st ? (risk ? t('streakRisk', { n: st + 1 }) : t('streakSub', { b: best })) : t('streakZero'))}</p></div>
   </section>`;
 
   // Sayaç
@@ -59,11 +65,12 @@ export function view() {
       <div class="row" style="flex-wrap:nowrap;padding-right:36px">${coverHtml(b)}
         <div class="grow"><label class="mute small" for="cur">${esc(t('pickBook'))}</label>
         <select id="cur" data-change="pickBook" ${busy ? 'disabled' : ''} style="min-height:40px;margin-top:2px">${opts}</select>
-        <p class="mute small" style="margin-top:4px">${esc(b.author)}${b.pages ? ' · ' + esc(t('pageOf', { p: b.page, t: b.pages })) : ''}</p></div>
+        <p class="mute small one" style="margin-top:4px">${esc(b.author)}</p>
+        ${b.pages ? `<p class="mute small">${esc(t('pageOf', { p: b.page, t: b.pages }))}</p>` : ''}</div>
       </div>
       <p class="digits" id="dig">00:00</p>
       <div class="ticks" id="ticks">${Array.from({ length: Math.min(S.goalMin, 60) }, () => '<i></i>').join('')}</div>
-      <p class="mute small" id="goalTxt" style="text-align:center;margin:8px 0 14px"></p>
+      <p class="small" id="goalTxt" aria-live="polite" style="text-align:center;margin:8px 0 14px;text-wrap:balance"></p>
       <div class="grid2">
         ${S.timer.running ? `<button class="btn ink" data-act="pause">${esc(t('pause'))}</button>` : `<button class="btn pri" data-act="start">${esc(S.timer.accum ? t('resume') : t('start'))}</button>`}
         <button class="btn" data-act="stop" ${busy ? '' : 'disabled'}>${esc(t('finish'))}</button>
@@ -84,6 +91,12 @@ export function view() {
 
   // Günün alıntısı
   const qd = quoteOfDay();
+  if (!qd && b) {
+    // Hiç alıntı yok: tek adım, kitabın alıntı alanını açar.
+    h += `<section class="card"><p class="mute small" style="font-weight:600">${esc(t('quoteOfDay'))}</p>
+      <p style="margin-top:6px">${esc(t('noQuotes'))}</p>
+      <button class="btn sm" data-act="quoteFromToday" style="margin-top:10px">${esc(t('addQuote'))}</button></section>`;
+  }
   if (qd) {
     h += `<section class="card"><div class="between"><p class="mute small" style="font-weight:600">${esc(t('quoteOfDay'))}</p>
       <button class="iconbtn" style="width:36px;height:36px" data-act="shareQuote" data-book="${qd.b.id}" data-q="${qd.q.id}" aria-label="${esc(t('shareCard'))}">${icon.share}</button></div>
@@ -103,7 +116,13 @@ export function tick() {
   const on = Math.floor(todayMin);
   document.querySelectorAll('#ticks i').forEach((el, i) => el.classList.toggle('on', i < on));
   const left = Math.ceil(S.goalMin - todayMin);
-  document.getElementById('goalTxt').textContent = left <= 0 ? t('goalDone') : t('goalLeft', { n: left }) + ' · ' + t('minBar');
+  const gt = document.getElementById('goalTxt');
+  const done = left <= 0;
+  if (gt.dataset.done !== String(done) || !done) {
+    gt.dataset.done = String(done);
+    gt.innerHTML = done ? `<b style="color:var(--accent)">${esc(t('goalDone'))}</b>`
+      : `<span class="mute">${esc(t('goalLeft', { n: left }))} · <span style="white-space:nowrap">${esc(t('minBar'))}</span></span>`;
+  }
 }
 
 export function resetTimer() { S.timer = emptyTimer(); }
@@ -183,5 +202,9 @@ register({
     const b = book(el.dataset.book), q = b && b.quotes.find((x) => x.id === el.dataset.q);
     if (q) app.openCard('quote', { bookId: b.id, quoteId: q.id });
   },
-  pickBook(el) { S.current = el.value; save(); app.render(); }
+  pickBook(el) { S.current = el.value; save(); app.render(); },
+  quoteFromToday() {
+    app.openBook(S.current);
+    setTimeout(() => { const q = document.getElementById('qt'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } }, 250);
+  }
 });

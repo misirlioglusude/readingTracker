@@ -23,6 +23,13 @@ const COOLDOWN = {
 };
 
 const USER_INITIATED = new Set(['scan_limit', 'card_design', 'theme', 'settings']);
+export const ALL_OFFERS = ['streak_risk', 'month_recap', 'week_one', 'first_book', 'journey', 'scan_limit', 'card_design', 'theme', 'settings'];
+
+/**
+ * Teklif sayfası ŞU AN açılabilir mi: Sayfa+ üyesine hiç, sayaç çalışırken hiç (kullanıcı kilitli bir şeye dokunsa da).
+ * showOffer her çağrıda buna bakar; sıklık kuralları (canShow) ayrıca geçerlidir.
+ */
+export const offerAllowedNow = () => !isPremium() && !S.timer.running;
 
 export function canShow(id, now = Date.now()) {
   if (isPremium()) return false;

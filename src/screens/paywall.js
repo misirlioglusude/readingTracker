@@ -5,7 +5,7 @@ import { t, locale } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, openSheet, closeSheet, toast, icon, ribbonSvg, bookColor } from '../ui.js';
 import { isPremium, loadPrices, purchase, restore } from '../premium.js';
-import { markShown, markDismissed } from '../offers.js';
+import { markShown, markDismissed, offerAllowedNow } from '../offers.js';
 import { finishedByYear, byDay, streak } from '../lib/stats.js';
 
 let source = 'settings';
@@ -14,10 +14,14 @@ let prices = null;
 
 /** Bağlamsal teklif: kısa başlık + gövde + "7 gün ücretsiz dene". */
 export function showOffer(id, vars = {}) {
-  if (isPremium()) return;
+  if (!offerAllowedNow()) {
+    // Sayaç çalışırken kilitli bir şeye dokunulursa okuma bölünmez; yalnız kısa bir not.
+    if (!isPremium()) toast(t('plusOnly'));
+    return false;
+  }
   source = id;
   const v = { ...vars };
-  if (id === 'streak_risk') v.n = streak(byDay(S.sessions), S.freezes);
+  if (id === 'streak_risk') { v.n = streak(byDay(S.sessions), S.freezes); v.m = v.n + 1; }
   if (id === 'month_recap') v.m = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString(locale(), { month: 'long' });
   if (id === 'journey' && !v.n) v.n = Object.keys(finishedByYear(S.books)).length;
   markShown(id);
