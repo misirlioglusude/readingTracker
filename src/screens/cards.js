@@ -49,7 +49,7 @@ function render() {
   const plus = isPremium();
   openSheet(`<h2>${esc(t('shareCard'))}</h2>
     <img id="cardImg" class="cardprev" alt="" style="aspect-ratio:4/5;background:var(--card);margin-top:8px">
-    <div class="chips" style="margin-top:14px">${DESIGNS.map((d) => `<button class="chip" data-act="pickDesign" data-d="${d.id}" aria-pressed="${state.design === d.id}"
+    <div class="chips wrap" role="group" aria-label="${esc(t('shareCard'))}" style="margin-top:14px">${DESIGNS.map((d) => `<button class="chip" data-act="pickDesign" data-d="${d.id}" aria-pressed="${state.design === d.id}"
       style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:${d.bg};border:2px solid ${d.accent}"></span>${esc(t('design_' + d.id))}${!d.free && !plus ? ' ' + icon.lock : ''}</button>`).join('')}</div>
     <div class="between" style="margin-top:14px;align-items:center;gap:12px">
       <div class="grow"><b>${esc(t('signature'))}</b>${plus ? '' : ` <span class="lock">${icon.lock} ${esc(t('locked'))}</span>`}

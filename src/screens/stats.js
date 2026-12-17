@@ -25,7 +25,7 @@ export function view() {
   const spines = Array.from({ length: Math.min(goal, 40) }, (_, i) => {
     const h = 62 + ((i * 37) % 28);
     const b = doneY[i];
-    return b ? `<i style="height:${h}px;background:${esc(bookColor(b))}" title="${esc(b.title)}"></i>` : `<i class="empty" style="height:${h}px"></i>`;
+    return b ? `<i style="height:${h}px;background:${esc(bookColor(b))}" title="${esc(b.title)}"></i>` : `<i class="slot" style="height:${h}px"></i>`;
   }).join('');
 
   // 18 haftalık takvim

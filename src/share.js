@@ -39,6 +39,23 @@ function wrap(ctx, text, maxW) {
   return lines;
 }
 
+/** Tek satıra sığmayan metni "…" ile kısaltır. */
+function fitLine(ctx, text, maxW) {
+  let s = String(text || '');
+  if (ctx.measureText(s).width <= maxW) return s;
+  while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+  return s.trimEnd() + '…';
+}
+
+/** En fazla n satıra sarar; sığmayan son satır "…" ile biter. */
+function wrapMax(ctx, text, maxW, n) {
+  const lines = wrap(ctx, text, maxW);
+  if (lines.length <= n) return lines;
+  const out = lines.slice(0, n);
+  out[n - 1] = fitLine(ctx, out[n - 1] + ' ' + lines.slice(n).join(' '), maxW);
+  return out;
+}
+
 function ribbon(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -74,7 +91,7 @@ export async function drawCard(kind, data, opt) {
   if (kind === 'quote') {
     // Metin kartın gövdesine sığsın (imza açıkken gövde kısa): önce yazı küçülür, yine sığmazsa "…" ile kesilir.
     const cardBottom = sig ? H - SIG_H : H - 160;
-    const fits = (sz) => Math.floor((cardBottom - 60 - 122 - 330) / Math.round(sz * 1.58));
+    const fits = (sz) => Math.floor((cardBottom - 60 - 170 - 330) / Math.round(sz * 1.58));   // başlık 2 satıra kadar
     let size = data.text.length < 90 ? 68 : data.text.length < 200 ? 58 : 48;
     let lines;
     for (;;) {
@@ -85,17 +102,23 @@ export async function drawCard(kind, data, opt) {
     }
     if (lines.length > fits(size)) { lines = lines.slice(0, fits(size)); lines[lines.length - 1] += ' …'; }
     const lh = Math.round(size * 1.58);
-    let y = Math.max(330, (90 + cardBottom) / 2 - ((lines.length * lh) + 122) / 2 + size);
+    let y = Math.max(330, (90 + cardBottom) / 2 - ((lines.length * lh) + 170) / 2 + size);
     for (const ln of lines) {
       const w = ctx.measureText(ln).width;
       ctx.fillStyle = d.hl; ctx.fillRect(140, y - size * 0.9, w + 24, size * 1.2);
       ctx.fillStyle = d.hlInk || d.ink; ctx.fillText(ln, 152, y);   // fosforlu zeminde hep koyu yazı
       y += lh;
     }
+    // Kitap adı en fazla 2 satır, yazar + sayfa tek satır: kart kenarından taşmaz
+    const tw = W - 300;
     ctx.fillStyle = d.ink; ctx.font = `700 40px ${SERIF}`;
-    ctx.fillText(data.title || '', 152, y + 70);
+    const tl = wrapMax(ctx, data.title || '', tw, 2);
+    tl.forEach((ln, i) => ctx.fillText(ln, 152, y + 70 + i * 48));
     ctx.fillStyle = d.mute; ctx.font = `500 32px ${SANS}`;
-    ctx.fillText([data.author, data.page ? (L.p || 's.') + ' ' + data.page : ''].filter(Boolean).join(' · '), 152, y + 122);
+    const page = data.page ? (L.p || 's.') + ' ' + data.page : '';
+    const by = y + 70 + (tl.length - 1) * 48 + 52;
+    const pw = page ? ctx.measureText(' · ' + page).width : 0;
+    ctx.fillText(fitLine(ctx, data.author || '', tw - pw) + (page ? (data.author ? ' · ' : '') + page : ''), 152, by);
   } else if (kind === 'month') {
     ctx.fillStyle = d.mute; ctx.font = `600 34px ${SANS}`;
     ctx.fillText(data.label, 140, 230);
@@ -127,9 +150,9 @@ export async function drawCard(kind, data, opt) {
     ctx.fillText(L.finished || 'Bitirdim', 140, 700);
     ctx.fillStyle = d.ink; ctx.font = `700 76px ${SERIF}`;
     let y = 790;
-    for (const ln of wrap(ctx, data.title, W - 300).slice(0, 3)) { ctx.fillText(ln, 140, y); y += 86; }
+    for (const ln of wrapMax(ctx, data.title, W - 300, 3)) { ctx.fillText(ln, 140, y); y += 86; }
     ctx.fillStyle = d.mute; ctx.font = `500 38px ${SANS}`;
-    ctx.fillText(data.author || '', 140, y + 6);
+    ctx.fillText(fitLine(ctx, data.author || '', W - 300), 140, y + 6);
     ctx.fillStyle = d.ink; ctx.font = `600 36px ${SANS}`;
     ctx.fillText(data.statsLine || '', 140, H - 300);
   }
