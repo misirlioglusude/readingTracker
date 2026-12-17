@@ -44,14 +44,17 @@ export async function showPaywall(src = source) {
 function priceOf(k) { return prices && prices[k] ? prices[k].price : null; }
 
 function render() {
-  const feats = ['f_freeze', 'f_themes', 'f_scans', 'f_noMark', 'f_journey', 'f_backup'];
+  // Bugün çalışan avantajlar ayrı; henüz olmayanlar (SOON) 'Yakında' başlığı altında, onay işaretsiz.
+  const feats = ['f_freeze', 'f_themes', 'f_scans', 'f_noMark', 'f_journey'];
+  const SOON = ['f_backup'];
   const plans = [['yearly', t('perYear'), true], ['monthly', t('perMonth'), false], ['lifetime', t('once'), false]];
-  openSheet(`<div class="between" style="align-items:center"><span></span><button class="iconbtn" data-act="closePlus" aria-label="${esc(t('close'))}">${icon.close}</button></div>
-    <div style="display:flex;justify-content:center;margin-top:-6px">${ribbonSvg(44, 58)}</div>
+  openSheet(`<div class="sheetbar"><button class="iconbtn" data-act="closePlus" aria-label="${esc(t('close'))}" data-autofocus>${icon.close}</button></div>
+    <div style="display:flex;justify-content:center;margin-top:-30px">${ribbonSvg(44, 58)}</div>
     <h2 style="text-align:center;font-size:32px;margin-top:10px">${esc(t('plus'))}</h2>
     <p class="mute" style="text-align:center;margin-top:4px">${esc(t('plusLine'))}</p>
-    <div style="margin-top:18px">${feats.map((f) => `<div class="feat">${icon.check}<span>${esc(t(f))}</span></div>`).join('')}</div>
-    <div class="plans" id="plans" role="radiogroup">${plans.map(([k, unit, best]) => `<button class="plan" role="radio" data-act="pickPlan" data-p="${k}" aria-pressed="${plan === k}" aria-checked="${plan === k}">
+    <ul class="feats" style="margin-top:18px">${feats.map((f) => `<li class="feat">${icon.check}<span>${esc(t(f))}</span></li>`).join('')}</ul>
+    <ul class="feats">${SOON.map((f) => `<li class="feat soonf"><span class="dot" aria-hidden="true"></span><span>${esc(t(f))} <span class="soon">${esc(t('soon'))}</span></span></li>`).join('')}</ul>
+    <div class="plans" id="plans" role="radiogroup" aria-label="${esc(t('plus'))}">${plans.map(([k, unit, best]) => `<button class="plan" role="radio" data-act="pickPlan" data-p="${k}" aria-checked="${plan === k}">
       <span><b>${esc(t(k))}</b>${best ? ` <span class="tag">${esc(t('bestValue'))}</span>` : ''}<br><span class="mute small">${k === 'yearly' ? esc(t('trial')) : ''}</span></span>
       <span style="text-align:right;white-space:nowrap"><b>${esc(priceOf(k) || '')}</b> <span class="mute small">${priceOf(k) ? esc(unit) : esc(t('priceFallback'))}</span></span></button>`).join('')}</div>
     <button class="btn pri block" data-act="buy" style="margin-top:16px;min-height:56px;font-size:17px">${esc(plan === 'yearly' ? t('trial') : t(plan))}</button>

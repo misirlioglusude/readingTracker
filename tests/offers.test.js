@@ -49,3 +49,18 @@ describe('teklif ve seri metinlerinin tonu', () => {
     expect(DICT.tr.streakRisk.replace('{n}', 23)).toBe('Bugün birkaç sayfa okursan serin 23 gün olur');
   });
 });
+
+describe('Sayfa+ ekranı', () => {
+  it('henüz olmayan özellik "yakında" metni avantaj metnine gömülü değil (ayrı etiketle gösterilir)', () => {
+    expect(DICT.tr.f_backup).not.toMatch(/yakında/i);
+    expect(DICT.en.f_backup).not.toMatch(/soon/i);
+    expect(DICT.tr.soon).toBe('Yakında');
+  });
+  it('kodda sabit fiyat yok', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['../src/screens/paywall.js', '../src/premium.js', '../src/i18n.js']) {
+      const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+      expect(src, f).not.toMatch(/[₺$€]\s?\d|\d+[.,]\d{2}\s?(TL|₺|USD|\$)/);
+    }
+  });
+});
