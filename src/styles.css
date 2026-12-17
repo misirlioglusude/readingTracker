@@ -95,15 +95,22 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .chip[aria-pressed="true"], .btn.sel { background: var(--sel); color: var(--on-sel); border-color: var(--sel); }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
 .chips.wrap .chip { padding: 6px 12px; }
+.chip[aria-pressed="true"] .mute { color: inherit; opacity: .7; }
 .lock { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--accent); }
 
-/* Kitap kapağı (sırt gölgeli) */
-.cover { flex: none; width: 46px; height: 68px; border-radius: 3px 6px 6px 3px; position: relative; overflow: hidden;
-  display: flex; align-items: flex-end; padding: 6px; color: #fff; font-family: "Newsreader Variable", Newsreader, Georgia, serif; font-weight: 700;
-  box-shadow: inset 5px 0 0 rgba(0,0,0,.2), 0 4px 10px rgba(0,0,0,.15); }
-.cover::after { content: ""; width: 100%; height: 2px; background: #d9b77a; }
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cover.lg { width: 92px; height: 136px; border-radius: 4px 8px 8px 4px; }
+/* Kitap kapağı. Varsayılan: kâğıt dokulu, serif başlıklı, küçük ayraçlı (Defter kimliği). Resim varsa üstüne biner. */
+.cover { flex: none; width: 46px; height: 68px; border-radius: 2px 5px 5px 2px; position: relative; overflow: hidden;
+  background-color: var(--card); border: 1px solid var(--line2);
+  background-image: repeating-linear-gradient(180deg, transparent 0 6px, color-mix(in srgb, var(--line) 40%, transparent) 6px 7px);
+  box-shadow: inset 4px 0 0 var(--line2), 0 3px 8px rgba(0, 0, 0, .12); }
+.cover .ct { position: absolute; left: 8px; right: 9px; top: 8px; font-family: "Newsreader Variable", Newsreader, Georgia, serif; font-weight: 700;
+  font-size: 7px; line-height: 1.3; padding-top: .15em; color: var(--ink); overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cover .cr { position: absolute; right: 5px; top: -1px; width: 6px; height: 15px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.cover.lg { width: 92px; height: 136px; border-radius: 3px 8px 8px 3px; }
+.cover.lg .ct { left: 14px; right: 16px; top: 17px; font-size: 13px; -webkit-line-clamp: 6; }
+.cover.lg .cr { right: 10px; width: 11px; height: 28px; }
 .prog { height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
 .ribbon { position: absolute; top: -1px; right: 24px; width: 22px; height: 58px; background: var(--accent);
@@ -133,6 +140,9 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 /* Kitaplık */
 .blist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .bitem { display: flex; gap: 14px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-box); padding: 12px; color: var(--ink); }
+.bitem .t, .bitem .a { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.bitem .t { -webkit-line-clamp: 3; padding-top: .12em; }   /* İ/Ö/Ü noktaları kırpılmasın */
+.bitem .a { -webkit-line-clamp: 1; }
 .bitem .t { font-family: "Newsreader Variable", Newsreader, Georgia, serif; font-weight: 700; font-size: 17px; line-height: 1.2; }
 .bitem .a { font-size: 13px; color: var(--mute); }
 .bitem .meta { font-size: 12px; color: var(--mute); margin-top: 6px; }

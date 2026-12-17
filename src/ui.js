@@ -55,8 +55,12 @@ export function bookColor(b) {
   return b.color || COLORS[Math.abs(h) % COLORS.length];
 }
 
+/**
+ * Kitap kapağı. Kapak resmi yoksa (ya da yüklenemezse) Defter kimliğinde varsayılan kapak: kâğıt dokusu, serif kitap adı,
+ * küçük ayraç. Renkler tema değişkenlerinden; resim varsa üstüne biner, hata verirse kaldırılır ve kâğıt kapak görünür.
+ */
 export function coverHtml(b, lg = false) {
-  return `<span class="cover${lg ? ' lg' : ''}" style="background:${esc(bookColor(b))}" aria-hidden="true">${b.cover ? `<img alt="" src="${esc(b.cover)}" onerror="this.remove()">` : ''}</span>`;
+  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct">${esc(b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}" onerror="this.remove()">` : ''}</span>`;
 }
 
 const svg = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

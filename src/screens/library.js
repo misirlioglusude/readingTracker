@@ -34,8 +34,10 @@ export function view() {
   const arr = S.books.filter((b) => filt === 'all' || b.status === filt)
     .sort((a, b) => (b.finished || b.added) - (a.finished || a.added));
   return `<header class="between" style="align-items:center"><h1 class="h1">${esc(t('library'))}</h1></header>
-    <div class="chips" role="group">${fs.map((f) => `<button class="chip" data-act="filter" data-f="${f}" aria-pressed="${filt === f}">${esc(t(f))} <span class="mute">${count(f)}</span></button>`).join('')}</div>
-    ${arr.length ? listHtml(arr) : `<div class="empty">${esc(t('noBook'))}</div>`}
+    ${S.books.length ? `<div class="chips wrap" role="group" aria-label="${esc(t('status'))}">${fs.map((f) => `<button class="chip" data-act="filter" data-f="${f}" aria-pressed="${filt === f}">${esc(t(f))} <span class="mute">${count(f)}</span></button>`).join('')}</div>` : ''}
+    ${arr.length ? listHtml(arr) : S.books.length ? `<p class="empty">${esc(t('emptyShelf'))}</p>`
+      : `<section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
+        <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>`}
     <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
 }
 
