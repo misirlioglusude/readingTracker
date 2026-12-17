@@ -97,7 +97,7 @@ function sheetDay(k) {
   const range = (x) => (x.to > x.from ? t('pageRange', { a: x.from, b: x.to }) : '');
   openSheet(`<h2>${esc(fmtDate(day))} <span class="mute" style="font-size:17px;font-weight:500">· ${esc(wd)}</span></h2>
     ${d.items.length ? `<p class="mute">${esc(t('dayTotal', { n: d.total }))}</p>
-      <ul class="daylist">${d.items.map((x) => `<li><span class="t">${esc(x.title || t('deletedBook'))}</span>
+      <ul class="daylist">${d.items.map((x) => `<li><span class="t">${!x.deleted ? esc(x.title) : x.title ? `${esc(x.title)} <span class="mute deltag">${esc(t('deletedTag'))}</span>` : esc(t('deletedBook'))}</span>
         <span class="mute small">${esc([`${x.min} ${t('min')}`, range(x)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`
       : `<p style="margin-top:6px">${esc(t('dayEmpty'))}</p>`}
     ${d.frozen ? `<p class="mute small" style="margin-top:8px">${esc(t('dayFrozen'))}</p>` : ''}

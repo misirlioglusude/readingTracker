@@ -2,7 +2,7 @@
 import { S, save, uid, book, track } from '../store.js';
 import { t, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
-import { esc, coverHtml, openSheet, closeSheet, toast, icon } from '../ui.js';
+import { esc, coverHtml, openSheet, closeSheet, toast, icon, confirmSheet } from '../ui.js';
 import { etaDays } from '../lib/stats.js';
 import { setPage, finishBook, resetTimer } from './today.js';
 import { scansLeft, recordScan } from '../premium.js';
@@ -13,9 +13,9 @@ import { dkey } from '../lib/dates.js';
 import { editQuote } from '../lib/quotes.js';
 import { timerMinutesFor, manualSession } from '../lib/sessions.js';
 import { checkPage, checkMinutes, checkDate } from '../lib/validate.js';
+import { removeBook } from '../lib/library.js';
 
 let current = null;
-let delArm = false;
 let scanned = [];
 let editing = null;   // düzenlenen alıntının id'si
 let menuFor = null;   // "…" menüsü açık alıntı
@@ -107,8 +107,8 @@ export function sheetBook(id) {
       <span>${s.min} ${esc(t('min'))}${s.to > s.from ? ' · ' + s.from + '→' + s.to : ''}</span></div>`).join('')}
 
     <div class="row" style="margin-top:22px;flex-wrap:nowrap"><button class="btn grow" data-act="closeSheet">${esc(t('close'))}</button>
-      <button class="btn danger" data-act="delBook">${esc(delArm ? t('sure') : t('delBook'))}</button></div>`,
-  { onClose: () => { delArm = false; editing = null; menuFor = null; delQ = null; } });
+      <button class="btn danger" data-act="delBook">${esc(t('delBook'))}</button></div>`,
+  { onClose: () => { editing = null; menuFor = null; delQ = null; } });
   if (editing) setTimeout(() => { const e = document.getElementById('eq'); if (e) { e.focus(); e.scrollIntoView({ block: 'center' }); } }, 50);
 }
 
@@ -130,7 +130,7 @@ function sheetScanResult(lines) {
 }
 
 register({
-  openBook(el) { delArm = false; sheetBook(el.dataset.id); },
+  openBook(el) { sheetBook(el.dataset.id); },
   backToBook() { sheetBook(current); },
   setStatus(el) {
     const b = book(current);
@@ -223,11 +223,22 @@ register({
     save(); sheetBook(b.id); app.render(); toast(t('saved'));
   },
   delBook() {
+    // Onay penceresi: ne silinir, ne kalır. Okuma geçmişi (oturumlar) korunur; Vazgeç'e dönülürse kitap sayfası yeniden açılır.
     const b = book(current);
-    if (!delArm) { delArm = true; sheetBook(b.id); return; }
-    S.books = S.books.filter((x) => x.id !== b.id);
-    // Oturumlar SİLİNMEZ: okunan günler, seri ve istatistikler geriye dönük bozulmasın.
-    if (S.timer.bookId === b.id) resetTimer();
-    delArm = false; save(); closeSheet(); app.render();
+    const ns = S.sessions.filter((x) => x.bookId === b.id).length;
+    confirmSheet({
+      title: t('delBookT'),
+      body: `<p class="mute">${esc(t('delBookLead', { t: b.title }))}</p>
+        <p style="margin-top:10px"><b>${esc(t('delBookKeep'))}</b> ${esc(t('delBookKeepSub', { n: ns }))}</p>`,
+      ok: t('delBook'), cancel: t('cancel'), danger: true,
+      onCancel: () => sheetBook(b.id),
+      onOk: () => {
+        removeBook(S, b.id);
+        if (S.timer.bookId === b.id) resetTimer();
+        if (S.current === b.id) S.current = null;
+        track('book_deleted', { sessions: ns });
+        save(); app.render(); toast(t('delBookDone'));
+      }
+    });
   }
 });

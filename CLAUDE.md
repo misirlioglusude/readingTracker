@@ -56,7 +56,10 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
 - Yedek geri yükleme `replace()`: önce `validateBackup()`; geçersizse hata atar, veriye DOKUNMAZ. Yedekteki `premium`
   ve `timer` alınmaz (cihazdaki kalır). Daha az kitaplı yedekte onay sorulur. "Tüm verileri sil" Sayfa+ ve dili korur.
 - Geliştirici Sayfa+ anahtarı (`premium.dev`) yalnız `import.meta.env.DEV`'de yetki verir.
-- Kitap silinince oturumları SİLİNMEZ (seri ve istatistik geriye dönük bozulmasın).
+- Kitap silinince oturumları SİLİNMEZ (seri, takvim ve istatistik geriye dönük bozulmasın): `removeBook()`
+  (lib/library.js) kitabın adını oturumlara `bookTitle` olarak yazar; takvimde "Ad (silinmiş kitap)", adı olmayan eski
+  kayıtta "Silinmiş kitap". Silme `confirmSheet` ile, "Okuma geçmişin korunur" yazar; Vazgeç kitap sayfasına döner.
+  Alıntılar ve 3 soruluk özet kitapla birlikte silinir.
 - `src/app.js` ekranlar arası bağlam + `register()` ile `data-act` eylemleri. Olaylar `main.js`'de tek yerde yönlendirilir:
   `data-act` (tıklama), `data-change` (değişiklik), `<form id="x">` → `submit_x`.
 - Ekranlar `src/screens/*.js`: `view()` HTML string döner. Kullanıcı/ağ metni HER ZAMAN `esc()` ile.

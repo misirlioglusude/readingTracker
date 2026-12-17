@@ -48,3 +48,17 @@ export function sortLibrary(books, key, locale = 'tr') {
   }[SORTS.includes(key) ? key : 'recent'];
   return [...books].sort(cmp);
 }
+
+/**
+ * Kitabı kitaplıktan siler; okuma geçmişi KORUNUR. Kitabın oturumları silinmez (seri, takvim ve istatistiklerde
+ * sayılmaya devam eder) ve kitabın adı her oturuma `bookTitle` olarak yazılır (takvimde "Ad (silinmiş kitap)").
+ * Geriye uyumlu: `bookTitle` yalnız silinen kitapların oturumlarında bulunur; eski kayıtlarda yoksa "Silinmiş kitap".
+ * @returns silinen kitap ya da null
+ */
+export function removeBook(state, id) {
+  const b = state.books.find((x) => x.id === id);
+  if (!b) return null;
+  for (const s of state.sessions) if (s.bookId === id && !s.bookTitle) s.bookTitle = b.title;
+  state.books = state.books.filter((x) => x.id !== id);
+  return b;
+}

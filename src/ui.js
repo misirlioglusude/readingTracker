@@ -89,7 +89,7 @@ export const fmtNum = (n, lang) => new Intl.NumberFormat(lang === 'tr' ? 'tr-TR'
 
 /* ---------- onay penceresi ----------
  * Geri alınamaz işlemler için: ne olacağını yazar; Vazgeç her zaman görünür ve odak oradadır (yanlışlıkla Enter silmesin).
- * @param {{title:string, body:string (HTML, kaçışlanmış), ok:string, danger?:boolean, extra?:{label:string, run:Function}, onOk:Function, cancel:string}} o
+ * @param {{title:string, body:string (HTML, kaçışlanmış), ok:string, danger?:boolean, extra?:{label:string, run:Function}, onOk:Function, cancel:string, onCancel?:Function}} o
  */
 let pendingConfirm = null;
 export function confirmSheet(o) {
@@ -101,7 +101,7 @@ export function confirmSheet(o) {
   { onClose: () => { pendingConfirm = null; } });
 }
 register({
-  confirmNo() { closeSheet(); },
+  confirmNo() { const o = pendingConfirm; pendingConfirm = null; closeSheet(); if (o && o.onCancel) o.onCancel(); },
   confirmYes() { const o = pendingConfirm; pendingConfirm = null; closeSheet(); if (o) o.onOk(); },
   confirmExtra() { const o = pendingConfirm; if (o && o.extra) o.extra.run(); }
 });
