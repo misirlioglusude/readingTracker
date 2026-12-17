@@ -4,7 +4,7 @@ import { S } from '../store.js';
 import { t, locale, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, bookColor, ribbonSvg, icon, fmtNum } from '../ui.js';
-import { byDay, bestStreak, streak, speed, finishedIn, finishedByYear } from '../lib/stats.js';
+import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear } from '../lib/stats.js';
 import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
 
@@ -40,7 +40,7 @@ export function view() {
   // Son 6 ay sayfa
   const mons = [];
   for (let i = 5; i >= 0; i--) { const d = new Date(y, now.getMonth() - i, 1); mons.push([d.getFullYear(), d.getMonth(), 0]); }
-  for (const s of S.sessions) { const d = new Date(s.start); const r = mons.find((x) => x[0] === d.getFullYear() && x[1] === d.getMonth()); if (r) r[2] += Math.max(0, s.to - s.from); }
+  for (const s of S.sessions) { const d = new Date(s.start); const r = mons.find((x) => x[0] === d.getFullYear() && x[1] === d.getMonth()); if (r) r[2] += pagesOf(s); }
   const mx = Math.max(1, ...mons.map((x) => x[2]));
 
   // Geçmiş yıllar

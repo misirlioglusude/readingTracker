@@ -42,29 +42,33 @@ export function recordScan() {
 }
 
 /* ---------- seri koruyucu ---------- */
-export function freezesLeft() {
+// Kural: "ayda 2 kaçırılan gün". Kota KAÇIRILAN GÜNÜN ayından düşer (30 Kasım'ı kurtarmak Kasım hakkını kullanır,
+// 1 Aralık'ta açılsa bile). Testleri: tests/premium.test.js
+export function freezesLeft(now = new Date()) {
   if (!isPremium()) return 0;
-  return Math.max(0, LIMITS.freezesPerMonth - (S.freezeUse[mkey(new Date())] || 0));
+  return Math.max(0, LIMITS.freezesPerMonth - (S.freezeUse[mkey(now)] || 0));
 }
 
 /**
- * Uygulama açılınca çağrılır. Premium kullanıcı dün (ve gerekirse önceki gün) okumadıysa ve
- * seri bu yüzden bozulacaksa, kalan koruyucularla kaçan günleri otomatik kapatır.
+ * Uygulama açılınca / öne gelince çağrılır. Premium kullanıcı dün (ve öncesinde üst üste) okumadıysa ve
+ * öncesinde okunmuş (ya da korunmuş) bir gün varsa, kaçan günler her ayın kalan kotasına sığıyorsa hepsini kapatır.
+ * Sığmıyorsa hiçbirini kapatmaz (seri zaten bozulacak; kotayı boşa harcamaz). Aynı gün tekrar çalışması zararsız.
  * @param byDayMap byDay(sessions) çıktısı
  * @returns kurtarılan gün sayısı
  */
 export function autoFreeze(byDayMap, now = new Date()) {
-  let left = freezesLeft();
-  if (!left) return 0;
+  if (!isPremium()) return 0;
   const read = (k) => (byDayMap[k] && byDayMap[k].min > 0) || S.freezes.includes(k);
-  // Dünden geriye doğru boş günleri bul (en fazla kalan koruyucu kadar), öncesinde okunmuş gün olmalı.
+  const maxGap = LIMITS.freezesPerMonth * 2;   // iki ayın kotası en fazla bu kadar boşluğu kapatabilir
   const missing = [];
   let d = addDays(now, -1);
-  while (!read(dkey(d)) && missing.length <= left) { missing.push(dkey(d)); d = addDays(d, -1); }
-  if (!missing.length || missing.length > left || !read(dkey(d))) return 0;
-  for (const k of missing) S.freezes.push(k);
-  const mk = mkey(now);
-  S.freezeUse[mk] = (S.freezeUse[mk] || 0) + missing.length;
+  while (!read(dkey(d)) && missing.length <= maxGap) { missing.push(d); d = addDays(d, -1); }
+  if (!missing.length || missing.length > maxGap || !read(dkey(d))) return 0;
+  const need = {};
+  for (const x of missing) need[mkey(x)] = (need[mkey(x)] || 0) + 1;
+  for (const mk in need) if ((S.freezeUse[mk] || 0) + need[mk] > LIMITS.freezesPerMonth) return 0;
+  for (const x of missing) S.freezes.push(dkey(x));
+  for (const mk in need) S.freezeUse[mk] = (S.freezeUse[mk] || 0) + need[mk];
   track('freeze_used', { n: missing.length });
   save();
   return missing.length;

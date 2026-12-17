@@ -1,14 +1,17 @@
 // Okuma istatistikleri. Hepsi saf fonksiyon: state alır, sayı döner. Testleri: tests/stats.test.js
 import { dkey, addDays, fromKey, dayStart } from './dates.js';
 
+/** Oturumdaki sayfa ilerlemesi; eski kayıtlarda from/to olmayabilir (NaN üretmesin). */
+export const pagesOf = (s) => Math.max(0, (+s.to || 0) - (+s.from || 0));
+
 /** Gün anahtarı → { min, pg } */
 export function byDay(sessions) {
   const m = {};
   for (const s of sessions) {
     const k = dkey(s.start);
     m[k] = m[k] || { min: 0, pg: 0 };
-    m[k].min += s.min;
-    m[k].pg += Math.max(0, (s.to || 0) - (s.from || 0));
+    m[k].min += +s.min || 0;
+    m[k].pg += pagesOf(s);
   }
   return m;
 }
@@ -53,7 +56,7 @@ export function streakAtRisk(m, freezes = [], now = new Date()) {
 export function pace(sessions, bookId, now = Date.now()) {
   const since = now - 14 * 864e5;
   let pg = 0;
-  for (const s of sessions) if (s.bookId === bookId && s.start > since) pg += Math.max(0, s.to - s.from);
+  for (const s of sessions) if (s.bookId === bookId && s.start > since) pg += pagesOf(s);
   return pg / 14;
 }
 
@@ -68,7 +71,7 @@ export function etaDays(book, sessions, now) {
 export function speed(sessions) {
   let pg = 0, mn = 0;
   for (const s of sessions) {
-    const d = Math.max(0, s.to - s.from);
+    const d = pagesOf(s);
     // Dakikada 5 sayfadan hızlısı gerçek dışı (oturum sonunda sayfa toplu güncellenmiş): hesaba katma.
     if (d > 0 && s.min > 0 && d / s.min <= 5) { pg += d; mn += s.min; }
   }
@@ -93,7 +96,7 @@ export function finishedByYear(books) {
 export function monthSummary(state, year, month) {
   const ss = state.sessions.filter((s) => { const d = new Date(s.start); return d.getFullYear() === year && d.getMonth() === month; });
   const minutes = ss.reduce((a, s) => a + s.min, 0);
-  const pages = ss.reduce((a, s) => a + Math.max(0, s.to - s.from), 0);
+  const pages = ss.reduce((a, s) => a + pagesOf(s), 0);
   const days = new Set(ss.map((s) => dkey(s.start))).size;
   const done = state.books.filter((b) => b.finished && new Date(b.finished).getFullYear() === year && new Date(b.finished).getMonth() === month);
   return { minutes, pages, days, books: done };
