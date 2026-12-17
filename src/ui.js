@@ -1,5 +1,6 @@
 // Küçük arayüz yardımcıları: kaçışlama, alttan açılan sayfa, onay penceresi, bildirim, kapak, ikonlar.
 import { register } from './app.js';
+import { coverFit, coverTitle } from './lib/cover.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
 
@@ -61,7 +62,8 @@ export function bookColor(b) {
  * küçük ayraç. Renkler tema değişkenlerinden; resim varsa üstüne biner, hata verirse kaldırılır ve kâğıt kapak görünür.
  */
 export function coverHtml(b, lg = false) {
-  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct">${esc(b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}" onerror="this.remove()">` : ''}</span>`;
+  const f = coverFit(b.title, lg ? 'lg' : 'sm');   // en uzun kelime sığsın diye yazı boyu
+  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct${f.brk ? ' brk' : ''}" style="font-size:${f.fs}px">${esc(f.brk ? coverTitle(b.title, lg ? 'lg' : 'sm') : b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}" onerror="this.remove()">` : ''}</span>`;
 }
 
 const svg = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
