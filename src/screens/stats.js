@@ -4,7 +4,7 @@ import { S } from '../store.js';
 import { t, locale, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, bookColor, ribbonSvg, icon, fmtNum, openSheet } from '../ui.js';
-import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout, daySessions, weekDays } from '../lib/stats.js';
+import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout, daySessions, weekDays, goalPace } from '../lib/stats.js';
 import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
 
@@ -13,11 +13,7 @@ export function view() {
   const m = byDay(S.sessions);
   const doneY = finishedIn(S.books, y);
   const goal = Math.max(1, S.yearGoal);
-  // Beklenen ilerleme: yılın başından değil, uygulamaya başladığı günden itibaren (yeni kullanıcıyı geride göstermesin).
-  const y0 = new Date(y, 0, 1).getTime(), y1 = new Date(y + 1, 0, 1).getTime();
-  const from = Math.max(y0, S.installedAt || y0);
-  const expected = Math.floor((goal * (now - from)) / (y1 - y0));
-  const diff = doneY.length - expected;
+  const diff = goalPace(doneY.length, goal, S.installedAt, now);   // hedef temposuna göre fark (lib/stats.js)
   const minY = S.sessions.filter((s) => new Date(s.start).getFullYear() === y).reduce((a, s) => a + s.min, 0);
   const sp = speed(S.sessions);
 

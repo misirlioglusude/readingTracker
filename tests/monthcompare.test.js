@@ -79,3 +79,24 @@ describe('yıllık raf farklı hedeflerde', () => {
     }
   });
 });
+
+import { goalPace } from '../src/lib/stats.js';
+import { DICT } from '../src/i18n.js';
+describe('yıllık hedef temposu (hesap aynı, ifade sakin)', () => {
+  const jan1 = new Date(2026, 0, 1).getTime();
+  it('yarı yılda 24 hedef: beklenen ~11; 7 bitirilmişse 4 kitap', () => {
+    const now = new Date(2026, 5, 20);
+    expect(goalPace(7, 24, jan1, now)).toBe(-4);
+    expect(goalPace(13, 24, jan1, now)).toBe(2);
+  });
+  it('beklenen, uygulamaya başlanan günden sayılır (yeni kullanıcı geride görünmez)', () => {
+    expect(goalPace(0, 24, new Date(2026, 11, 1).getTime(), new Date(2026, 11, 10))).toBe(0);
+  });
+  it('fark yıl sonu hedefine kalan sayı değildir', () => {
+    expect(goalPace(1, 24, jan1, new Date(2026, 1, 20))).not.toBe(1 - 24);
+  });
+  it('metinler: "gerisinde/behind" yok; sayı aynı', () => {
+    expect(DICT.tr.behind.replace('{n}', 4)).toBe('Hedef temposuna 4 kitap kaldı');
+    for (const l of ['tr', 'en']) expect([DICT[l].behind, DICT[l].ahead, DICT[l].onTrack].join(' ')).not.toMatch(/geri|behind/i);
+  });
+});

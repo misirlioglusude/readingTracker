@@ -206,3 +206,16 @@ export function weekDays(state, key, now = new Date()) {
     return { key: k, min: d.total, books, future: k > today };
   });
 }
+
+/**
+ * Yıllık hedef temposu: bugüne kadar bitirilmesi beklenen kitap sayısına göre fark (bitirilen − beklenen).
+ * Beklenen, yılın başından değil uygulamaya başlanan günden sayılır (yeni kullanıcı geride görünmesin).
+ * Eksi: tempoya yetişmek için gereken kitap; artı: tempodan önde. (Yıl sonu hedefine kalan DEĞİL.)
+ */
+export function goalPace(doneCount, goal, installedAt, now = new Date()) {
+  const y = now.getFullYear();
+  const y0 = new Date(y, 0, 1).getTime(), y1 = new Date(y + 1, 0, 1).getTime();
+  const from = Math.max(y0, installedAt || y0);
+  const expected = Math.floor((Math.max(1, goal) * (now - from)) / (y1 - y0));
+  return doneCount - expected;
+}
