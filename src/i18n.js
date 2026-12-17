@@ -2,7 +2,7 @@
 import { S } from './store.js';
 
 const tr = {
-  today: 'Bugün', library: 'Kitaplık', stats: 'İstatistik', settings: 'Ayarlar',
+  tabs: 'Sekmeler', today: 'Bugün', library: 'Kitaplık', stats: 'İstatistik', settings: 'Ayarlar',
   hello_m: 'Günaydın', hello_d: 'İyi günler', hello_e: 'İyi akşamlar', hello_n: 'İyi geceler',
   start: 'Başlat', pause: 'Duraklat', resume: 'Devam', finish: 'Bitir',
   pickBook: 'Hangi kitabı okuyorsun?', noBook: 'Önce kitaplığına bir kitap ekle', addBook: 'Kitap ekle',
@@ -77,7 +77,7 @@ const tr = {
 };
 
 const en = {
-  today: 'Today', library: 'Library', stats: 'Stats', settings: 'Settings',
+  tabs: 'Tabs', today: 'Today', library: 'Library', stats: 'Stats', settings: 'Settings',
   hello_m: 'Good morning', hello_d: 'Good afternoon', hello_e: 'Good evening', hello_n: 'Good night',
   start: 'Start', pause: 'Pause', resume: 'Resume', finish: 'Finish',
   pickBook: 'What are you reading?', noBook: 'Add a book to your library first', addBook: 'Add book',

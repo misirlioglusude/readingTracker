@@ -28,6 +28,7 @@ const TABS = ['today', 'library', 'stats', 'settings'];
 function renderNav(hidden) {
   const nav = $('#nav');
   nav.classList.toggle('hidden', hidden);
+  nav.setAttribute('aria-label', t('tabs'));
   nav.innerHTML = `<div>${TABS.map((k) => `<button data-tab="${k}"${app.tab === k ? ' aria-current="page"' : ''}>${icon[k]}${t(k)}</button>`).join('')}</div>`;
 }
 

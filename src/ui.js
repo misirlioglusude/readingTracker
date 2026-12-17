@@ -6,20 +6,36 @@ export const $ = (s, root = document) => root.querySelector(s);
 export const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let sheetClose = null;
+let returnFocus = null;
+/**
+ * Alttan açılan sayfa. Klavye ve ekran okuyucu için: odak sayfanın içine (varsa [data-autofocus]'a, yoksa sayfanın
+ * kendisine) taşınır, başlık iletişim kutusunun adı olur; kapanınca odak açan öğeye döner. Esc her zaman kapatır.
+ */
 export function openSheet(html, { full = false, onClose = null } = {}) {
   const sh = $('#sheet');
+  const wasOpen = sh.classList.contains('on');
+  if (!wasOpen) returnFocus = document.activeElement;
   sh.classList.toggle('full', full);
-  sh.innerHTML = (full ? '' : '<div class="grab"></div>') + html;
+  sh.innerHTML = (full ? '' : '<div class="grab" aria-hidden="true"></div>') + html;
   sh.classList.add('on');
+  sh.setAttribute('tabindex', '-1');
+  const h = sh.querySelector('h2');
+  if (h) { h.id = h.id || 'sheetTitle'; sh.setAttribute('aria-labelledby', h.id); } else sh.removeAttribute('aria-labelledby');
   $('#scrim').classList.add('on');
   sh.scrollTop = 0;
   sheetClose = onClose;
+  if (!wasOpen || !sh.contains(document.activeElement)) {
+    const target = sh.querySelector('[data-autofocus]') || sh;
+    try { target.focus({ preventScroll: true }); } catch (e) { /* eski tarayıcı */ }
+  }
 }
 export function closeSheet() {
   $('#sheet').classList.remove('on', 'full');
   $('#scrim').classList.remove('on');
   const cb = sheetClose; sheetClose = null;
   if (cb) cb();
+  const rf = returnFocus; returnFocus = null;
+  if (rf && rf.isConnected && rf.focus) try { rf.focus({ preventScroll: true }); } catch (e) { /* */ }
 }
 export const sheetOpen = () => $('#sheet').classList.contains('on');
 
