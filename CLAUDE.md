@@ -89,7 +89,9 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
   sırası). Sıralama `S.libSort`'ta (geriye uyumlu, `migrate` doğrular); arama metni kaydedilmez. Yazarken tüm ekran
   çizilmesin diye `data-input` yönlendirmesi var (main.js).
 - İstatistik: `monthCompare` (değişim yalnız iki ayda da okuma varsa), `shelfLayout` (30'a kadar tek raf, en çok 4 raf,
-  büyük hedefte sırt başına N kitap), `daySessions` (takvimde güne dokununca; oturum başladığı güne ait).
+  büyük hedefte sırt başına N kitap), `daySessions` (bir günün oturumları; oturum başladığı güne ait),
+  `weekDays` (takvim sütunuyla aynı Pazar–Cumartesi hafta). Takvim: kareye dokununca haftanın 7 günü (gün, dakika,
+  kitap), oradan gün. Kareler tek sekme durağı + ok tuşları; her kare ve satır tarih/gün/dakika/kitap etiketli.
 - Form denetimi `src/lib/validate.js` (sayfa, dakika, tarih); hata alanın altında `.err`, alan `aria-invalid`.
 - Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.
 - Teklif sayfası `showOffer` sayaç çalışırken hiçbir yoldan açılmaz (`offerAllowedNow`, testli). Henüz olmayan

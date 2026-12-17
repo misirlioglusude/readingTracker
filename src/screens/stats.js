@@ -4,7 +4,7 @@ import { S } from '../store.js';
 import { t, locale, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, bookColor, ribbonSvg, icon, fmtNum, openSheet } from '../ui.js';
-import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout, daySessions } from '../lib/stats.js';
+import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout, daySessions, weekDays } from '../lib/stats.js';
 import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
 
@@ -48,7 +48,9 @@ export function view() {
   for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
     const k = dkey(d), v = (m[k] || { min: 0 }).min;
     const l = v <= 0 ? (S.freezes.includes(k) ? 1 : 0) : v < S.goalMin / 2 ? 1 : v < S.goalMin ? 2 : v < S.goalMin * 2 ? 3 : 4;
-    cells += `<button class="l${l}" data-act="dayDetail" data-k="${k}" aria-label="${esc(fmtDate(fromKey(k)))}: ${v} ${esc(t('min'))}"></button>`;
+    // Kare görünümü aynı; dokununca haftası açılır. Klavye: tek sekme durağı (bugün), ok tuşlarıyla gezinme.
+    cells += `<button class="l${l}" data-act="weekDetail" data-k="${k}" tabindex="${k === dkey(end) ? 0 : -1}" aria-haspopup="dialog"
+      aria-label="${esc(t('heatCell', { d: dayName(k), n: v }))}"></button>`;
   }
 
   // Son 6 ay sayfa
@@ -79,7 +81,8 @@ export function view() {
     </div>
     ${cmpHtml}
     <section><div class="between" style="margin-bottom:8px"><p class="sec" style="margin:0">${esc(t('heat'))}</p><p class="mute small">${esc(t('heatHint'))}</p></div>
-      <div class="heat" role="group" aria-label="${esc(t('heat'))}">${cells}</div></section>
+      <div class="heat" role="group" aria-label="${esc(t('heat'))}" aria-describedby="heatKeys">${cells}</div>
+      <p id="heatKeys" class="sr">${esc(t('heatKeys'))}</p></section>
     <section><p class="sec" style="margin-bottom:6px">${esc(t('monthlyPages'))}</p>
       ${mons.map((x) => `<div class="hbar"><span>${esc(new Date(x[0], x[1], 1).toLocaleDateString(locale(), { month: 'short' }))}</span><div class="tr"><i style="width:${(x[2] / mx) * 100}%"></i></div><b>${x[2]} ${esc(t('p'))}</b></div>`).join('')}</section>
     <button class="linkcard" data-act="monthCard">${ribbonSvg(26, 34)}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('monthRecap', { m: lastMonthName }))}</p>
@@ -90,6 +93,37 @@ export function view() {
 }
 
 /** Takvimde dokunulan gün: o günün oturumları (kitap, dakika, sayfa aralığı) küçük bir alt sayfada. */
+/** "17.12.2026 Perşembe" — ekran okuyucu etiketleri ve başlıklar için. */
+function dayName(k) {
+  const d = fromKey(k);
+  return `${fmtDate(d)} ${d.toLocaleDateString(locale(), { weekday: 'long' })}`;
+}
+
+const bookNames = (books) => books.map((b) => (b.title ? b.title + (b.deleted ? ' ' + t('deletedTag') : '') : t('deletedBook'))).join(', ');
+
+let weekKey = null;   // açık haftanın herhangi bir günü (günden "Haftaya dön" için)
+
+/** Dokunulan haftanın 7 günü: gün, dakika, kitap. Güne dokununca o günün oturumları açılır. */
+function sheetWeek(k, focusKey = k) {
+  weekKey = k;
+  const w = weekDays(S, k);
+  const short = (key) => fromKey(key).toLocaleDateString(locale(), { weekday: 'short' });
+  const dm = (key) => fromKey(key).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  openSheet(`<h2>${esc(t('weekT', { a: dm(w[0].key), b: dm(w[6].key) }))}</h2>
+    <p class="mute">${esc(t('dayTotal', { n: w.reduce((a, d) => a + d.min, 0) }))}</p>
+    <ul class="weeklist">${w.map((d) => {
+      const books = d.books.length ? bookNames(d.books) : (d.future ? t('futureDay') : t('noReadingShort'));
+      const inner = `<span class="wd"><b>${esc(short(d.key))}</b><span class="mute small">${esc(dm(d.key))}</span></span>
+        <span class="wb${d.books.length ? '' : ' mute'}">${esc(books)}</span>
+        <span class="wm${d.min ? '' : ' mute'}">${d.future ? '' : esc(`${d.min} ${t('min')}`)}</span>`;
+      return d.future
+        ? `<li><div class="wrow future" aria-label="${esc(dayName(d.key) + ', ' + t('futureDay'))}">${inner}</div></li>`
+        : `<li><button class="wrow" data-act="dayDetail" data-k="${d.key}"${d.key === focusKey ? ' data-autofocus' : ''}
+            aria-label="${esc(t('weekRow', { d: dayName(d.key), n: d.min, b: d.books.length ? bookNames(d.books) : t('noReadingShort') }))}">${inner}${icon.chev}</button></li>`;
+    }).join('')}</ul>
+    <button class="btn block" data-act="closeSheet" style="margin-top:16px">${esc(t('close'))}</button>`);
+}
+
 function sheetDay(k) {
   const d = daySessions(S, k);
   const day = fromKey(k);
@@ -101,11 +135,30 @@ function sheetDay(k) {
         <span class="mute small">${esc([`${x.min} ${t('min')}`, range(x)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`
       : `<p style="margin-top:6px">${esc(t('dayEmpty'))}</p>`}
     ${d.frozen ? `<p class="mute small" style="margin-top:8px">${esc(t('dayFrozen'))}</p>` : ''}
-    <button class="btn block" data-act="closeSheet" style="margin-top:16px">${esc(t('close'))}</button>`);
+    <div class="row" style="margin-top:16px;flex-wrap:nowrap">
+      ${weekKey ? `<button class="btn grow" data-act="backToWeek" data-k="${k}">${esc(t('backToWeek'))}</button>` : ''}
+      <button class="btn grow" data-act="closeSheet" data-autofocus>${esc(t('close'))}</button></div>`,
+  { onClose: () => { weekKey = null; } });
 }
 
+/** Takvimde ok tuşları: yukarı/aşağı gün, sol/sağ hafta, Home/End ilk/son gün. Sekme durağı odaktaki güne taşınır. */
+document.addEventListener('keydown', (e) => {
+  const cell = e.target.closest && e.target.closest('.heat button');
+  if (!cell) return;
+  const all = [...cell.parentElement.querySelectorAll('button')];
+  const i = all.indexOf(cell);
+  const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+  let j = step !== undefined ? i + step : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
+  if (j < 0 && step === undefined) return;
+  e.preventDefault();
+  j = Math.max(0, Math.min(all.length - 1, j));
+  cell.tabIndex = -1; all[j].tabIndex = 0; all[j].focus();
+});
+
 register({
+  weekDetail(el) { sheetWeek(el.dataset.k); },
   dayDetail(el) { sheetDay(el.dataset.k); },
+  backToWeek(el) { sheetWeek(weekKey || el.dataset.k, el.dataset.k); },
   monthCard() {
     const now = new Date();
     const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);

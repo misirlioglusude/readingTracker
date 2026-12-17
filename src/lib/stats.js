@@ -181,3 +181,28 @@ export function daySessions(state, key) {
   });
   return { items, total: items.reduce((a, x) => a + x.min, 0), frozen: (state.freezes || []).includes(key) };
 }
+
+/**
+ * Takvimde dokunulan günün haftası: 18 haftalık takvimin sütunuyla aynı (Pazar başlar, Cumartesi biter).
+ * Her gün: anahtar, dakika, o gün okunan kitaplar (tekrarsız, okuma sırasıyla; silinen kitap deleted:true),
+ * gelecekteki günler future:true (takvimde kare yok, listede dokunulmaz).
+ * @returns {{ key, min, books: {title, deleted}[], future }[]} 7 gün
+ */
+export function weekDays(state, key, now = new Date()) {
+  const d0 = fromKey(key);
+  const sun = addDays(d0, -d0.getDay());
+  const today = dkey(now);
+  return Array.from({ length: 7 }, (_, i) => {
+    const k = dkey(addDays(sun, i));
+    const d = daySessions(state, k);
+    const seen = new Set();
+    const books = [];
+    for (const x of d.items) {
+      const id = x.bookId + '|' + (x.title || '');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      books.push({ title: x.title, deleted: x.deleted });
+    }
+    return { key: k, min: d.total, books, future: k > today };
+  });
+}
