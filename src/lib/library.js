@@ -62,3 +62,14 @@ export function removeBook(state, id) {
   state.books = state.books.filter((x) => x.id !== id);
   return b;
 }
+
+/**
+ * Kitap silme onayındaki cümleler (i18n anahtarı + değişkenler), sırasıyla. Bitirilmiş kitapta ayrıca bitirilen kitap
+ * sayılarından ve yıllık raftan da çıkacağı söylenir (bitiş bilgisi saklanmaz; bkz. CLAUDE.md "Kitap silinince").
+ * @returns {{ lead: [string, object][], keep: [string, object][] }}
+ */
+export function deleteBookNotes(book, nSessions) {
+  const lead = [['delBookLead', { t: book.title }]];
+  if (book.status === 'done') lead.push(['delBookFinished', {}]);
+  return { lead, keep: [['delBookKeep', {}], ['delBookKeepSub', { n: nSessions }]] };
+}

@@ -13,7 +13,7 @@ import { dkey } from '../lib/dates.js';
 import { editQuote } from '../lib/quotes.js';
 import { timerMinutesFor, manualSession } from '../lib/sessions.js';
 import { checkPage, checkMinutes, checkDate } from '../lib/validate.js';
-import { removeBook } from '../lib/library.js';
+import { removeBook, deleteBookNotes } from '../lib/library.js';
 
 let current = null;
 let scanned = [];
@@ -226,10 +226,12 @@ register({
     // Onay penceresi: ne silinir, ne kalır. Okuma geçmişi (oturumlar) korunur; Vazgeç'e dönülürse kitap sayfası yeniden açılır.
     const b = book(current);
     const ns = S.sessions.filter((x) => x.bookId === b.id).length;
+    const notes = deleteBookNotes(b, ns);
+    const [[k1, v1], [k2, v2]] = notes.keep;
     confirmSheet({
       title: t('delBookT'),
-      body: `<p class="mute">${esc(t('delBookLead', { t: b.title }))}</p>
-        <p style="margin-top:10px"><b>${esc(t('delBookKeep'))}</b> ${esc(t('delBookKeepSub', { n: ns }))}</p>`,
+      body: `<p class="mute">${notes.lead.map(([k, v]) => esc(t(k, v))).join(' ')}</p>
+        <p style="margin-top:10px"><b>${esc(t(k1, v1))}</b> ${esc(t(k2, v2))}</p>`,
       ok: t('delBook'), cancel: t('cancel'), danger: true,
       onCancel: () => sheetBook(b.id),
       onOk: () => {

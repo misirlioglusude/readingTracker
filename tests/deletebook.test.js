@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { S, reset, replace, migrate } from '../src/store.js';
-import { removeBook } from '../src/lib/library.js';
+import { removeBook, deleteBookNotes } from '../src/lib/library.js';
 import { byDay, streak, monthSummary, daySessions } from '../src/lib/stats.js';
 import { DICT } from '../src/i18n.js';
 
@@ -60,5 +60,37 @@ describe('kitap silme: okuma geçmişi korunur', () => {
   it('onay penceresi "Okuma geçmişin korunur" der (iki dilde)', () => {
     expect(DICT.tr.delBookKeep).toBe('Okuma geçmişin korunur.');
     for (const k of ['delBookT', 'delBookLead', 'delBookKeep', 'delBookKeepSub', 'delBookDone', 'deletedTag']) expect(DICT.en[k], k).toBeTruthy();
+  });
+});
+
+describe('kitap silme onayı: bitirilmiş kitap notu', () => {
+  const render = (b, n, lang = 'tr') => {
+    const tt = (k, v = {}) => Object.entries(v).reduce((s, [a, x]) => s.split('{' + a + '}').join(x), DICT[lang][k]);
+    const notes = deleteBookNotes(b, n);
+    return [...notes.lead, ...notes.keep].map(([k, v]) => tt(k, v)).join(' ');
+  };
+  it('bitirilmiş kitapta raf ve sayılardan çıkacağı yazar', () => {
+    const txt = render({ title: 'Kürk Mantolu Madonna', status: 'done' }, 12);
+    expect(txt).toBe('“Kürk Mantolu Madonna” kitaplığından silinecek; alıntıların ve özetin de silinir. '
+      + 'Bitirilen kitap sayılarından ve yıllık rafından da çıkar. '
+      + 'Okuma geçmişin korunur. 12 oturumun seri, takvim ve istatistiklerde sayılmaya devam eder.');
+  });
+  it('bitmemiş kitaplarda bu cümle görünmez', () => {
+    for (const status of ['reading', 'tbr', 'dnf']) {
+      const txt = render({ title: 'İnce Memed', status }, 3);
+      expect(txt, status).not.toContain('yıllık raf');
+      expect(txt).toContain('Okuma geçmişin korunur.');
+    }
+  });
+  it('İngilizcede de aynı kural', () => {
+    expect(render({ title: 'X', status: 'done' }, 1, 'en')).toContain('finished-book counts and yearly shelf');
+    expect(render({ title: 'X', status: 'reading' }, 1, 'en')).not.toContain('yearly shelf');
+  });
+  it('mevcut davranış: bitirilmiş kitap silinince bitirilen sayısından ve raftan düşer (bitiş bilgisi saklanmaz)', () => {
+    S.books[0].status = 'done'; S.books[0].finished = new Date(2026, 11, 10).getTime();
+    expect(monthSummary(S, 2026, 11).books).toHaveLength(1);
+    removeBook(S, 'a');
+    expect(monthSummary(S, 2026, 11).books).toHaveLength(0);
+    expect(S.sessions.some((s) => 'finished' in s)).toBe(false);
   });
 });

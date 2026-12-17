@@ -59,7 +59,8 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
 - Kitap silinince oturumları SİLİNMEZ (seri, takvim ve istatistik geriye dönük bozulmasın): `removeBook()`
   (lib/library.js) kitabın adını oturumlara `bookTitle` olarak yazar; takvimde "Ad (silinmiş kitap)", adı olmayan eski
   kayıtta "Silinmiş kitap". Silme `confirmSheet` ile, "Okuma geçmişin korunur" yazar; Vazgeç kitap sayfasına döner.
-  Alıntılar ve 3 soruluk özet kitapla birlikte silinir.
+  Alıntılar ve 3 soruluk özet kitapla birlikte silinir. Bitiş bilgisi SAKLANMAZ (karar verildi): silinen bitmiş kitap yıllık raftan,
+  ay karşılaştırmasından ve okuma yolculuğundan düşer; onay penceresi bunu yalnız bitmiş kitapta söyler (`deleteBookNotes`).
 - `src/app.js` ekranlar arası bağlam + `register()` ile `data-act` eylemleri. Olaylar `main.js`'de tek yerde yönlendirilir:
   `data-act` (tıklama), `data-change` (değişiklik), `<form id="x">` → `submit_x`.
 - Ekranlar `src/screens/*.js`: `view()` HTML string döner. Kullanıcı/ağ metni HER ZAMAN `esc()` ile.
