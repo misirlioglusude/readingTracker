@@ -6,9 +6,11 @@ import { esc, coverHtml, openSheet, closeSheet, toast, ribbonSvg, icon } from '.
 import { byDay, streak, bestStreak, streakAtRisk } from '../lib/stats.js';
 import { dkey, addDays } from '../lib/dates.js';
 import { haptic } from '../native.js';
+import { emptyTimer, elapsedMs, timerBusy, startTimer, pauseTimer, sessionStart, todayMinutes, canSaveTimer } from '../lib/timer.js';
 import { afterFirstBook } from '../offers.js';
 
-export const elapsed = () => S.timer.accum + (S.timer.running ? Date.now() - S.timer.startedAt : 0);
+export const elapsed = () => elapsedMs(S.timer);
+let pendingId = null;   // açık "Bitir" sayfasının oturum kimliği: çift dokunuşta ikinci kayıt olmasın
 
 function greeting() {
   const h = new Date().getHours();
@@ -27,12 +29,14 @@ function quoteOfDay() {
 export function view() {
   const cand = S.books.filter((b) => b.status === 'reading' || b.status === 'tbr');
   if (S.current && !book(S.current)) S.current = null;
+  // Kaydedilmemiş süre varsa ekranda hep sayacın kitabı görünür (süre başka kitaba yazılmasın).
+  if (timerBusy(S.timer) && book(S.timer.bookId)) S.current = S.timer.bookId;
   if (!S.current && cand.length) S.current = (cand.find((b) => b.status === 'reading') || cand[0]).id;
   const b = book(S.current);
   const m = byDay(S.sessions);
   const st = streak(m, S.freezes);
   const best = Math.max(bestStreak(m, S.freezes), st);
-  const busy = S.timer.running || S.timer.accum > 0;
+  const busy = timerBusy(S.timer);
   const date = new Date().toLocaleDateString(S.lang === 'tr' ? 'tr-TR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
 
   let h = `<header><p class="mute small">${esc(date)}</p><h1 class="h1">${esc(greeting())}</h1></header>`;
@@ -95,14 +99,14 @@ export function tick() {
   if (!dg) return;
   const ms = elapsed(), s = Math.floor(ms / 1000), hh = Math.floor(s / 3600);
   dg.textContent = (hh ? hh + ':' : '') + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-  const todayMin = ((byDay(S.sessions)[dkey(new Date())] || { min: 0 }).min) + ms / 6e4;
+  const todayMin = todayMinutes(byDay(S.sessions), S.timer);
   const on = Math.floor(todayMin);
   document.querySelectorAll('#ticks i').forEach((el, i) => el.classList.toggle('on', i < on));
   const left = Math.ceil(S.goalMin - todayMin);
   document.getElementById('goalTxt').textContent = left <= 0 ? t('goalDone') : t('goalLeft', { n: left }) + ' · ' + t('minBar');
 }
 
-export function resetTimer() { S.timer = { bookId: null, startedAt: 0, accum: 0, running: false }; }
+export function resetTimer() { S.timer = emptyTimer(); }
 
 /** Sayfa güncelleme; kitap bittiyse kutlama ve (ilk kitapsa) teklif. */
 export function setPage(b, p) {
@@ -134,6 +138,7 @@ export function finishBook(b) {
 function sheetStop() {
   const b = book(S.timer.bookId) || book(S.current);
   const mn = Math.max(1, Math.round(elapsed() / 6e4));
+  pendingId = uid();
   openSheet(`<h2>${esc(t('sessionSave'))}</h2><p class="mute">${esc(b ? b.title : '')}</p>
     <label class="f" for="smin">${esc(t('minutes'))}</label><input id="smin" type="number" inputmode="numeric" min="1" value="${mn}">
     <label class="f" for="spg">${esc(t('pageNow'))}</label><input id="spg" type="number" inputmode="numeric" min="0" value="${b ? b.page : 0}">
@@ -144,24 +149,29 @@ function sheetStop() {
 
 register({
   start() {
+    if (S.timer.running) return;
     const cur = document.getElementById('cur');
-    if (cur) S.current = cur.value;
-    Object.assign(S.timer, { bookId: S.current, startedAt: Date.now(), running: true });
+    if (cur && !timerBusy(S.timer)) S.current = cur.value;
+    S.timer = startTimer(S.timer, S.current);
+    S.current = S.timer.bookId;
     track('timer_start'); haptic(); save(); app.render();
   },
-  pause() { S.timer.accum = elapsed(); S.timer.running = false; save(); app.render(); },
+  pause() { S.timer = pauseTimer(S.timer); save(); app.render(); },
   stop() {
-    if (S.timer.running) { S.timer.accum = elapsed(); S.timer.running = false; save(); }
+    S.timer = pauseTimer(S.timer); save();
     app.render(); sheetStop();
   },
   discardSession() { resetTimer(); save(); closeSheet(); app.render(); },
   saveSession() {
+    // Çift dokunma / kapanırken ikinci dokunuş: sayaç zaten sıfırlandıysa ya da bu oturum yazıldıysa dur.
+    if (!canSaveTimer(S.timer, S.sessions, pendingId)) { closeSheet(); app.render(); return; }
     const b = book(S.timer.bookId) || book(S.current);
     const mn = Math.max(1, parseInt(document.getElementById('smin').value, 10) || 1);
-    const end = Date.now();
+    // Oturum BAŞLADIĞI güne yazılır (gece yarısını geçse ya da ertesi sabah kaydedilse de).
+    const start = sessionStart(S.timer, mn);
     if (b) {
       const from = b.page;
-      S.sessions.push({ id: uid(), bookId: b.id, start: end - mn * 6e4, end, min: mn, from, to: from });
+      S.sessions.push({ id: pendingId || uid(), bookId: b.id, start, end: start + mn * 6e4, min: mn, from, to: from });
       setPage(b, document.getElementById('spg').value);
       S.sessions[S.sessions.length - 1].to = b.page;
     }

@@ -6,6 +6,7 @@ import { esc, coverHtml, openSheet, closeSheet, toast, icon } from '../ui.js';
 import { etaDays } from '../lib/stats.js';
 import { searchBooks, searchIsbn } from '../lib/books.js';
 import { BarcodeScanner } from '../native.js';
+import { timerBusy } from '../lib/timer.js';
 
 let filt = 'reading';
 let lastResults = [];
@@ -99,7 +100,7 @@ register({
       rating: 0, quotes: [], added: Date.now(), finished: status === 'done' ? Date.now() : null
     };
     S.books.push(nb);
-    if (status === 'reading' && !S.timer.running) S.current = nb.id;
+    if (status === 'reading' && !timerBusy(S.timer)) S.current = nb.id;   // duraklatılmış süre başka kitaba geçmesin
     track('book_added', { via: nb.isbn ? 'search' : 'manual' });
     save(); closeSheet(); filt = status; app.render(); toast(t('saved'));
   }

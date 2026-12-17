@@ -20,7 +20,7 @@ export function fresh() {
     cardSignature: true,      // kart altındaki imza şeridi (logo + QR). Kapatmak Sayfa+ (bkz. premium.js signatureShown)
     books: [],
     sessions: [],
-    timer: { bookId: null, startedAt: 0, accum: 0, running: false },
+    timer: { bookId: null, startedAt: 0, accum: 0, running: false, firstStartedAt: 0 },
     current: null,
     onboarded: false,
     installedAt: Date.now(),

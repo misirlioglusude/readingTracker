@@ -1,10 +1,11 @@
 // Elle oturum ekleme. Saf fonksiyonlar: testleri tests/sessions.test.js
 import { dkey } from './dates.js';
+import { elapsedMs } from './timer.js';
 
 /** Sayaçta BU kitap için biriken süre (dakika, yuvarlanmış, en az 1). Sayaç başka kitapta ya da boşsa 0. */
 export function timerMinutesFor(timer, bookId, now = Date.now()) {
   if (!timer || timer.bookId !== bookId) return 0;
-  const ms = timer.accum + (timer.running ? now - timer.startedAt : 0);
+  const ms = elapsedMs(timer, now);
   return ms > 0 ? Math.max(1, Math.round(ms / 6e4)) : 0;
 }
 

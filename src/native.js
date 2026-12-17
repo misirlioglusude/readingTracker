@@ -21,8 +21,12 @@ export function haptic(style = 'LIGHT') {
 }
 
 /** Uygulama arka plandan dönünce çağrılır (sayaç, seri koruyucu, teklif kontrolü). */
+// Telefonda visibilitychange ve appStateChange ikisi birden gelir: 1 sn içindeki ikinci çağrı yok sayılır
+// (aksi hâlde açılış kontrolleri ve teklif iki kez çalışır).
 export function onResume(fn) {
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) fn(); });
+  let last = 0;
+  const once = () => { const n = Date.now(); if (n - last < 1000) return; last = n; fn(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) once(); });
   const app = App();
-  if (app) app.addListener('appStateChange', (s) => { if (s.isActive) fn(); });
+  if (app) app.addListener('appStateChange', (s) => { if (s.isActive) once(); });
 }
