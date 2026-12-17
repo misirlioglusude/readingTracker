@@ -49,11 +49,21 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
 - Metinler `src/i18n.js` (tr + en, aynı anahtarlar). Tarih gösterimi HER ZAMAN `fmtDate()` (TR 06.12.2026 · EN Dec 6, 2026);
   istisna: Bugün başlığı (gün adı + ay adı) ve ay adları. Dosyaya yazılan tarih `dkey()` (YYYY-MM-DD).
 - `src/store.js` tek JSON durum (`S`), Preferences/localStorage. Şema değişince `migrate()` güncelle.
+  `migrate()` var olan geçerli alana dokunmaz, yalnız eksik/bozuğu doldurur (dışa aktar → geri yükle birebir; testli).
+  Her kayıtla `sayfa.v2.at` zaman damgası yazılır; açılışta iki depodan daha yeni olan okunur. Okunamayan kayıt
+  silinmez, `sayfa.v2.corrupt`'a ayrılır. Geri yüklemeden önce mevcut veri `sayfa.v2.before-restore`'a kopyalanır
+  (şimdilik arayüzde geri alma yok).
+- Yedek geri yükleme `replace()`: önce `validateBackup()`; geçersizse hata atar, veriye DOKUNMAZ. Yedekteki `premium`
+  ve `timer` alınmaz (cihazdaki kalır). Daha az kitaplı yedekte onay sorulur. "Tüm verileri sil" Sayfa+ ve dili korur.
+- Geliştirici Sayfa+ anahtarı (`premium.dev`) yalnız `import.meta.env.DEV`'de yetki verir.
+- Kitap silinince oturumları SİLİNMEZ (seri ve istatistik geriye dönük bozulmasın).
 - `src/app.js` ekranlar arası bağlam + `register()` ile `data-act` eylemleri. Olaylar `main.js`'de tek yerde yönlendirilir:
   `data-act` (tıklama), `data-change` (değişiklik), `<form id="x">` → `submit_x`.
 - Ekranlar `src/screens/*.js`: `view()` HTML string döner. Kullanıcı/ağ metni HER ZAMAN `esc()` ile.
 - Saf hesaplar `src/lib/` (testli). Tarih anahtarları YEREL gün (`dkey`), `toISOString` kullanma.
 - Sayaç: `startedAt + accum` saklanır, arka planda/kapalıyken de doğru sayar. Bu bizim farkımız, bozma.
+  Mantık `src/lib/timer.js`'te (saf, testli). Oturum BAŞLADIĞI güne yazılır (`firstStartedAt`; gece yarısını geçse ya da
+  ertesi sabah kaydedilse de). Duraklatılmış süre varken sayaç kitabı değişmez. "Bitir → Kaydet" çift dokunuşta tek kayıt.
   Kitap detayında elle oturum: sayaçta o kitap için süre varsa dakika alanı dolu gelir (`lib/sessions.js`); eklenince
   sayaç sıfırlanır (aynı süre "Bitir" ile ikinci kez kaydedilmesin).
 - Alıntı düzenleme yerinde (`book.js` + `lib/quotes.js` `editQuote`): boş metin kaydedilmez, `id` ve `at` değişmez.
@@ -61,6 +71,9 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
   3 adımlı rehber → CSV seç → özet (eklenen / zaten olan / okunmuş·okunuyor·okunacak). Dosya türü `detectImportFile`;
   Sayfa yedeği ya da başka CSV seçilirse rehberde açık hata. Eşleşme başlıkla (Türkçe küçük harf, boşluk önemsiz).
   Yolculuk teklifi (`afterImport`) özet kapanınca gelir. Ayarlar'daki dosya kutusu yalnız JSON yedeği içindir.
+- Seri koruyucu kotası KAÇIRILAN GÜNÜN ayından düşer; boşluk kotaya sığmazsa hiç harcanmaz (`premium.js autoFreeze`).
+- Goodreads eşleşmesi: aynı ISBN ya da `normKey` başlık + (aynı yazar veya yazar boş). Kayık satırlar atlanıp sayılır.
+- İnternet yalnız kitap arama/kapak (Google Books) ve satın alma için. Yazı tipleri pakette (`@fontsource-variable`).
 - Tasarım: "Defter" dili (`src/styles.css` başı). Renkler tema değişkenleriyle; yeni renk sabit yazma.
   Tasarım tuvali claude.ai'de: "Sayfa — arayüz yönleri" (Defter+ satırı).
 
@@ -70,12 +83,19 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
 `goodreads_guide` → `goodreads_import` {n, existing} dönüşümü. `session_saved` {via: manual | manual_timer}, `quote_edited`.
 Şimdilik cihazda tutuluyor; analitik servisi seçilince `track()` içinden gönder.
 
-## Doğrulanacaklar (cihazda)
+## Doğrulanacaklar (cihazda) — tarayıcıda test EDİLEMEZ, kodu incelendi
 - Metin tanıma eklentisi: `@pantrist/capacitor-plugin-ml-kit-text-recognition` adı ve `detectText` dönüş biçimi (`src/scan.js`).
 - RevenueCat Capacitor API'si (`@revenuecat/purchases-capacitor`): `purchasePackage`, `getOfferings` alan adları.
 - Paylaşım: `@capacitor/share` + `@capacitor/filesystem` CACHE yazma (iOS'ta görsel paylaşımı).
 - `SHARE_URL` gerçek adresle değişince kartı bir telefonla tarat (QR, 1080 ve 540 px genişlikte jsQR ile okundu;
   link uzarsa QR sıklaşır, kısa tut). Goodreads linki uygulama içinden sistem tarayıcısında açılıyor mu.
+- Sayaç: ekran kilidi, arka plan, uygulamayı kaydırıp kapatma, telefonu yeniden başlatma; gece yarısını geçen oturum.
+- Preferences + localStorage zaman damgası: kapatıp açınca hep son durum mu (özellikle Başlat'tan hemen sonra kapatma).
+- Kamera/OCR/barkod: ilk izin, izni reddetme (mesaj çıkmalı), vazgeçme (sessiz). Android'de Google barkod modülü.
+- Bildirim: izin, reddetme, hedef/dil değişince metnin güncellenmesi, "Tüm verileri sil" sonrası bildirimin gelmemesi.
+- Paylaşım ve dosya: JSON/CSV dışa aktarma (Dosyalar'a kaydet), paylaşımı iptal; yedek dosyası seçip geri yükleme;
+  `window.confirm` iletişim kutusu (daha az kitaplı yedek) iOS'ta görünüyor mu.
+- Büyük Goodreads kitaplığı (binlerce kitap) sonrası açılış hızı ve Preferences boyutu.
 
 ## Yol haritası (sırayla)
 1. Cihazda deneme (TestFlight), eklenti doğrulamaları
