@@ -46,7 +46,7 @@ describe('teklif ve seri metinlerinin tonu', () => {
       const texts = [d.streakRisk, d.o_streak_risk_t, d.o_streak_risk_b].join(' ');
       expect(texts).not.toMatch(/bozulur|bitiyor|kaybed|ends|lose|break/i);
     }
-    expect(DICT.tr.streakRisk.replace('{n}', 23)).toBe('Bugün birkaç sayfa okursan serin 23 gün olur');
+    expect(DICT.tr.streakRisk.replace('{n}', 23).replace('\u00a0', ' ')).toBe('Bugün birkaç sayfa okursan serin 23 gün olur');
   });
 });
 

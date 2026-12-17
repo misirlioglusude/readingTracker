@@ -75,6 +75,16 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
 - Goodreads eşleşmesi: aynı ISBN ya da `normKey` başlık + (aynı yazar veya yazar boş). Kayık satırlar atlanıp sayılır.
 - İnternet yalnız kitap arama/kapak (Google Books) ve satın alma için. Yazı tipleri pakette (`@fontsource-variable`).
 - Tasarım: "Defter" dili (`src/styles.css` başı). Renkler tema değişkenleriyle; yeni renk sabit yazma.
+  Köşe: `--r-box` (kart/kutu) ve `--r-ctl` (buton/alan), başka ölçü ekleme. Seçili öğe ve koyu buton `--sel/--on-sel`
+  (koyu temalarda açık renge döner; koyu üstüne koyu kullanma). Kitap kapağı yoksa kâğıt kapak (`coverHtml`).
+  Satır kırpan kutularda (`line-clamp`, `.one`) üstte pay bırak: İ/Ö/Ü noktaları kesilmesin. `.empty` boş durum
+  metnidir, başka amaçla sınıf adı olarak kullanma. Koyu temalarda fosfor şeridi tam satır (Türkçe noktalar).
+- Metin: ekran dosyalarında `S.lang === 'tr' ? 'x' : 'y'` yazma, her metin `i18n.js`'te (testi var). Seri/teklif dili
+  suçlayıcı ya da kaygılandırıcı olmaz ("bozulur", "bitiyor" yok; bir sonraki küçük adımı söyler).
+- Form denetimi `src/lib/validate.js` (sayfa, dakika, tarih); hata alanın altında `.err`, alan `aria-invalid`.
+- Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.
+- Teklif sayfası `showOffer` sayaç çalışırken hiçbir yoldan açılmaz (`offerAllowedNow`, testli). Henüz olmayan
+  özellikler Sayfa+ ekranında avantaj gibi değil 'Yakında' etiketiyle; fiyat koda yazılmaz, mağazadan gelir.
   Tasarım tuvali claude.ai'de: "Sayfa — arayüz yönleri" (Defter+ satırı).
 
 ## Ölçülecekler (`track()`)

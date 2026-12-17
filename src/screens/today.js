@@ -53,7 +53,7 @@ export function view() {
   h += `<section class="card dark row" style="gap:14px;flex-wrap:nowrap">
     <div style="flex:none;width:52px;display:grid;place-items:center">${ribbonSvg(40, 54)}</div>
     <div class="grow"><p class="serif" style="font-size:34px;line-height:1">${st ? esc(t('streakDays', { n: st })) : '0'}</p>
-    <p class="small" style="color:var(--on-dark-mute);margin-top:4px">${esc(st ? (risk ? t('streakRisk', { n: st + 1 }) : t('streakSub', { b: best })) : t('streakZero'))}</p></div>
+    <p class="small" style="color:var(--on-dark-mute);margin-top:4px;text-wrap:balance">${esc(st ? (risk ? t('streakRisk', { n: st + 1 }) : t('streakSub', { b: best })) : t('streakZero'))}</p></div>
   </section>`;
 
   // Sayaç
@@ -122,7 +122,7 @@ export function tick() {
   if (gt.dataset.done !== String(done) || !done) {
     gt.dataset.done = String(done);
     gt.innerHTML = done ? `<b style="color:var(--accent)">${esc(t('goalDone'))}</b>`
-      : `<span class="mute">${esc(t('goalLeft', { n: left }))} · <span style="white-space:nowrap">${esc(t('minBar'))}</span></span>`;
+      : `<span class="mute"><span style="white-space:nowrap">${esc(t('goalLeft', { n: left }))}</span> · <span style="white-space:nowrap">${esc(t('minBar'))}</span></span>`;
   }
 }
 
