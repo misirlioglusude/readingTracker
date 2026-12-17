@@ -1,0 +1,10 @@
+{
+  "appId": "com.sude.sayfa",
+  "appName": "Sayfa",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#C2412F"
+    }
+  }
+}

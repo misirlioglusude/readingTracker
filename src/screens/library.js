@@ -1,0 +1,106 @@
+// Kitaplık: durum filtreleri, liste, kitap ekleme (Google Books + ISBN + barkod + elle).
+import { S, save, uid, track } from '../store.js';
+import { t, fmtDate } from '../i18n.js';
+import { app, register } from '../app.js';
+import { esc, coverHtml, openSheet, closeSheet, toast, icon } from '../ui.js';
+import { etaDays } from '../lib/stats.js';
+import { searchBooks, searchIsbn } from '../lib/books.js';
+import { BarcodeScanner } from '../native.js';
+
+let filt = 'reading';
+let lastResults = [];
+
+export function listHtml(arr) {
+  return `<ul class="blist">${arr.map((b) => {
+    const pct = b.pages ? Math.min(100, Math.round((b.page / b.pages) * 100)) : 0;
+    let meta = '';
+    if (b.status === 'reading' && b.pages) {
+      const e = etaDays(b, S.sessions);
+      meta = t('left', { n: b.pages - b.page }) + ' · ' + (e ? t('eta', { d: e }) : t('etaNo'));
+    } else if (b.status === 'done') {
+      meta = (b.rating ? '★'.repeat(b.rating) + ' · ' : '') + (b.finished ? fmtDate(b.finished) : '');
+    } else meta = t(b.status) + (b.pages ? ' · ' + b.pages + ' ' + t('p') : '');
+    return `<li><button class="bitem" data-act="openBook" data-id="${b.id}">${coverHtml(b)}
+      <div class="grow" style="display:flex;flex-direction:column"><span class="t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span>
+      ${b.status === 'reading' ? `<div class="prog" style="margin-top:auto"><i style="width:${pct}%"></i></div>` : ''}
+      <span class="meta">${esc(meta)}</span></div></button></li>`;
+  }).join('')}</ul>`;
+}
+
+export function view() {
+  const fs = ['reading', 'tbr', 'done', 'dnf', 'all'];
+  const count = (f) => (f === 'all' ? S.books.length : S.books.filter((b) => b.status === f).length);
+  const arr = S.books.filter((b) => filt === 'all' || b.status === filt)
+    .sort((a, b) => (b.finished || b.added) - (a.finished || a.added));
+  return `<header class="between" style="align-items:center"><h1 class="h1">${esc(t('library'))}</h1></header>
+    <div class="chips" role="group">${fs.map((f) => `<button class="chip" data-act="filter" data-f="${f}" aria-pressed="${filt === f}">${esc(t(f))} <span class="mute">${count(f)}</span></button>`).join('')}</div>
+    ${arr.length ? listHtml(arr) : `<div class="empty">${esc(t('noBook'))}</div>`}
+    <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
+}
+
+function statusSel(v) {
+  return `<select id="fs">${['reading', 'tbr', 'done', 'dnf'].map((s) => `<option value="${s}"${s === v ? ' selected' : ''}>${esc(t(s))}</option>`).join('')}</select>`;
+}
+
+export function sheetAdd(pre = {}) {
+  openSheet(`<h2>${esc(t('addBook'))}</h2>
+    <form id="sf" class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="q" class="grow" placeholder="${esc(t('searchPh'))}" enterkeyhint="search">
+      <button class="btn ink">${esc(t('search'))}</button>
+      ${BarcodeScanner() ? `<button type="button" class="iconbtn" data-act="scanBarcode" aria-label="${esc(t('scan'))}">${icon.barcode}</button>` : ''}</form>
+    <div id="res"></div>
+    <p class="mute small" style="margin-top:16px">${esc(t('orManual'))}</p>
+    <form id="mf"><label class="f" for="ft">${esc(t('title'))}</label><input id="ft" required value="${esc(pre.title)}">
+      <label class="f" for="fa">${esc(t('author'))}</label><input id="fa" value="${esc(pre.author)}">
+      <div class="grid2"><div><label class="f" for="fp">${esc(t('pages'))}</label><input id="fp" type="number" inputmode="numeric" min="0" value="${esc(pre.pages || '')}"></div>
+      <div><label class="f" for="fs">${esc(t('status'))}</label>${statusSel(pre.status || 'reading')}</div></div>
+      <input type="hidden" id="fi" value="${esc(pre.isbn)}"><input type="hidden" id="fc" value="${esc(pre.cover)}">
+      <div class="row" style="margin-top:18px"><button class="btn pri grow">${esc(t('save'))}</button><button type="button" class="btn" data-act="closeSheet">${esc(t('cancel'))}</button></div>
+    </form>`);
+}
+
+async function runSearch(fn, q) {
+  const r = document.getElementById('res');
+  r.innerHTML = '<p class="mute" style="padding:10px 0">…</p>';
+  try {
+    lastResults = await fn(q);
+    r.innerHTML = lastResults.length ? lastResults.map((b, i) => `<button class="res" data-act="pickResult" data-i="${i}">${coverHtml(b)}
+      <div class="grow"><b>${esc(b.title)}</b><div class="mute small">${esc(b.author)}${b.pages ? ' · ' + esc(b.pages) + ' ' + esc(t('p')) : ''}</div></div></button>`).join('')
+      : `<p class="mute" style="padding:10px 0">${esc(t('noRes'))}</p>`;
+  } catch (e) {
+    r.innerHTML = `<p class="mute" style="padding:10px 0">${esc(t('netOff'))}</p>`;
+  }
+}
+
+register({
+  filter(el) { filt = el.dataset.f; app.render(); },
+  add() { sheetAdd(); },
+  closeSheet() { closeSheet(); app.render(); },
+  pickResult(el) { sheetAdd({ ...lastResults[+el.dataset.i], status: 'reading' }); },
+  async scanBarcode() {
+    try {
+      const r = await BarcodeScanner().scan();
+      const c = r.barcodes && r.barcodes[0];
+      if (c) { document.getElementById('q').value = c.rawValue; runSearch(searchIsbn, c.rawValue); }
+    } catch (e) { /* vazgeçti */ }
+  },
+  submit_sf() {
+    const q = document.getElementById('q').value.trim();
+    if (!q) return;
+    runSearch(/^[\d\-xX ]{10,17}$/.test(q) ? searchIsbn : searchBooks, q);
+  },
+  submit_mf() {
+    const title = document.getElementById('ft').value.trim();
+    if (!title) return;
+    const status = document.getElementById('fs').value;
+    const pages = parseInt(document.getElementById('fp').value, 10) || 0;
+    const nb = {
+      id: uid(), title, author: document.getElementById('fa').value.trim(), pages, status,
+      page: status === 'done' ? pages : 0, isbn: document.getElementById('fi').value, cover: document.getElementById('fc').value,
+      rating: 0, quotes: [], added: Date.now(), finished: status === 'done' ? Date.now() : null
+    };
+    S.books.push(nb);
+    if (status === 'reading' && !S.timer.running) S.current = nb.id;
+    track('book_added', { via: nb.isbn ? 'search' : 'manual' });
+    save(); closeSheet(); filt = status; app.render(); toast(t('saved'));
+  }
+});

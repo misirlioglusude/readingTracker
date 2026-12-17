@@ -1,0 +1,86 @@
+// Teklif kartı (bağlama göre kısa mesaj) → Sayfa+ ekranı (planlar). Kapatma her zaman görünür,
+// gizli otomatik yenileme yok, okuma sırasında açılmaz (offers.js kuralları).
+import { S, track } from '../store.js';
+import { t, locale } from '../i18n.js';
+import { app, register } from '../app.js';
+import { esc, openSheet, closeSheet, toast, icon, ribbonSvg, bookColor } from '../ui.js';
+import { isPremium, loadPrices, purchase, restore } from '../premium.js';
+import { markShown, markDismissed } from '../offers.js';
+import { finishedByYear, byDay, streak } from '../lib/stats.js';
+
+let source = 'settings';
+let plan = 'yearly';
+let prices = null;
+
+/** Bağlamsal teklif: kısa başlık + gövde + "7 gün ücretsiz dene". */
+export function showOffer(id, vars = {}) {
+  if (isPremium()) return;
+  source = id;
+  const v = { ...vars };
+  if (id === 'streak_risk') v.n = streak(byDay(S.sessions), S.freezes);
+  if (id === 'month_recap') v.m = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString(locale(), { month: 'long' });
+  if (id === 'journey' && !v.n) v.n = Object.keys(finishedByYear(S.books)).length;
+  markShown(id);
+  openSheet(`<div style="display:flex;justify-content:center;margin:6px 0 10px">${ribbonSvg(36, 48)}</div>
+    <h2 style="text-align:center">${esc(t('o_' + id + '_t', v))}</h2>
+    <p class="mute" style="text-align:center;margin-top:6px">${esc(t('o_' + id + '_b', v))}</p>
+    <button class="btn pri block" data-act="openPlus" style="margin-top:20px;min-height:54px">${esc(t('trial'))}</button>
+    <button class="btn ghost block" data-act="dismissOffer" style="margin-top:6px">${esc(t('notNow'))}</button>`,
+  { onClose: () => {} });
+}
+
+export async function showPaywall(src = source) {
+  source = src;
+  track('paywall_view', { source });
+  render();
+  prices = await loadPrices();
+  if (document.getElementById('plans')) render();
+}
+
+function priceOf(k) { return prices && prices[k] ? prices[k].price : null; }
+
+function render() {
+  const feats = ['f_freeze', 'f_themes', 'f_scans', 'f_noMark', 'f_journey', 'f_backup'];
+  const plans = [['yearly', t('perYear'), true], ['monthly', t('perMonth'), false], ['lifetime', t('once'), false]];
+  openSheet(`<div class="between" style="align-items:center"><span></span><button class="iconbtn" data-act="closePlus" aria-label="${esc(t('close'))}">${icon.close}</button></div>
+    <div style="display:flex;justify-content:center;margin-top:-6px">${ribbonSvg(44, 58)}</div>
+    <h2 style="text-align:center;font-size:32px;margin-top:10px">${esc(t('plus'))}</h2>
+    <p class="mute" style="text-align:center;margin-top:4px">${esc(t('plusLine'))}</p>
+    <div style="margin-top:18px">${feats.map((f) => `<div class="feat">${icon.check}<span>${esc(t(f))}</span></div>`).join('')}</div>
+    <div class="plans" id="plans" role="radiogroup">${plans.map(([k, unit, best]) => `<button class="plan" role="radio" data-act="pickPlan" data-p="${k}" aria-pressed="${plan === k}" aria-checked="${plan === k}">
+      <span><b>${esc(t(k))}</b>${best ? ` <span class="tag">${esc(t('bestValue'))}</span>` : ''}<br><span class="mute small">${k === 'yearly' ? esc(t('trial')) : ''}</span></span>
+      <span style="text-align:right;white-space:nowrap"><b>${esc(priceOf(k) || '')}</b> <span class="mute small">${priceOf(k) ? esc(unit) : esc(t('priceFallback'))}</span></span></button>`).join('')}</div>
+    <button class="btn pri block" data-act="buy" style="margin-top:16px;min-height:56px;font-size:17px">${esc(plan === 'yearly' ? t('trial') : t(plan))}</button>
+    <p class="mute small" style="text-align:center;margin-top:10px">${esc(t('trialNote'))}</p>
+    <div class="row" style="justify-content:center;margin-top:6px"><button class="btn ghost sm" data-act="restorePlus">${esc(t('restore'))}</button></div>`,
+  { full: true });
+}
+
+/** Geçmiş yılların yolculuğu (Sayfa+). */
+export function showJourney() {
+  const years = finishedByYear(S.books);
+  const ys = Object.keys(years).map(Number).sort();
+  const mx = Math.max(1, ...Object.values(years));
+  openSheet(`<h2>${esc(t('journey'))}</h2>
+    <p class="mute">${esc(t('journeySub', { a: ys[0], b: ys[ys.length - 1], n: ys.reduce((a, k) => a + years[k], 0) }))}</p>
+    <div style="margin-top:14px">${ys.map((y) => {
+      const bs = S.books.filter((b) => b.status === 'done' && b.finished && new Date(b.finished).getFullYear() === y);
+      return `<div class="card" style="margin-bottom:10px"><div class="between"><p class="serif" style="font-size:22px">${y}</p><p class="mute small">${years[y]} ${S.lang === 'tr' ? 'kitap' : 'books'}</p></div>
+        <div class="shelf" style="height:${40 + (years[y] / mx) * 40}px">${bs.slice(0, 40).map((b, i) => `<i style="height:${50 + ((i * 37) % 40)}%;background:${esc(bookColor(b))}" title="${esc(b.title)}"></i>`).join('')}</div></div>`;
+    }).join('')}</div>
+    <button class="btn block" data-act="closeSheet">${esc(t('close'))}</button>`);
+}
+
+register({
+  openPlus() { showPaywall(source); },
+  dismissOffer() { markDismissed(source); closeSheet(); },
+  closePlus() { track('paywall_close', { source }); closeSheet(); },
+  pickPlan(el) { plan = el.dataset.p; render(); },
+  async buy() {
+    const r = await purchase(plan, prices);
+    if (r === 'ok') { closeSheet(); app.render(); toast(t('welcomePlus')); }
+    else if (r === 'unavailable') toast(t('buyUnavailable'));
+    else if (r === 'error') toast(t('buyError'));
+  },
+  async restorePlus() { const ok = await restore(); toast(ok ? t('restored') : t('notRestored')); if (ok) { closeSheet(); app.render(); } }
+});

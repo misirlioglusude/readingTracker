@@ -1,0 +1,155 @@
+// Sayfa+ (premium). Kural: ALIŞKANLIK ÜCRETSİZ, KEYİF VE GÜÇ PREMIUM. Ayrıntı: CLAUDE.md "Ücretsiz / Premium".
+// Asla kilitlenmeyecekler: sayaç, seri, günlük hedef, sınırsız kitap, Goodreads aktarımı, elle JSON/CSV yedeği.
+import { S, save, track } from './store.js';
+import { mkey, dkey, addDays } from './lib/dates.js';
+import { Purchases, isNative } from './native.js';
+
+export const LIMITS = { scansPerMonth: 5, freezesPerMonth: 2 };
+
+export const FEATURES = {
+  streakFreeze: 'streakFreeze',     // ayda 2 kaçırılan gün seriyi bozmaz
+  themes: 'themes',                 // kâğıt/gece dışındaki temalar
+  unlimitedScans: 'unlimitedScans', // sayfadan alıntı tarama sınırı yok
+  cardDesigns: 'cardDesigns',       // tüm paylaşım kartı tasarımları
+  noWatermark: 'noWatermark',       // kartlardaki imza şeridini (logo + QR) kapatabilme
+  journey: 'journey',               // geçmiş yıllar yolculuğu (Goodreads geçmişi dahil)
+  advancedStats: 'advancedStats',
+  cloudBackup: 'cloudBackup',       // otomatik gece yedeği + cihazlar arası eşitleme (yol haritası)
+  readingClub: 'readingClub'        // 5 kişilik okuma kulübü (yol haritası; ücretsizde 1 okuma eşi)
+};
+
+export function isPremium() {
+  const p = S.premium;
+  if (!p.active) return false;
+  if (p.until && Date.now() > p.until) return false;
+  return true;
+}
+
+export const has = () => isPremium(); // tüm premium özellikler tek yetkiye bağlı
+
+/** Kartta imza şeridi var mı: herkeste varsayılan açık; yalnız Sayfa+ kapatabilir (abonelik biterse yine açık). */
+export const signatureShown = () => !isPremium() || S.cardSignature !== false;
+
+/* ---------- sayfa tarama kotası ---------- */
+export function scansLeft() {
+  if (isPremium()) return Infinity;
+  return Math.max(0, LIMITS.scansPerMonth - (S.scans[mkey(new Date())] || 0));
+}
+export function recordScan() {
+  const k = mkey(new Date());
+  S.scans[k] = (S.scans[k] || 0) + 1;
+  save();
+}
+
+/* ---------- seri koruyucu ---------- */
+export function freezesLeft() {
+  if (!isPremium()) return 0;
+  return Math.max(0, LIMITS.freezesPerMonth - (S.freezeUse[mkey(new Date())] || 0));
+}
+
+/**
+ * Uygulama açılınca çağrılır. Premium kullanıcı dün (ve gerekirse önceki gün) okumadıysa ve
+ * seri bu yüzden bozulacaksa, kalan koruyucularla kaçan günleri otomatik kapatır.
+ * @param byDayMap byDay(sessions) çıktısı
+ * @returns kurtarılan gün sayısı
+ */
+export function autoFreeze(byDayMap, now = new Date()) {
+  let left = freezesLeft();
+  if (!left) return 0;
+  const read = (k) => (byDayMap[k] && byDayMap[k].min > 0) || S.freezes.includes(k);
+  // Dünden geriye doğru boş günleri bul (en fazla kalan koruyucu kadar), öncesinde okunmuş gün olmalı.
+  const missing = [];
+  let d = addDays(now, -1);
+  while (!read(dkey(d)) && missing.length <= left) { missing.push(dkey(d)); d = addDays(d, -1); }
+  if (!missing.length || missing.length > left || !read(dkey(d))) return 0;
+  for (const k of missing) S.freezes.push(k);
+  const mk = mkey(now);
+  S.freezeUse[mk] = (S.freezeUse[mk] || 0) + missing.length;
+  track('freeze_used', { n: missing.length });
+  save();
+  return missing.length;
+}
+
+/* ---------- satın alma (RevenueCat) ---------- */
+// Ürün kimlikleri App Store Connect / Play Console'da aynı adla açılmalı.
+export const PRODUCTS = {
+  monthly: 'sayfa_plus_monthly',
+  yearly: 'sayfa_plus_yearly',     // 7 gün ücretsiz deneme bu üründe
+  lifetime: 'sayfa_plus_lifetime'
+};
+
+const RC_KEY = () => (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android'
+  ? import.meta.env.VITE_RC_ANDROID_KEY : import.meta.env.VITE_RC_IOS_KEY);
+
+let configured = false;
+async function rc() {
+  const P = Purchases();
+  if (!P || !RC_KEY()) return null;
+  if (!configured) { await P.configure({ apiKey: RC_KEY() }); configured = true; }
+  return P;
+}
+
+/** Mağaza fiyatlarını getirir. Mağaza yoksa null → paywall varsayılan metinleri gösterir. */
+export async function loadPrices() {
+  try {
+    const P = await rc();
+    if (!P) return null;
+    const { current } = await P.getOfferings();
+    if (!current) return null;
+    const out = {};
+    for (const pkg of current.availablePackages) {
+      const id = pkg.product.identifier;
+      const key = Object.keys(PRODUCTS).find((k) => PRODUCTS[k] === id);
+      if (key) out[key] = { price: pkg.product.priceString, pkg };
+    }
+    return out;
+  } catch (e) { return null; }
+}
+
+function applyCustomerInfo(info) {
+  const ent = info && info.entitlements && info.entitlements.active && info.entitlements.active.plus;
+  S.premium.active = !!ent || S.premium.dev;
+  S.premium.plan = ent ? ent.productIdentifier : S.premium.plan;
+  S.premium.until = ent && ent.expirationDate ? Date.parse(ent.expirationDate) : null;
+  save();
+}
+
+/** @returns 'ok' | 'cancel' | 'unavailable' | 'error' */
+export async function purchase(plan, prices) {
+  track('purchase_start', { plan });
+  const P = await rc();
+  if (!P || !prices || !prices[plan]) {
+    // Geliştirme: tarayıcıda (npm run dev) satın almayı taklit et. Yayın derlemesinde çalışmaz.
+    if (import.meta.env.DEV && !isNative()) { devPremium(true, plan); return 'ok'; }
+    return 'unavailable';
+  }
+  try {
+    const r = await P.purchasePackage({ aPackage: prices[plan].pkg });
+    applyCustomerInfo(r.customerInfo);
+    track('purchase_ok', { plan });
+    return isPremium() ? 'ok' : 'error';
+  } catch (e) {
+    if (e && (e.userCancelled || e.code === '1')) { track('purchase_cancel', { plan }); return 'cancel'; }
+    track('purchase_error', { plan });
+    return 'error';
+  }
+}
+
+export async function restore() {
+  const P = await rc();
+  if (!P) return false;
+  try { const r = await P.restorePurchases(); applyCustomerInfo(r.customerInfo); return isPremium(); }
+  catch (e) { return false; }
+}
+
+/** Açılışta abonelik durumunu tazele (iptal/yenileme mağazada olur). */
+export async function refreshEntitlement() {
+  const P = await rc();
+  if (!P) return;
+  try { const r = await P.getCustomerInfo(); applyCustomerInfo(r.customerInfo); } catch (e) { /* çevrimdışı: son durum kalır */ }
+}
+
+export function devPremium(on, plan = 'dev') {
+  S.premium = { active: on, plan: on ? plan : null, until: null, dev: on };
+  save();
+}

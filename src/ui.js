@@ -1,0 +1,67 @@
+// Küçük arayüz yardımcıları: kaçışlama, alttan açılan sayfa, bildirim, kapak, ikonlar.
+
+export const $ = (s, root = document) => root.querySelector(s);
+
+/** Kullanıcıdan/ağdan gelen her metin HTML'e girmeden önce buradan geçer. */
+export const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let sheetClose = null;
+export function openSheet(html, { full = false, onClose = null } = {}) {
+  const sh = $('#sheet');
+  sh.classList.toggle('full', full);
+  sh.innerHTML = (full ? '' : '<div class="grab"></div>') + html;
+  sh.classList.add('on');
+  $('#scrim').classList.add('on');
+  sh.scrollTop = 0;
+  sheetClose = onClose;
+}
+export function closeSheet() {
+  $('#sheet').classList.remove('on', 'full');
+  $('#scrim').classList.remove('on');
+  const cb = sheetClose; sheetClose = null;
+  if (cb) cb();
+}
+export const sheetOpen = () => $('#sheet').classList.contains('on');
+
+let toastTimer;
+export function toast(msg) {
+  const e = $('#toast');
+  e.textContent = msg;
+  e.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => e.classList.remove('on'), 2600);
+}
+
+const COLORS = ['#6e2b25', '#1f4e5f', '#3c3c46', '#b5651d', '#4d6b2f', '#8a6d1f', '#2b5c8a', '#5b4a6e', '#a8846a', '#405a6e'];
+export function bookColor(b) {
+  let h = 0;
+  for (const ch of b.title || '') h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return b.color || COLORS[Math.abs(h) % COLORS.length];
+}
+
+export function coverHtml(b, lg = false) {
+  return `<span class="cover${lg ? ' lg' : ''}" style="background:${esc(bookColor(b))}" aria-hidden="true">${b.cover ? `<img alt="" src="${esc(b.cover)}" onerror="this.remove()">` : ''}</span>`;
+}
+
+const svg = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const icon = {
+  today: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>', 24),
+  library: svg('<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/>', 24),
+  stats: svg('<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>', 24),
+  settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>', 24),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  back: svg('<path d="M15 6l-6 6 6 6"/>'),
+  share: svg('<path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/>', 18),
+  camera: svg('<path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>', 18),
+  barcode: svg('<path d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/>'),
+  check: svg('<path d="M5 12l5 5 9-10"/>', 18),
+  lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 12),
+  pen: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+  chev: svg('<path d="M9 6l6 6-6 6"/>', 18),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>')
+};
+
+export const ribbonSvg = (w = 30, h = 40) =>
+  `<svg width="${w}" height="${h}" viewBox="0 0 30 40" aria-hidden="true"><path d="M2 1h26v38l-13-9-13 9z" fill="var(--accent)"/><path d="M2 1h26v6H2z" fill="#000" opacity=".15"/></svg>`;
+
+export const fmtNum = (n, lang) => new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 1 }).format(n);

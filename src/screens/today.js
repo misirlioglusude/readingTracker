@@ -1,0 +1,177 @@
+// Bugün: seri kartı, sayaç (her çubuk 1 dakika), haftalık noktalar, günün alıntısı.
+import { S, save, book, track, uid } from '../store.js';
+import { t } from '../i18n.js';
+import { app, register } from '../app.js';
+import { esc, coverHtml, openSheet, closeSheet, toast, ribbonSvg, icon } from '../ui.js';
+import { byDay, streak, bestStreak, streakAtRisk } from '../lib/stats.js';
+import { dkey, addDays } from '../lib/dates.js';
+import { haptic } from '../native.js';
+import { afterFirstBook } from '../offers.js';
+
+export const elapsed = () => S.timer.accum + (S.timer.running ? Date.now() - S.timer.startedAt : 0);
+
+function greeting() {
+  const h = new Date().getHours();
+  return t(h < 6 ? 'hello_n' : h < 12 ? 'hello_m' : h < 18 ? 'hello_d' : h < 22 ? 'hello_e' : 'hello_n');
+}
+
+/** Günün alıntısı: tüm alıntılardan güne göre sabit biri (her gün değişir, gün içinde değişmez). */
+function quoteOfDay() {
+  const all = [];
+  for (const b of S.books) for (const q of b.quotes || []) all.push({ q, b });
+  if (!all.length) return null;
+  const seed = Number(dkey(new Date()).replace(/-/g, ''));
+  return all[seed % all.length];
+}
+
+export function view() {
+  const cand = S.books.filter((b) => b.status === 'reading' || b.status === 'tbr');
+  if (S.current && !book(S.current)) S.current = null;
+  if (!S.current && cand.length) S.current = (cand.find((b) => b.status === 'reading') || cand[0]).id;
+  const b = book(S.current);
+  const m = byDay(S.sessions);
+  const st = streak(m, S.freezes);
+  const best = Math.max(bestStreak(m, S.freezes), st);
+  const busy = S.timer.running || S.timer.accum > 0;
+  const date = new Date().toLocaleDateString(S.lang === 'tr' ? 'tr-TR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  let h = `<header><p class="mute small">${esc(date)}</p><h1 class="h1">${esc(greeting())}</h1></header>`;
+
+  // Seri kartı
+  const risk = st > 0 && streakAtRisk(m, S.freezes);
+  h += `<section class="card dark row" style="gap:14px;flex-wrap:nowrap">
+    <div style="flex:none;width:52px;display:grid;place-items:center">${ribbonSvg(40, 54)}</div>
+    <div class="grow"><p class="serif" style="font-size:34px;line-height:1">${st ? esc(t('streakDays', { n: st })) : '0'}</p>
+    <p class="small" style="color:var(--on-dark-mute);margin-top:4px">${esc(st ? (risk ? t('streakRisk') : t('streakSub', { b: best })) : t('streakZero'))}</p></div>
+  </section>`;
+
+  // Sayaç
+  if (!b) {
+    h += `<section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
+      <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>`;
+  } else {
+    const opts = cand.map((c) => `<option value="${c.id}"${c.id === b.id ? ' selected' : ''}>${esc(c.title)}</option>`).join('');
+    h += `<section class="card" style="position:relative;box-shadow:var(--shadow)"><div class="ribbon"></div>
+      <div class="row" style="flex-wrap:nowrap;padding-right:36px">${coverHtml(b)}
+        <div class="grow"><label class="mute small" for="cur">${esc(t('pickBook'))}</label>
+        <select id="cur" data-change="pickBook" ${busy ? 'disabled' : ''} style="min-height:40px;margin-top:2px">${opts}</select>
+        <p class="mute small" style="margin-top:4px">${esc(b.author)}${b.pages ? ' · ' + esc(t('pageOf', { p: b.page, t: b.pages })) : ''}</p></div>
+      </div>
+      <p class="digits" id="dig">00:00</p>
+      <div class="ticks" id="ticks">${Array.from({ length: Math.min(S.goalMin, 60) }, () => '<i></i>').join('')}</div>
+      <p class="mute small" id="goalTxt" style="text-align:center;margin:8px 0 14px"></p>
+      <div class="grid2">
+        ${S.timer.running ? `<button class="btn ink" data-act="pause">${esc(t('pause'))}</button>` : `<button class="btn pri" data-act="start">${esc(S.timer.accum ? t('resume') : t('start'))}</button>`}
+        <button class="btn" data-act="stop" ${busy ? '' : 'disabled'}>${esc(t('finish'))}</button>
+      </div>
+      <p class="mute small" style="margin-top:12px">${esc(t('timerNote'))}</p>
+    </section>`;
+  }
+
+  // Bu hafta
+  const wd = S.lang === 'tr' ? ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(new Date(), -i), k = dkey(d), v = (m[k] || { min: 0 }).min;
+    const cls = v >= S.goalMin ? 'ok' : v > 0 ? 'part' : S.freezes.includes(k) ? 'frz' : i === 0 ? 'now' : '';
+    days.push(`<div><b class="${cls}" title="${v} ${esc(t('min'))}">${d.getDate()}</b>${wd[d.getDay()]}</div>`);
+  }
+  h += `<section><p class="sec" style="margin-bottom:10px">${esc(t('thisWeek'))}</p><div class="weekdots">${days.join('')}</div></section>`;
+
+  // Günün alıntısı
+  const qd = quoteOfDay();
+  if (qd) {
+    h += `<section class="card"><div class="between"><p class="mute small" style="font-weight:600">${esc(t('quoteOfDay'))}</p>
+      <button class="iconbtn" style="width:36px;height:36px" data-act="shareQuote" data-book="${qd.b.id}" data-q="${qd.q.id}" aria-label="${esc(t('shareCard'))}">${icon.share}</button></div>
+      <p class="quote" style="margin-top:6px"><span class="hl">${esc(qd.q.text)}</span></p>
+      <p class="mute small" style="margin-top:6px">${esc(qd.b.title)}${qd.q.page ? ' · ' + esc(t('p')) + ' ' + esc(qd.q.page) : ''}</p></section>`;
+  }
+  return h;
+}
+
+/** Her saniye yalnız rakamlar ve çubuklar güncellenir (tüm ekran değil). */
+export function tick() {
+  const dg = document.getElementById('dig');
+  if (!dg) return;
+  const ms = elapsed(), s = Math.floor(ms / 1000), hh = Math.floor(s / 3600);
+  dg.textContent = (hh ? hh + ':' : '') + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  const todayMin = ((byDay(S.sessions)[dkey(new Date())] || { min: 0 }).min) + ms / 6e4;
+  const on = Math.floor(todayMin);
+  document.querySelectorAll('#ticks i').forEach((el, i) => el.classList.toggle('on', i < on));
+  const left = Math.ceil(S.goalMin - todayMin);
+  document.getElementById('goalTxt').textContent = left <= 0 ? t('goalDone') : t('goalLeft', { n: left }) + ' · ' + t('minBar');
+}
+
+export function resetTimer() { S.timer = { bookId: null, startedAt: 0, accum: 0, running: false }; }
+
+/** Sayfa güncelleme; kitap bittiyse kutlama ve (ilk kitapsa) teklif. */
+export function setPage(b, p) {
+  p = Math.max(0, Math.round(+p || 0));
+  if (b.pages) p = Math.min(p, b.pages);
+  b.page = p;
+  if (b.pages && p >= b.pages && b.status !== 'done') finishBook(b);
+  else if (b.status === 'tbr' && p > 0) b.status = 'reading';
+}
+
+export function finishBook(b) {
+  b.status = 'done';
+  b.page = b.pages || b.page;
+  b.finished = Date.now();
+  if (S.current === b.id) S.current = null;
+  track('book_finished');
+  haptic('MEDIUM');
+  save();
+  const offer = afterFirstBook();
+  setTimeout(() => {
+    toast(t('congrats'));
+    const ss = S.sessions.filter((s) => s.bookId === b.id);
+    const mins = ss.reduce((a, s) => a + s.min, 0);
+    const days = new Set(ss.map((s) => dkey(s.start))).size;
+    app.openCard('book', { bookId: b.id, minutes: mins, days }, offer);
+  }, 350);
+}
+
+function sheetStop() {
+  const b = book(S.timer.bookId) || book(S.current);
+  const mn = Math.max(1, Math.round(elapsed() / 6e4));
+  openSheet(`<h2>${esc(t('sessionSave'))}</h2><p class="mute">${esc(b ? b.title : '')}</p>
+    <label class="f" for="smin">${esc(t('minutes'))}</label><input id="smin" type="number" inputmode="numeric" min="1" value="${mn}">
+    <label class="f" for="spg">${esc(t('pageNow'))}</label><input id="spg" type="number" inputmode="numeric" min="0" value="${b ? b.page : 0}">
+    <div class="row" style="margin-top:18px"><button class="btn pri grow" data-act="saveSession">${esc(t('save'))}</button>
+    <button class="btn" data-act="discardSession">${esc(t('discard'))}</button></div>`);
+  setTimeout(() => { const e = document.getElementById('spg'); if (e) { e.focus(); e.select(); } }, 250);
+}
+
+register({
+  start() {
+    const cur = document.getElementById('cur');
+    if (cur) S.current = cur.value;
+    Object.assign(S.timer, { bookId: S.current, startedAt: Date.now(), running: true });
+    track('timer_start'); haptic(); save(); app.render();
+  },
+  pause() { S.timer.accum = elapsed(); S.timer.running = false; save(); app.render(); },
+  stop() {
+    if (S.timer.running) { S.timer.accum = elapsed(); S.timer.running = false; save(); }
+    app.render(); sheetStop();
+  },
+  discardSession() { resetTimer(); save(); closeSheet(); app.render(); },
+  saveSession() {
+    const b = book(S.timer.bookId) || book(S.current);
+    const mn = Math.max(1, parseInt(document.getElementById('smin').value, 10) || 1);
+    const end = Date.now();
+    if (b) {
+      const from = b.page;
+      S.sessions.push({ id: uid(), bookId: b.id, start: end - mn * 6e4, end, min: mn, from, to: from });
+      setPage(b, document.getElementById('spg').value);
+      S.sessions[S.sessions.length - 1].to = b.page;
+    }
+    track('session_saved', { min: mn });
+    resetTimer(); save(); closeSheet(); app.render();
+    if (b && b.status !== 'done') toast(t('saved'));
+  },
+  shareQuote(el) {
+    const b = book(el.dataset.book), q = b && b.quotes.find((x) => x.id === el.dataset.q);
+    if (q) app.openCard('quote', { bookId: b.id, quoteId: q.id });
+  },
+  pickBook(el) { S.current = el.value; save(); app.render(); }
+});
