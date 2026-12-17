@@ -108,6 +108,14 @@ export function view() {
   return h;
 }
 
+/**
+ * "Bugünkü hedefe N dakika kaldı · her çubuk 1 dakika". Ayraç ilk parçanın sonunda ve iki parça bölünmez:
+ * dar ekranda ikinci satır "her çubuk…" ile başlar, noktayla değil.
+ */
+export function goalHintHtml(left) {
+  return `<span class="mute"><span style="white-space:nowrap">${esc(t('goalLeft', { n: left }))} ·</span> <span style="white-space:nowrap">${esc(t('minBar'))}</span></span>`;
+}
+
 /** Her saniye yalnız rakamlar ve çubuklar güncellenir (tüm ekran değil). */
 export function tick() {
   const dg = document.getElementById('dig');
@@ -125,7 +133,7 @@ export function tick() {
   if (gt.dataset.done !== String(done) || !done) {
     gt.dataset.done = String(done);
     gt.innerHTML = done ? `<b style="color:var(--accent)">${esc(t('goalDone'))}</b>`
-      : `<span class="mute"><span style="white-space:nowrap">${esc(t('goalLeft', { n: left }))}</span> · <span style="white-space:nowrap">${esc(t('minBar'))}</span></span>`;
+      : goalHintHtml(left);
   }
 }
 
