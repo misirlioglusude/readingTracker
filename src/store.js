@@ -1,6 +1,7 @@
 // Uygulama durumu ve kalıcılık. Tek bir JSON belge: telefonda Capacitor Preferences, tarayıcıda localStorage.
 // Hesap yok, sunucu yok: veri cihazda kalır. (Premium'da otomatik bulut yedeği: bkz. CLAUDE.md)
 import { Preferences } from './native.js';
+import { SORTS } from './lib/library.js';
 
 const KEY = 'sayfa.v2';
 const OLD_KEY = 'sayfa.v1';
@@ -18,6 +19,7 @@ export function fresh() {
     theme: 'auto',            // auto | paper | night | premium temalar (bkz. themes.js)
     cardDesign: 'defter',
     cardSignature: true,      // kart altındaki imza şeridi (logo + QR). Kapatmak Sayfa+ (bkz. premium.js signatureShown)
+    libSort: 'recent',        // Kitaplık sıralaması (lib/library.js SORTS). Tur 3'te eklendi; eski kayıtlarda yok → varsayılan
     books: [],
     sessions: [],
     timer: { bookId: null, startedAt: 0, accum: 0, running: false, firstStartedAt: 0 },
@@ -53,6 +55,7 @@ export function migrate(o) {
   for (const k of ['freezeUse', 'scans']) if (!isObj(s[k])) s[k] = {};
   if (o.onboarded === undefined) s.onboarded = s.books.length > 0;
   s.goalMin = Math.max(1, num(s.goalMin, 20));
+  if (!SORTS.includes(s.libSort)) s.libSort = 'recent';
   s.yearGoal = Math.max(1, num(s.yearGoal, 24));
   s.books = s.books.filter((b) => isObj(b) && String(b.title || '').trim());
   for (const b of s.books) {

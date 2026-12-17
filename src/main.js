@@ -60,6 +60,11 @@ document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-change]');
   if (el && actions[el.dataset.change]) actions[el.dataset.change](el, e);
 });
+// Yazarken (ör. Kitaplık araması): tüm ekran yeniden çizilmez, odak kaybolmasın diye ayrı yönlendirme.
+document.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-input]');
+  if (el && actions[el.dataset.input]) actions[el.dataset.input](el, e);
+});
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const fn = actions['submit_' + e.target.id];

@@ -247,3 +247,8 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .feats { list-style: none; margin: 0; padding: 0; }
 .soonf { color: var(--mute); }
 .soonf .dot { flex: none; width: 8px; height: 8px; margin: 7px 5px 0; border-radius: 50%; border: 1.5px solid var(--line2); }
+
+/* Kitaplık: sıralama başlığın yanında (küçük), arama tam genişlik */
+.sortsel { width: auto; min-height: 40px; max-width: 52%; padding: 6px 28px 6px 12px; font-size: 14px; font-weight: 600; border-radius: 999px; }
+input[type="search"] { -webkit-appearance: none; appearance: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

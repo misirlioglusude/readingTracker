@@ -1,14 +1,16 @@
 // Kitaplık: durum filtreleri, liste, kitap ekleme (Google Books + ISBN + barkod + elle).
 import { S, save, uid, track } from '../store.js';
-import { t, fmtDate } from '../i18n.js';
+import { t, fmtDate, locale } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, coverHtml, openSheet, closeSheet, toast, icon } from '../ui.js';
 import { etaDays } from '../lib/stats.js';
 import { searchBooks, searchIsbn } from '../lib/books.js';
 import { BarcodeScanner, isCancel } from '../native.js';
 import { timerBusy } from '../lib/timer.js';
+import { searchLibrary, sortLibrary, SORTS } from '../lib/library.js';
 
 let filt = 'reading';
+let query = '';        // arama metni (oturum boyunca; kaydedilmez)
 let lastResults = [];
 
 export function listHtml(arr) {
@@ -28,17 +30,51 @@ export function listHtml(arr) {
   }).join('')}</ul>`;
 }
 
+const FILTERS = ['reading', 'tbr', 'done', 'dnf', 'all'];
+
+/** Arama + durum filtresi + sıralama uygulanmış liste ve (aramaya göre) raf sayıları. */
+function shown() {
+  const found = searchLibrary(S.books, query);
+  const count = (f) => (f === 'all' ? found.length : found.filter((b) => b.status === f).length);
+  const arr = sortLibrary(found.filter((b) => filt === 'all' || b.status === filt), S.libSort, locale());
+  return { arr, count };
+}
+
+function chipsHtml(count) {
+  return FILTERS.map((f) => `<button class="chip" data-act="filter" data-f="${f}" aria-pressed="${filt === f}">${esc(t(f))} <span class="mute">${count(f)}</span></button>`).join('');
+}
+
+/** Liste ya da boş durum. Aramada sonuç yoksa tek adım: aramayı temizle. */
+function bodyHtml(arr) {
+  if (arr.length) return listHtml(arr);
+  if (query.trim()) return `<div class="empty"><p>${esc(t('noMatch', { q: query.trim() }))}</p>
+    <button class="btn sm" data-act="clearSearch" style="margin-top:12px">${esc(t('clearSearch'))}</button></div>`;
+  return `<p class="empty">${esc(t('emptyShelf'))}</p>`;
+}
+
 export function view() {
-  const fs = ['reading', 'tbr', 'done', 'dnf', 'all'];
-  const count = (f) => (f === 'all' ? S.books.length : S.books.filter((b) => b.status === f).length);
-  const arr = S.books.filter((b) => filt === 'all' || b.status === filt)
-    .sort((a, b) => (b.finished || b.added) - (a.finished || a.added));
-  return `<header class="between" style="align-items:center"><h1 class="h1">${esc(t('library'))}</h1></header>
-    ${S.books.length ? `<div class="chips wrap" role="group" aria-label="${esc(t('status'))}">${fs.map((f) => `<button class="chip" data-act="filter" data-f="${f}" aria-pressed="${filt === f}">${esc(t(f))} <span class="mute">${count(f)}</span></button>`).join('')}</div>` : ''}
-    ${arr.length ? listHtml(arr) : S.books.length ? `<p class="empty">${esc(t('emptyShelf'))}</p>`
-      : `<section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
-        <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>`}
+  if (!S.books.length) {
+    return `<header><h1 class="h1">${esc(t('library'))}</h1></header>
+      <section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
+        <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>
+      <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
+  }
+  const { arr, count } = shown();
+  return `<header class="between" style="align-items:center"><h1 class="h1">${esc(t('library'))}</h1>
+      <label class="sr" for="libsort">${esc(t('sortBy'))}</label>
+      <select id="libsort" class="sortsel" data-change="libSort">${SORTS.map((k) => `<option value="${k}"${S.libSort === k ? ' selected' : ''}>${esc(t('sort_' + k))}</option>`).join('')}</select></header>
+    <div role="search"><input id="libq" type="search" data-input="libSearch" value="${esc(query)}" placeholder="${esc(t('libSearchPh'))}" aria-label="${esc(t('libSearchPh'))}" enterkeyhint="search" autocomplete="off"></div>
+    <div class="chips wrap" id="libChips" role="group" aria-label="${esc(t('status'))}">${chipsHtml(count)}</div>
+    <div id="libList" aria-live="polite">${bodyHtml(arr)}</div>
     <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
+}
+
+/** Yazarken yalnız liste ve sayılar yenilenir (arama kutusu yerinde kalır). */
+function refreshList() {
+  const { arr, count } = shown();
+  const l = document.getElementById('libList'), c = document.getElementById('libChips');
+  if (l) l.innerHTML = bodyHtml(arr);
+  if (c) c.innerHTML = chipsHtml(count);
 }
 
 function statusSel(v) {
@@ -75,7 +111,10 @@ async function runSearch(fn, q) {
 }
 
 register({
-  filter(el) { filt = el.dataset.f; app.render(); },
+  filter(el) { filt = el.dataset.f; refreshList(); },
+  libSearch(el) { query = el.value; refreshList(); },
+  libSort(el) { S.libSort = SORTS.includes(el.value) ? el.value : 'recent'; save(); refreshList(); track('library_sort', { by: S.libSort }); },
+  clearSearch() { query = ''; const q = document.getElementById('libq'); if (q) { q.value = ''; q.focus(); } refreshList(); },
   add() { sheetAdd(); },
   closeSheet() { closeSheet(); app.render(); },
   pickResult(el) { sheetAdd({ ...lastResults[+el.dataset.i], status: 'reading' }); },
