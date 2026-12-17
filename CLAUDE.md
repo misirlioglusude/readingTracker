@@ -81,6 +81,11 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
   metnidir, başka amaçla sınıf adı olarak kullanma. Koyu temalarda fosfor şeridi tam satır (Türkçe noktalar).
 - Metin: ekran dosyalarında `S.lang === 'tr' ? 'x' : 'y'` yazma, her metin `i18n.js`'te (testi var). Seri/teklif dili
   suçlayıcı ya da kaygılandırıcı olmaz ("bozulur", "bitiyor" yok; bir sonraki küçük adımı söyler).
+- Kitaplık arama/sıralama `src/lib/library.js` (`fold`: Türkçe/büyük-küçük harf duyarsız; `sortLibrary` dile göre harf
+  sırası). Sıralama `S.libSort`'ta (geriye uyumlu, `migrate` doğrular); arama metni kaydedilmez. Yazarken tüm ekran
+  çizilmesin diye `data-input` yönlendirmesi var (main.js).
+- İstatistik: `monthCompare` (değişim yalnız iki ayda da okuma varsa), `shelfLayout` (30'a kadar tek raf, en çok 4 raf,
+  büyük hedefte sırt başına N kitap), `daySessions` (takvimde güne dokununca; oturum başladığı güne ait).
 - Form denetimi `src/lib/validate.js` (sayfa, dakika, tarih); hata alanın altında `.err`, alan `aria-invalid`.
 - Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.
 - Teklif sayfası `showOffer` sayaç çalışırken hiçbir yoldan açılmaz (`offerAllowedNow`, testli). Henüz olmayan
