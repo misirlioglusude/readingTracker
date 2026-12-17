@@ -101,3 +101,67 @@ export function monthSummary(state, year, month) {
   const done = state.books.filter((b) => b.finished && new Date(b.finished).getFullYear() === year && new Date(b.finished).getMonth() === month);
   return { minutes, pages, days, books: done };
 }
+
+/* ---------- geçen ayla karşılaştırma ---------- */
+
+/**
+ * Son tamamlanmış ay ile ondan önceki ay. Değişim yalnız İKİ ayda da okuma (dakika) varsa verilir;
+ * yoksa (ilk ay, ya da aylardan birinde hiç okuma yok) yalnız o ayın sayıları.
+ * @returns {{year, month, prevYear, prevMonth, cur:{minutes,pages,books}, prev:object|null, delta:object|null, empty:boolean}}
+ */
+export function monthCompare(state, now = new Date()) {
+  const c = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const p = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  const pack = (s) => ({ minutes: s.minutes, pages: s.pages, books: s.books.length });
+  const cur = pack(monthSummary(state, c.getFullYear(), c.getMonth()));
+  const prev = pack(monthSummary(state, p.getFullYear(), p.getMonth()));
+  const comparable = cur.minutes > 0 && prev.minutes > 0;
+  return {
+    year: c.getFullYear(), month: c.getMonth(), prevYear: p.getFullYear(), prevMonth: p.getMonth(),
+    cur, prev: comparable ? prev : null,
+    delta: comparable ? { minutes: cur.minutes - prev.minutes, pages: cur.pages - prev.pages, books: cur.books - prev.books } : null,
+    empty: !cur.minutes && !cur.pages && !cur.books
+  };
+}
+
+/** Süre: 60 dakikadan azsa "45 dk", fazlaysa saat (en çok 1 ondalık): "12 sa", "12,5 sa". */
+export function fmtDuration(min, L, locale = 'tr-TR') {
+  const n = Math.abs(min);
+  if (n < 60) return `${n} ${L.min}`;
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.round(n / 6) / 10)} ${L.hr}`;
+}
+
+const sign = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±');
+
+/**
+ * Karşılaştırma satırının parçaları: [{ value, delta }] (delta yoksa null).
+ * Metin hâli: "12 sa (+2 sa) · 480 sayfa (+60) · 3 kitap (−1)" ya da değişimsiz "12 sa · 480 sayfa · 3 kitap".
+ * @param L { min:'dk', hr:'sa', pages:'sayfa', books:'kitap' }
+ */
+export function monthParts(cmp, L, locale = 'tr-TR') {
+  const num = (n) => new Intl.NumberFormat(locale).format(n);
+  const d = cmp.delta;
+  return [
+    { value: fmtDuration(cmp.cur.minutes, L, locale), delta: d ? sign(d.minutes) + fmtDuration(d.minutes, L, locale) : null },
+    { value: `${num(cmp.cur.pages)} ${L.pages}`, delta: d ? sign(d.pages) + num(Math.abs(d.pages)) : null },
+    { value: `${num(cmp.cur.books)} ${L.books}`, delta: d ? sign(d.books) + num(Math.abs(d.books)) : null }
+  ];
+}
+export const monthLine = (cmp, L, locale) => monthParts(cmp, L, locale).map((x) => x.value + (x.delta ? ` (${x.delta})` : '')).join(' · ');
+
+/* ---------- yıllık raf yerleşimi ---------- */
+
+/**
+ * Yıllık rafın yerleşimi. 30 kitaba kadar tek raf; fazlası en çok 4 rafa eşit bölünür (360 px'te sırt ≥ ~9 px).
+ * 104'ten büyük hedeflerde her sırt birden çok kitabı temsil eder (per). Hedef aşılırsa raf büyür.
+ * @returns {{ rows:number[] (raf başına sırt), slots:number, filled:number, per:number }}
+ */
+export function shelfLayout(goal, done, { single = 30, perRow = 26, maxRows = 4 } = {}) {
+  const total = Math.max(1, goal || 1, done || 0);
+  const per = Math.max(1, Math.ceil(total / (perRow * maxRows)));
+  const slots = Math.ceil(total / per);
+  const nRows = slots <= single ? 1 : Math.ceil(slots / perRow);
+  const each = Math.ceil(slots / nRows);
+  const rows = Array.from({ length: nRows }, (_, i) => Math.min(each, slots - i * each)).filter((n) => n > 0);
+  return { rows, slots, filled: Math.min(slots, Math.ceil((done || 0) / per)), per };
+}

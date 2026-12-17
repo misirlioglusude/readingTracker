@@ -4,7 +4,7 @@ import { S } from '../store.js';
 import { t, locale, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, bookColor, ribbonSvg, icon, fmtNum } from '../ui.js';
-import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear } from '../lib/stats.js';
+import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout } from '../lib/stats.js';
 import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
 
@@ -21,12 +21,26 @@ export function view() {
   const minY = S.sessions.filter((s) => new Date(s.start).getFullYear() === y).reduce((a, s) => a + s.min, 0);
   const sp = speed(S.sessions);
 
-  // Raf: bitirilenler renkli sırt, kalanlar kesik çizgi
-  const spines = Array.from({ length: Math.min(goal, 40) }, (_, i) => {
-    const h = 62 + ((i * 37) % 28);
-    const b = doneY[i];
+  // Raf: bitirilenler renkli sırt, kalanlar kesik çizgi. Büyük hedeflerde birden çok raf (lib/stats.js shelfLayout).
+  const lay = shelfLayout(goal, doneY.length);
+  const multi = lay.rows.length > 1;
+  let slot = 0;
+  const shelves = lay.rows.map((n) => `<div class="shelf${multi ? ' multi' : ''}">${Array.from({ length: n }, () => {
+    const i = slot++;
+    const h = (multi ? 40 : 62) + ((i * 37) % (multi ? 18 : 28));
+    const b = i < lay.filled ? doneY[i * lay.per] : null;
     return b ? `<i style="height:${h}px;background:${esc(bookColor(b))}" title="${esc(b.title)}"></i>` : `<i class="slot" style="height:${h}px"></i>`;
-  }).join('');
+  }).join('')}</div>`).join('');
+
+  // Geçen ay: son tamamlanmış ay, önceki ayla (iki ayda da okuma varsa) karşılaştırmalı
+  const cmp = monthCompare(S);
+  const mName = (yy, mm) => new Date(yy, mm, 1).toLocaleDateString(locale(), { month: 'long' });
+  const UL = { min: t('min'), hr: t('hr'), pages: t('cPages'), books: t('cBooks') };
+  const cmpHtml = cmp.empty ? '' : `<section class="card" aria-label="${esc(mName(cmp.year, cmp.month) + ': ' + monthLine(cmp, UL, locale()))}">
+      <div class="between"><p class="serif" style="font-size:20px">${esc(mName(cmp.year, cmp.month))}</p>
+        ${cmp.delta ? `<p class="mute small">${esc(t('vsMonth', { m: mName(cmp.prevYear, cmp.prevMonth) }))}</p>` : ''}</div>
+      <p class="mline" aria-hidden="true">${monthParts(cmp, UL, locale()).map((x, i, all) => `<span><b>${esc(x.value)}</b>${x.delta ? ` <span class="mute">(${esc(x.delta)})</span>` : ''}${i < all.length - 1 ? '<span class="mute"> ·</span>' : ''}</span>`).join(' ')}</p>
+    </section>`;
 
   // 18 haftalık takvim
   const end = dayStart(now), start = addDays(end, -(17 * 7 + end.getDay()));
@@ -55,13 +69,15 @@ export function view() {
       <div class="between"><p class="mute small" style="font-weight:600">${esc(t('yourShelf', { y }))}</p>
       <p class="mute small">${esc(diff > 0 ? t('ahead', { n: diff }) : diff < 0 ? t('behind', { n: -diff }) : t('onTrack'))}</p></div>
       <p class="serif" style="font-size:40px;line-height:1;margin-top:4px">${doneY.length} <span class="mute" style="font-size:18px;font-weight:500">${esc(t('ofGoal', { g: goal }))}</span></p>
-      <div class="shelf">${spines}</div>
+      ${shelves}
+      ${lay.per > 1 ? `<p class="mute small" style="margin:8px 0 10px">${esc(t('shelfPer', { n: lay.per }))}</p>` : ''}
     </section>
     <div class="grid3">
       <div class="stat"><b>${fmtNum(minY / 60, S.lang)} ${esc(t('hr'))}</b><span>${esc(t('hoursYear'))}</span></div>
       <div class="stat"><b>${sp ? fmtNum(sp, S.lang) : '–'}</b><span>${esc(t('speed'))}</span></div>
       <div class="stat"><b>${Math.max(bestStreak(m, S.freezes), streak(m, S.freezes))}</b><span>${esc(t('best'))}</span></div>
     </div>
+    ${cmpHtml}
     <section><div class="between" style="margin-bottom:8px"><p class="sec" style="margin:0">${esc(t('heat'))}</p><p class="mute small">${esc(t('heatHint'))}</p></div>
       <div class="heat">${cells}</div></section>
     <section><p class="sec" style="margin-bottom:6px">${esc(t('monthlyPages'))}</p>

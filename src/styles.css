@@ -149,7 +149,11 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .bitem .a { font-size: 13px; color: var(--mute); }
 .bitem .meta { font-size: 12px; color: var(--mute); margin-top: 6px; }
 .shelf { display: flex; gap: 3px; align-items: flex-end; height: 92px; border-bottom: 8px solid var(--shelf); margin: 12px -16px 0; padding: 0 16px; }
-.shelf i { flex: 1; border-radius: 2px 2px 0 0; }
+.shelf i { flex: 1 1 0; max-width: 28px; border-radius: 2px 2px 0 0; }   /* az hedefte sırtlar raf boyu uzamaz */
+.shelf.multi { height: 64px; margin-top: 8px; }
+.shelf.multi:first-of-type { margin-top: 12px; }
+.mline { margin-top: 6px; line-height: 1.6; }
+.mline > span { white-space: nowrap; }
 .shelf i.slot { border: 1.5px dashed var(--line2); border-bottom: 0; }   /* boş raf yeri (".empty" boş durum metniyle çakışıyordu) */
 .empty { text-align: center; padding: 34px 10px; color: var(--mute); }
 .fab { position: fixed; right: max(20px, calc(50% - 260px)); bottom: calc(env(safe-area-inset-bottom) + 90px); width: 58px; height: 58px; border-radius: 50%;
