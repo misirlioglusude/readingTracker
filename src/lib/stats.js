@@ -165,3 +165,18 @@ export function shelfLayout(goal, done, { single = 30, perRow = 26, maxRows = 4 
   const rows = Array.from({ length: nRows }, (_, i) => Math.min(each, slots - i * each)).filter((n) => n > 0);
   return { rows, slots, filled: Math.min(slots, Math.ceil((done || 0) / per)), per };
 }
+
+/* ---------- takvimde bir gün ---------- */
+
+/**
+ * Bir günün ("YYYY-MM-DD", yerel) oturumları: başlama sırasıyla kitap, dakika, sayfa aralığı.
+ * Oturum başladığı güne aittir (byDay ile aynı kural). Kitabı silinmiş oturumda title null.
+ * @returns {{ items: {id, bookId, title, min, from, to, start}[], total:number, frozen:boolean }}
+ */
+export function daySessions(state, key) {
+  const items = state.sessions.filter((s) => dkey(s.start) === key).sort((a, b) => a.start - b.start).map((s) => {
+    const b = state.books.find((x) => x.id === s.bookId);
+    return { id: s.id, bookId: s.bookId, title: b ? b.title : null, min: +s.min || 0, from: +s.from || 0, to: +s.to || 0, start: s.start };
+  });
+  return { items, total: items.reduce((a, x) => a + x.min, 0), frozen: (state.freezes || []).includes(key) };
+}

@@ -3,8 +3,8 @@
 import { S } from '../store.js';
 import { t, locale, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
-import { esc, bookColor, ribbonSvg, icon, fmtNum } from '../ui.js';
-import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout } from '../lib/stats.js';
+import { esc, bookColor, ribbonSvg, icon, fmtNum, openSheet } from '../ui.js';
+import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout, daySessions } from '../lib/stats.js';
 import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
 
@@ -48,7 +48,7 @@ export function view() {
   for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
     const k = dkey(d), v = (m[k] || { min: 0 }).min;
     const l = v <= 0 ? (S.freezes.includes(k) ? 1 : 0) : v < S.goalMin / 2 ? 1 : v < S.goalMin ? 2 : v < S.goalMin * 2 ? 3 : 4;
-    cells += `<i class="l${l}" title="${esc(fmtDate(fromKey(k)))}: ${v} ${esc(t('min'))}"></i>`;
+    cells += `<button class="l${l}" data-act="dayDetail" data-k="${k}" aria-label="${esc(fmtDate(fromKey(k)))}: ${v} ${esc(t('min'))}"></button>`;
   }
 
   // Son 6 ay sayfa
@@ -79,7 +79,7 @@ export function view() {
     </div>
     ${cmpHtml}
     <section><div class="between" style="margin-bottom:8px"><p class="sec" style="margin:0">${esc(t('heat'))}</p><p class="mute small">${esc(t('heatHint'))}</p></div>
-      <div class="heat">${cells}</div></section>
+      <div class="heat" role="group" aria-label="${esc(t('heat'))}">${cells}</div></section>
     <section><p class="sec" style="margin-bottom:6px">${esc(t('monthlyPages'))}</p>
       ${mons.map((x) => `<div class="hbar"><span>${esc(new Date(x[0], x[1], 1).toLocaleDateString(locale(), { month: 'short' }))}</span><div class="tr"><i style="width:${(x[2] / mx) * 100}%"></i></div><b>${x[2]} ${esc(t('p'))}</b></div>`).join('')}</section>
     <button class="linkcard" data-act="monthCard">${ribbonSvg(26, 34)}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('monthRecap', { m: lastMonthName }))}</p>
@@ -89,7 +89,23 @@ export function view() {
       <p class="mute small">${esc(t('journeySub', { a: ys[0], b: ys[ys.length - 1], n: ys.reduce((a, k) => a + years[k], 0) }))}</p></div>${icon.chev}</button>` : ''}`;
 }
 
+/** Takvimde dokunulan gün: o günün oturumları (kitap, dakika, sayfa aralığı) küçük bir alt sayfada. */
+function sheetDay(k) {
+  const d = daySessions(S, k);
+  const day = fromKey(k);
+  const wd = day.toLocaleDateString(locale(), { weekday: 'long' });
+  const range = (x) => (x.to > x.from ? t('pageRange', { a: x.from, b: x.to }) : '');
+  openSheet(`<h2>${esc(fmtDate(day))} <span class="mute" style="font-size:17px;font-weight:500">· ${esc(wd)}</span></h2>
+    ${d.items.length ? `<p class="mute">${esc(t('dayTotal', { n: d.total }))}</p>
+      <ul class="daylist">${d.items.map((x) => `<li><span class="t">${esc(x.title || t('deletedBook'))}</span>
+        <span class="mute small">${esc([`${x.min} ${t('min')}`, range(x)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`
+      : `<p style="margin-top:6px">${esc(t('dayEmpty'))}</p>`}
+    ${d.frozen ? `<p class="mute small" style="margin-top:8px">${esc(t('dayFrozen'))}</p>` : ''}
+    <button class="btn block" data-act="closeSheet" style="margin-top:16px">${esc(t('close'))}</button>`);
+}
+
 register({
+  dayDetail(el) { sheetDay(el.dataset.k); },
   monthCard() {
     const now = new Date();
     const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);

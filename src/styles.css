@@ -161,11 +161,12 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 
 /* İstatistik */
 .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 15px); gap: 3px; }
-.heat i { border-radius: 3px; background: var(--track); }
-.heat i.l1 { background: color-mix(in srgb, var(--hl) 45%, var(--track)); }
-.heat i.l2 { background: var(--hl); }
-.heat i.l3 { background: color-mix(in srgb, var(--hl) 60%, var(--accent)); }
-.heat i.l4 { background: var(--accent); }
+.heat button { border-radius: 3px; background: var(--track); border: 0; padding: 0; min-width: 0; cursor: pointer; }
+.heat button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.heat .l1 { background: color-mix(in srgb, var(--hl) 45%, var(--track)); }
+.heat .l2 { background: var(--hl); }
+.heat .l3 { background: color-mix(in srgb, var(--hl) 60%, var(--accent)); }
+.heat .l4 { background: var(--accent); }
 .hbar { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 4.6em; gap: 10px; align-items: center; margin: 6px 0; font-size: 14px; }
 .hbar .tr { height: 14px; background: var(--track); border-radius: 99px; overflow: hidden; }
 .hbar .tr i { display: block; height: 100%; background: var(--accent); }
@@ -256,3 +257,7 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .sortsel { width: auto; min-height: 40px; max-width: 52%; padding: 6px 28px 6px 12px; font-size: 14px; font-weight: 600; border-radius: 999px; }
 input[type="search"] { -webkit-appearance: none; appearance: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Takvimde gün: oturum listesi */
+.daylist { list-style: none; margin: 12px 0 0; padding: 0; }
+.daylist li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.daylist .t { font-family: "Newsreader Variable", Newsreader, Georgia, serif; font-weight: 700; font-size: 17px; line-height: 1.25; padding-top: .1em; }
