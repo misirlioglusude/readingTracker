@@ -1,0 +1,136 @@
+// Ekran görüntüleri: her ekran × genişlik × tema × dil; çentik taklidi, internet kapalı.
+// Her görüntüde: yatay taşma, kesilen kapak başlığı, çakışan dokunma alanı, JS hatası denetlenir (varsa çıkış kodu 1).
+//
+//   npm run shots -- --out screenshots/tur4                 # hepsi (tr+en, 360+390, açık+gece)
+//   npm run shots -- --only today,book --lang tr --width 360
+//
+// Çıktı: <out>/<dil>/<ekran>-<genişlik>-<tema>.png ve <out>/index.html (hepsini yan yana görmek için).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { startServer, launch, openApp, appCall, layoutProblems, seed } from './lib.mjs';
+
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const OUT = arg('out', 'screenshots/latest');
+const LANGS = arg('lang', 'tr,en').split(',');
+const WIDTHS = arg('width', '360,390').split(',').map(Number);
+const THEMES = arg('theme', 'paper,night').split(',');
+const ONLY = arg('only', '') ? arg('only', '').split(',') : null;
+
+const wait = (page, ms = 150) => page.waitForTimeout(ms);
+const go = (tab) => async (page) => { await appCall(page, `app.go('${tab}')`); await wait(page); };
+const openBook = (id) => async (page) => { await appCall(page, `app.openBook('${id}')`); await wait(page, 250); };
+const now = () => Date.now();
+const timer = (o) => ({ bookId: 'b1', startedAt: 0, accum: 0, running: false, firstStartedAt: now() - 2e6, ...o });
+const coversState = (lang) => {
+  const s = seed({}, lang);
+  const T = ['Tutunamayanlar', 'Saatleri Ayarlama Enstitüsü', 'KÜRK MANTOLU MADONNA', 'Muvaffakiyetsizleştiricileştiriveremeyebileceklerimizdenmişsinizcesine', 'Şeker Portakalı', 'W', 'Mmmmmmmmmmmm Wwwwwwwww'];
+  s.books = T.map((title, i) => ({ id: 'c' + i, title, author: 'Yazar', pages: 100, page: 10, status: 'reading', added: now() - i, quotes: [], rating: 0, finished: null }));
+  s.current = 'c0';
+  return s;
+};
+const heatCells = (page) => page.locator('.heat button');
+
+/** Senaryolar: state(lang) → veri, act(page) → ekrana getiren adımlar, sheet: alttan açılan sayfa görüntülenir. */
+const SC = {
+  welcome: { state: (l) => seed({ onboarded: false, books: [], sessions: [] }, l) },
+  today: { state: (l) => seed({}, l) },
+  today_nobook: { state: (l) => seed({ books: [], sessions: [], current: null }, l) },
+  today_noquotes: { state: (l) => { const s = seed({}, l); s.books.forEach((b) => { b.quotes = []; }); return s; } },
+  today_done: { state: (l) => { const s = seed({}, l); const n = new Date(); n.setMinutes(n.getMinutes() - 40); s.sessions.push({ id: 'x', bookId: 'b1', start: n.getTime(), end: n.getTime() + 25 * 6e4, min: 25, from: 1, to: 2 }); return s; } },
+  today_running: { state: (l) => seed({ timer: timer({ startedAt: now() - 754e3, running: true, firstStartedAt: now() - 754e3 }) }, l) },
+  today_forgot: { state: (l) => seed({ timer: timer({ startedAt: now() - 7 * 36e5, running: true, firstStartedAt: now() - 7 * 36e5 }) }, l) },
+  stop: { state: (l) => seed({ timer: timer({ accum: 1525e3 }) }, l), act: async (p) => { await p.click('[data-act=stop]'); await wait(p, 300); }, sheet: true },
+  stop_forgot: { state: (l) => seed({ timer: timer({ startedAt: now() - 5 * 36e5, running: true, firstStartedAt: now() - 5 * 36e5 }) }, l), act: async (p) => { await p.click('[data-act=stop]'); await wait(p, 300); }, sheet: true },
+  stop_days: { state: (l) => seed({ timer: timer({ startedAt: now() - 3 * 864e5, running: true, firstStartedAt: now() - 3 * 864e5 }) }, l), act: async (p) => { await p.click('[data-act=stop]'); await wait(p, 300); await p.click('[data-act=saveSession]'); await wait(p); }, sheet: true },
+  stop_errors: { state: (l) => seed({ timer: timer({ accum: 1525e3 }) }, l),
+    act: async (p) => { await p.click('[data-act=stop]'); await wait(p, 300); await p.fill('#smin', '0'); await p.fill('#spg', '500'); await p.click('[data-act=saveSession]'); await wait(p); }, sheet: true },
+  library: { state: (l) => seed({}, l), act: go('library') },
+  library_all: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-f=all]'); } },
+  library_empty: { state: (l) => seed({ books: [], sessions: [] }, l), act: go('library') },
+  lib_search: { state: (l) => { const s = seed({}, l); s.books.push({ id: 'x1', title: 'Işık Hep Yanacak: Çok Uzun Bir Alt Başlıkla Gelen Bir Roman', author: 'Şule Öztürk', pages: 300, page: 40, status: 'reading', added: now(), quotes: [], rating: 0, finished: null }); return s; },
+    act: async (p) => { await go('library')(p); await p.fill('#libq', 'ışık'); await wait(p); } },
+  lib_nomatch: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.fill('#libq', 'zzzz'); await wait(p); } },
+  lib_sort: { state: (l) => seed({ libSort: 'author' }, l), act: async (p) => { await go('library')(p); await p.click('[data-f=all]'); } },
+  covers: { state: coversState, act: go('library') },
+  covers_lg: { state: coversState, act: openBook('c3'), sheet: true },
+  book: { state: (l) => seed({}, l), act: openBook('b1'), sheet: true },
+  book_menu: { state: (l) => seed({}, l), act: async (p) => { await openBook('b1')(p); await p.locator('[data-act=quoteMenu]').first().click(); await wait(p); }, sheet: true },
+  book_done: { state: (l) => seed({}, l), act: openBook('b2'), sheet: true },
+  book_errors: { state: (l) => seed({}, l), act: async (p) => {
+    await openBook('b1')(p); await p.fill('#pg', '999'); await p.click('[data-act=setPage]'); await wait(p, 100);
+    await p.fill('#sm', '-5'); await p.click('[data-act=addSession]'); await wait(p); }, sheet: true },
+  book_delete: { state: (l) => seed({}, l), act: async (p) => { await openBook('b1')(p); await p.click('[data-act=delBook]'); await wait(p); }, sheet: true },
+  book_delete_done: { state: (l) => seed({}, l), act: async (p) => { await openBook('b2')(p); await p.click('[data-act=delBook]'); await wait(p); }, sheet: true },
+  stats: { state: (l) => seed({}, l), act: go('stats') },
+  stats_g1: { state: (l) => seed({ yearGoal: 1 }, l), act: go('stats') },
+  stats_g12: { state: (l) => seed({ yearGoal: 12 }, l), act: go('stats') },
+  stats_g52: { state: (l) => seed({ yearGoal: 52 }, l), act: go('stats') },
+  stats_g100: { state: (l) => seed({ yearGoal: 100 }, l), act: go('stats') },
+  stats_first: { state: (l) => { const s = seed({}, l); const n = new Date(); const cut = new Date(n.getFullYear(), n.getMonth() - 1, 1).getTime(); s.sessions = s.sessions.filter((x) => x.start >= cut); return s; }, act: go('stats') },
+  week: { state: (l) => seed({}, l), act: async (p) => { await go('stats')(p); await heatCells(p).nth(-2).click(); await wait(p); }, sheet: true },
+  week_old: { state: (l) => seed({}, l), act: async (p) => { await go('stats')(p); await heatCells(p).nth(-30).click(); await wait(p); }, sheet: true },
+  day: { state: (l) => seed({}, l), act: async (p) => { await go('stats')(p); await heatCells(p).nth(-2).click(); await wait(p); await p.locator('.wrow[data-autofocus]').click(); await wait(p); }, sheet: true },
+  day_empty: { state: (l) => seed({}, l), act: async (p) => { await go('stats')(p); await heatCells(p).first().click(); await wait(p); await p.locator('.wrow[data-autofocus]').click(); await wait(p); }, sheet: true },
+  day_deleted: { state: (l) => seed({}, l), act: async (p) => {
+    await appCall(p, "const L = await import('/src/lib/library.js'); L.removeBook(st.S, 'b1'); st.save();");
+    await go('stats')(p); await heatCells(p).nth(-2).click(); await wait(p); await p.locator('.wrow[data-autofocus]').click(); await wait(p); }, sheet: true },
+  settings: { state: (l) => seed({}, l), act: go('settings') },
+  settings_undo: { state: (l) => seed({}, l), act: async (p) => {   // geri yüklemeden sonra Ayarlar (geri al seçeneği)
+    await go('settings')(p);
+    const backup = JSON.stringify({ books: [{ id: 'z', title: 'Yedekteki tek kitap' }], sessions: [] });
+    await p.setInputFiles('#imp', { name: 'sayfa-yedek.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+    await wait(p, 300); if (await p.locator('[data-act=confirmYes]').count()) await p.click('[data-act=confirmYes]'); await wait(p, 300); } },
+  undo_confirm: { state: (l) => seed({}, l), act: async (p) => {
+    await SC.settings_undo.act(p); await p.click('[data-act=undoRestore]'); await wait(p); }, sheet: true },
+  reset_confirm: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=reset]'); await wait(p); }, sheet: true },
+  paywall: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); }, sheet: true },
+  paywall_scrolled: { state: (l) => seed({}, l), fixedH: 640, act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); await p.evaluate(() => { document.getElementById('sheet').scrollTop = 99999; }); } },
+  offer: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.offer('streak_risk')"); await wait(p); }, sheet: true },
+  card: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.openCard('quote', { bookId: 'b1', quoteId: 'q1' })"); await wait(p, 1200); }, sheet: true },
+  add: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, 'app.openAdd()'); await wait(p); }, sheet: true },
+  goodreads: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=goodreadsGuide]'); await wait(p); }, sheet: true }
+};
+
+const server = await startServer();
+const browser = await launch();
+const problems = [];
+let shots = 0, safeAreaOk = true;
+const index = [];
+try {
+  for (const lang of LANGS) {
+    mkdirSync(join(OUT, lang), { recursive: true });
+    for (const [name, sc] of Object.entries(SC)) {
+      if (ONLY && !ONLY.includes(name)) continue;
+      const row = [];
+      for (const w of WIDTHS) for (const theme of THEMES) {
+        const state = sc.state(lang); state.theme = theme;
+        const { page, ctx, errors, safeArea } = await openApp(browser, server.url, { width: w, height: sc.fixedH || 800, state });
+        safeAreaOk = safeAreaOk && safeArea;
+        try {
+          if (sc.act) await sc.act(page);
+          await wait(page, 250);
+          if (!sc.fixedH) {
+            const h = await page.evaluate(() => { const s = document.getElementById('sheet'); return Math.max(800, s.classList.contains('on') ? Math.ceil(s.scrollHeight / 0.92) + 20 : document.documentElement.scrollHeight); });
+            await page.setViewportSize({ width: w, height: Math.min(h, 4000) });
+            await wait(page, 200);
+          }
+          for (const pr of await layoutProblems(page)) problems.push(`${lang}/${name} ${w} ${theme}: ${pr}`);
+          for (const e of errors) problems.push(`${lang}/${name} ${w} ${theme}: JS hatası: ${e}`);
+          const file = `${name}-${w}-${theme}.png`;
+          await page.screenshot({ path: join(OUT, lang, file) });
+          row.push(`${lang}/${file}`); shots++;
+        } catch (e) {
+          problems.push(`${lang}/${name} ${w} ${theme}: adım başarısız: ${e.message.split('\n')[0]}`);
+        } finally { await ctx.close(); }
+      }
+      index.push(`<h3>${lang} · ${name}</h3><div>${row.map((f) => `<a href="${f}"><img src="${f}" loading="lazy"></a>`).join('')}</div>`);
+    }
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+writeFileSync(join(OUT, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Sayfa ekranları</title>
+<style>body{font:14px system-ui;background:#888;margin:16px}div{display:flex;gap:10px;align-items:flex-start;overflow-x:auto}img{width:240px;display:block}h3{color:#fff}</style>${index.join('')}`);
+console.log(`${shots} ekran görüntüsü → ${OUT}  (çentik taklidi: ${safeAreaOk ? 'var' : 'bu Chromium sürümünde yok'})`);
+if (problems.length) { console.log('SORUNLAR:\n' + problems.join('\n')); process.exitCode = 1; } else console.log('Taşma, kesik kapak, çakışan dokunma alanı ve JS hatası yok.');

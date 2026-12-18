@@ -9,6 +9,17 @@ Sahibi: Sude. Arayüz dili Türkçe; kod yorumları Türkçe.
 - `npm run build` → `dist/`
 - `npm run ios` / `npm run android` → derle + `cap sync` + Xcode/Android Studio
 
+## Betikler (Playwright, yalnız Chromium)
+İlk kurulumda bir kez: `npx playwright install chromium` (tarayıcı kullanıcı önbelleğine iner, repoya girmez).
+- `npm run e2e` → uçtan uca deneme (`scripts/e2e.mjs`): internet KAPALI, gerçek tıklama/yazma/klavye/dosya seçimi;
+  karşılama, sayaç (kapat-aç, duraklat, çift kaydet, unutulan sayaç), alıntı, yedek + geri al, Goodreads, takvim,
+  bozuk kayıt. Bir adım bile başarısızsa çıkış kodu 1.
+- `npm run shots -- --out screenshots/tur4` → her ekran × 360/390 px × açık/gece × TR/EN (`scripts/shots.mjs`),
+  çentik taklidiyle; yatay taşma, kesik kapak başlığı, çakışan dokunma alanı ve JS hatası varsa çıkış kodu 1.
+  Seçenekler: `--only today,book --lang tr --width 360 --theme night`. Yeni ekran eklerken `SC` listesine senaryo ekle.
+  Görüntüler `screenshots/` altına (git'e girmez); `index.html` hepsini yan yana gösterir.
+- Ortak parçalar `scripts/lib.mjs` (Vite'ı kendisi başlatır; örnek veri `seed()`).
+
 ## Konumlandırma (değişmez)
 "Sosyal ağ değil, mağaza değil; senin defterin." Rakiplerin şikayetlerinden çıktı:
 ücretli temel özellikler, sıfırlanan sayaç, sosyal kalabalık, veri kaybı, Türkçe yok, Türkçe kitap verisi eksik.

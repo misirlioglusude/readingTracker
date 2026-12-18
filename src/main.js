@@ -49,12 +49,18 @@ app.openCard = (kind, data, offer) => openCard(kind, data, offer);
 app.openJourney = () => showJourney();
 
 /* ---------- olay yönlendirme: data-act (tıklama), data-change (değişiklik), form id (gönderme) ---------- */
+// Çift dokunmanın ikincisi: kullanıcının dokunuşu bir sayfayı kapattıysa, hemen ardından (350 ms) gelen dokunuş
+// alttaki sekmeye/düğmeye geçmez (ör. "Kaydet"e çift dokunma Kitaplık sekmesini açmasın). Kodla kapatma etkilemez.
+let ghostUntil = 0;
 document.addEventListener('click', (e) => {
-  if (e.target.id === 'scrim') { closeSheet(); app.render(); return; }
+  if (Date.now() < ghostUntil && !e.target.closest('#sheet.on')) { e.preventDefault(); e.stopPropagation(); return; }
+  const wasOpen = sheetOpen();
+  if (e.target.id === 'scrim') { closeSheet(); app.render(); ghostUntil = Date.now() + 350; return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) { app.go(tab.dataset.tab); return; }
   const el = e.target.closest('[data-act]');
   if (el && actions[el.dataset.act]) actions[el.dataset.act](el, e);
+  if (wasOpen && !sheetOpen()) ghostUntil = Date.now() + 350;
 });
 document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-change]');
