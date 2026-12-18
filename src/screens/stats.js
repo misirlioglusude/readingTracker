@@ -46,7 +46,7 @@ export function view() {
     const l = v <= 0 ? (S.freezes.includes(k) ? 1 : 0) : v < S.goalMin / 2 ? 1 : v < S.goalMin ? 2 : v < S.goalMin * 2 ? 3 : 4;
     // Kare görünümü aynı; dokununca haftası açılır. Klavye: tek sekme durağı (bugün), ok tuşlarıyla gezinme.
     cells += `<button class="l${l}" data-act="weekDetail" data-k="${k}" tabindex="${k === dkey(end) ? 0 : -1}" aria-haspopup="dialog"
-      aria-label="${esc(t('heatCell', { d: dayName(k), n: v }))}"></button>`;
+      aria-label="${esc(dayLabel(k, v, S.freezes.includes(k)) + '. ' + t('openWeek'))}"></button>`;
   }
 
   // Son 6 ay sayfa
@@ -90,6 +90,21 @@ export function view() {
 
 /** Takvimde dokunulan gün: o günün oturumları (kitap, dakika, sayfa aralığı) küçük bir alt sayfada. */
 /** "17.12.2026 Perşembe" — ekran okuyucu etiketleri ve başlıklar için. */
+/**
+ * Ekran okuyucu etiketi: "17 Aralık Perşembe, 22 dakika, hedef tamam" · "…, okuma yok" · "…, okuma yok, seri koruyucu".
+ * Yıl, bu yıl değilse eklenir.
+ */
+export function dayLabel(k, min, frozen = false, now = new Date()) {
+  const d = fromKey(k);
+  const o = { day: 'numeric', month: 'long', weekday: 'long' };
+  if (d.getFullYear() !== now.getFullYear()) o.year = 'numeric';
+  const parts = [d.toLocaleDateString(locale(), o).replace(/,/g, '')];
+  parts.push(min > 0 ? t('nMinutes', { n: min }) : t('noReadingShort'));
+  if (min > 0 && min >= S.goalMin) parts.push(t('goalMet'));
+  if (!min && frozen) parts.push(t('frozenShort'));
+  return parts.join(', ');
+}
+
 function dayName(k) {
   const d = fromKey(k);
   return `${fmtDate(d)} ${d.toLocaleDateString(locale(), { weekday: 'long' })}`;
@@ -113,9 +128,9 @@ function sheetWeek(k, focusKey = k) {
         <span class="wb${d.books.length ? '' : ' mute'}">${esc(books)}</span>
         <span class="wm${d.min ? '' : ' mute'}">${d.future ? '' : esc(`${d.min} ${t('min')}`)}</span>`;
       return d.future
-        ? `<li><div class="wrow future" aria-label="${esc(dayName(d.key) + ', ' + t('futureDay'))}">${inner}</div></li>`
+        ? `<li><div class="wrow future" aria-label="${esc(dayLabel(d.key, 0).split(', ')[0] + ', ' + t('futureDay'))}">${inner}</div></li>`
         : `<li><button class="wrow" data-act="dayDetail" data-k="${d.key}"${d.key === focusKey ? ' data-autofocus' : ''}
-            aria-label="${esc(t('weekRow', { d: dayName(d.key), n: d.min, b: d.books.length ? bookNames(d.books) : t('noReadingShort') }))}">${inner}${icon.chev}</button></li>`;
+            aria-label="${esc(dayLabel(d.key, d.min, S.freezes.includes(d.key)) + (d.books.length ? ', ' + bookNames(d.books) : '') + '. ' + t('openDay'))}">${inner}${icon.chev}</button></li>`;
     }).join('')}</ul>
     <button class="btn block" data-act="closeSheet" style="margin-top:16px">${esc(t('close'))}</button>`);
 }
@@ -138,7 +153,7 @@ function sheetDay(k) {
 }
 
 /** Takvimde ok tuşları: yukarı/aşağı gün, sol/sağ hafta, Home/End ilk/son gün. Sekme durağı odaktaki güne taşınır. */
-document.addEventListener('keydown', (e) => {
+if (typeof document !== 'undefined') document.addEventListener('keydown', (e) => {
   const cell = e.target.closest && e.target.closest('.heat button');
   if (!cell) return;
   const all = [...cell.parentElement.querySelectorAll('button')];

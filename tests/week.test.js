@@ -42,8 +42,26 @@ describe('takvimde dokunulan hafta', () => {
     expect(w[6].key).toBe('2027-01-02');
   });
   it('erişilebilirlik ve liste metinleri iki dilde', () => {
-    for (const k of ['weekT', 'heatCell', 'weekRow', 'noReadingShort', 'futureDay', 'backToWeek', 'heatKeys'])
+    for (const k of ['weekT', 'nMinutes', 'goalMet', 'frozenShort', 'openWeek', 'openDay', 'noReadingShort', 'futureDay', 'backToWeek', 'heatKeys'])
       for (const l of ['tr', 'en']) expect(DICT[l][k], l + ':' + k).toBeTruthy();
-    expect(DICT.tr.heatCell).toContain('{d}');
+  });
+});
+
+import { dayLabel } from '../src/screens/stats.js';
+import { S, reset } from '../src/store.js';
+describe('takvim günü erişilebilir etiketi', () => {
+  const now = new Date(2026, 11, 18, 12);
+  it('örnek biçim: "17 Aralık Perşembe, 22 dakika, hedef tamam"', () => {
+    reset(); S.lang = 'tr'; S.goalMin = 20;
+    expect(dayLabel('2026-12-17', 22, false, now)).toBe('17 Aralık Perşembe, 22 dakika, hedef tamam');
+    expect(dayLabel('2026-12-16', 12, false, now)).toBe('16 Aralık Çarşamba, 12 dakika');
+    expect(dayLabel('2026-12-15', 0, false, now)).toBe('15 Aralık Salı, okuma yok');
+    expect(dayLabel('2026-12-14', 0, true, now)).toBe('14 Aralık Pazartesi, okuma yok, seri koruyucu');
+  });
+  it('başka yılın günü yılıyla; İngilizce', () => {
+    reset(); S.lang = 'tr';
+    expect(dayLabel('2025-12-31', 30, false, now)).toBe('31 Aralık 2025 Çarşamba, 30 dakika, hedef tamam');
+    S.lang = 'en';
+    expect(dayLabel('2026-12-17', 22, false, now)).toBe('Thursday December 17, 22 minutes, goal met');
   });
 });
