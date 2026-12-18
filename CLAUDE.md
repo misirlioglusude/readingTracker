@@ -94,7 +94,8 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
   (koyu temalarda açık renge döner; koyu üstüne koyu kullanma). Kitap kapağı yoksa kâğıt kapak (`coverHtml`).
   Satır kırpan kutularda (`line-clamp`, `.one`) üstte pay bırak: İ/Ö/Ü noktaları kesilmesin. `.empty` boş durum
   metnidir, başka amaçla sınıf adı olarak kullanma. Koyu temalarda fosfor şeridi tam satır (Türkçe noktalar).
-- Metin: ekran dosyalarında `S.lang === 'tr' ? 'x' : 'y'` yazma, her metin `i18n.js`'te (testi var). Seri/teklif dili
+- Metin: ekran dosyalarında `S.lang === 'tr' ? 'x' : 'y'` yazma, her metin `i18n.js`'te (testi var). İngilizcede sayılı
+  isim tekil/çoğul: `{n} {n:book|books}` (t() çözer; "1 books" kalıbını yakalayan test var). Seri/teklif dili
   suçlayıcı ya da kaygılandırıcı olmaz ("bozulur", "bitiyor" yok; bir sonraki küçük adımı söyler).
 - Kitaplık arama/sıralama `src/lib/library.js` (`fold`: Türkçe/büyük-küçük harf duyarsız; `sortLibrary` dile göre harf
   sırası). Sıralama `S.libSort`'ta (geriye uyumlu, `migrate` doğrular); arama metni kaydedilmez. Yazarken tüm ekran
@@ -104,6 +105,12 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
   `weekDays` (takvim sütunuyla aynı Pazar–Cumartesi hafta). Takvim: kareye dokununca haftanın 7 günü (gün, dakika,
   kitap), oradan gün. Kareler tek sekme durağı + ok tuşları; her kare ve satır tarih/gün/dakika/kitap etiketli.
 - Form denetimi `src/lib/validate.js` (sayfa, dakika, tarih); hata alanın altında `.err`, alan `aria-invalid`.
+- Sayaç 3 saati aşınca (`forgottenTimer`) Bugün'de ve Bitir'de "açık unutulmuş olabilir" uyarısı; süre otomatik silinmez,
+  kullanıcı düzeltir ya da onaylar (24 saati aşan onaylanamaz).
+- Son geri yükleme geri alınabilir (`restoreUndoInfo` / `undoRestore`, store.js): kopya `sayfa.v2.before-restore`
+  {at, state}; yeni geri yükleme üzerine yazar, sıfırlama ve geri alma siler. Geri yükleme 'onboarded'ı geri almaz.
+- Kullanıcının dokunuşu bir sayfayı kapattıysa sonraki 350 ms'deki dokunuş yutulur (çift dokunma, main.js). Sayfa
+  açılınca açık bildirim (toast) kapanır.
 - Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.
 - Teklif sayfası `showOffer` sayaç çalışırken hiçbir yoldan açılmaz (`offerAllowedNow`, testli). Henüz olmayan
   özellikler Sayfa+ ekranında avantaj gibi değil 'Yakında' etiketiyle; fiyat koda yazılmaz, mağazadan gelir.

@@ -77,9 +77,10 @@ const SC = {
   settings: { state: (l) => seed({}, l), act: go('settings') },
   settings_undo: { state: (l) => seed({}, l), act: async (p) => {   // geri yüklemeden sonra Ayarlar (geri al seçeneği)
     await go('settings')(p);
-    const backup = JSON.stringify({ books: [{ id: 'z', title: 'Yedekteki tek kitap' }], sessions: [] });
+    const cur = await p.evaluate(async () => { const S = (await import('/src/store.js')).S; return { lang: S.lang, theme: S.theme }; });
+    const backup = JSON.stringify({ ...cur, onboarded: true, books: [{ id: 'z', title: 'Yedekteki tek kitap' }], sessions: [] });
     await p.setInputFiles('#imp', { name: 'sayfa-yedek.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
-    await wait(p, 300); if (await p.locator('[data-act=confirmYes]').count()) await p.click('[data-act=confirmYes]'); await wait(p, 300); } },
+    await wait(p, 300); if (await p.locator('[data-act=confirmYes]').count()) await p.click('[data-act=confirmYes]'); await wait(p, 450); } },   // çift dokunma koruması (350 ms) bitsin
   undo_confirm: { state: (l) => seed({}, l), act: async (p) => {
     await SC.settings_undo.act(p); await p.click('[data-act=undoRestore]'); await wait(p); }, sheet: true },
   reset_confirm: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=reset]'); await wait(p); }, sheet: true },

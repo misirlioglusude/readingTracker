@@ -20,6 +20,8 @@ export function openSheet(html, { full = false, onClose = null } = {}) {
   sh.classList.toggle('full', full);
   sh.innerHTML = (full ? '' : '<div class="grab" aria-hidden="true"></div>') + html;
   sh.classList.add('on');
+  // Açık bildirim (toast) sayfanın üstünde kalıp metni örtmesin
+  const tst = $('#toast'); if (tst) { tst.classList.remove('on'); clearTimeout(toastTimer); }
   sh.setAttribute('tabindex', '-1');
   const h = sh.querySelector('h2');
   if (h) { h.id = h.id || 'sheetTitle'; sh.setAttribute('aria-labelledby', h.id); } else sh.removeAttribute('aria-labelledby');

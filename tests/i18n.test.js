@@ -63,3 +63,24 @@ describe('ekranlarda gömülü dil metni yok', () => {
     expect(DICT.tr.design_adacayi).toBe('Adaçayı');
   });
 });
+
+describe('İngilizce tekil/çoğul', () => {
+  it('{n:book|books} biçimi', () => {
+    S.lang = 'en';
+    expect(t('undoNow', { b: 1, s: 0 })).toBe('Now: 1 book, 0 sessions');
+    expect(t('undoNow', { b: 2, s: 1 })).toBe('Now: 2 books, 1 session');
+    expect(t('streakDays', { n: 1 })).toBe('1 day');
+    expect(t('grExisting', { n: 1 })).toBe('1 was already in your library');
+    expect(t('delBookKeepSub', { n: 1 })).toBe('Its 1 session still counts toward your streak, calendar and stats.');
+  });
+  it('Türkçe metinler etkilenmez; değişken verilmezse biçim olduğu gibi kalır', () => {
+    S.lang = 'tr';
+    expect(t('undoNow', { b: 1, s: 0 })).toBe('Şu an: 1 kitap, 0 oturum');
+    S.lang = 'en';
+    expect(t('nBooks')).toBe('{n} {n:book|books}');
+  });
+  it('İngilizcede "1 books" gibi bir kalıp kalmadı: sayı + çoğul isim yalnız çoğul biçimle', () => {
+    const bad = Object.entries(DICT.en).filter(([, v]) => /\{\w+\} (books|sessions|days|pages|quotes|scans|minutes)\b/.test(v));
+    expect(bad.map(([k]) => k)).toEqual([]);
+  });
+});
