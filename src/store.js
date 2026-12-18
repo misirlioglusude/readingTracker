@@ -104,6 +104,60 @@ export const BEFORE_RESTORE_KEY = KEY + '.before-restore';
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* yoksay */ } }
+
+/* ---------- son geri yüklemeyi geri alma ----------
+ * Geri yüklemeden hemen önceki veri { at, state } olarak saklanır (bellekte + iki depoda). Yalnız SON geri yükleme
+ * geri alınabilir: yeni geri yükleme kopyanın üzerine yazar, "Tüm verileri sil" ve geri alma kopyayı siler.
+ * Eski sürümün kopyası (yalnız state, tarihsiz) da okunur.
+ */
+let beforeRestore = null;   // { at:number|null, state:object }
+
+export function parseBeforeRestore(raw) {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw);
+    const w = isObj(o) && isObj(o.state) ? o : { at: null, state: o };
+    return validateBackup(w.state) ? null : { at: Number.isFinite(w.at) ? w.at : null, state: w.state };
+  } catch (e) { return null; }
+}
+
+function storeBeforeRestore(v) {
+  beforeRestore = v;
+  const P = Preferences();
+  if (v) {
+    const j = JSON.stringify(v);
+    lsSet(BEFORE_RESTORE_KEY, j);
+    if (P) P.set({ key: BEFORE_RESTORE_KEY, value: j }).catch(() => {});
+  } else {
+    lsDel(BEFORE_RESTORE_KEY);
+    if (P) P.remove({ key: BEFORE_RESTORE_KEY }).catch(() => {});
+  }
+}
+
+/** Geri alınabilecek geri yükleme var mı? Varsa onay penceresi için özet; veriye dokunmaz. */
+export function restoreUndoInfo() {
+  if (!beforeRestore) return null;
+  const st = beforeRestore.state;
+  return { at: beforeRestore.at, books: st.books.length, sessions: (st.sessions || []).length, curBooks: S.books.length, curSessions: S.sessions.length };
+}
+
+/**
+ * Son geri yüklemeyi geri alır: veri, geri yüklemeden hemen önceki hâline döner (birebir). Sayfa+ durumu ve
+ * çalışan sayaç cihazdakinden gelir (replace ile aynı kural). Tek kullanımlık. Yalnız kullanıcı onayından sonra çağır.
+ * @returns geri alındıysa true
+ */
+export function undoRestore() {
+  if (!beforeRestore || validateBackup(beforeRestore.state)) return false;
+  const s = migrate(JSON.parse(JSON.stringify(beforeRestore.state)));
+  s.premium = S.premium;
+  s.timer = S.timer;
+  if (s.timer.bookId && !s.books.some((b) => b.id === s.timer.bookId)) s.timer = fresh().timer;
+  S = s;
+  save();
+  storeBeforeRestore(null);
+  return true;
+}
 
 /** Depolardan okunan adaylar arasından en yeni geçerli kaydı seçer. Saf: tests/store.test.js */
 export function pickStored(cands) {
@@ -130,6 +184,9 @@ export async function load() {
   }
   cands.push({ raw: lsGet(KEY) || lsGet(OLD_KEY), at: lsGet(STAMP) });
   const { data, corrupt } = pickStored(cands);
+  let br = null;
+  if (P) { try { br = (await P.get({ key: BEFORE_RESTORE_KEY })).value; } catch (e) { /* yoksay */ } }
+  beforeRestore = parseBeforeRestore(br || lsGet(BEFORE_RESTORE_KEY));
   if (corrupt.length) {
     lsSet(CORRUPT_KEY, corrupt[0]);
     if (P) P.set({ key: CORRUPT_KEY, value: corrupt[0] }).catch(() => {});
@@ -149,7 +206,7 @@ export function save() {
 /**
  * Yedeği geri yükler. Geçersiz yedekte hata atar ve mevcut veriye dokunmaz.
  * Sayfa+ durumu ve çalışan sayaç cihazdakinden gelir (yedekteki "premium" alanına güvenilmez; eski sayaç saatler sonra açılmaz).
- * Mevcut veri önce BEFORE_RESTORE_KEY'e kopyalanır.
+ * Mevcut veri önce BEFORE_RESTORE_KEY'e kopyalanır (undoRestore ile geri alınabilir).
  */
 export function replace(next) {
   const why = validateBackup(next);
@@ -158,9 +215,10 @@ export function replace(next) {
   s.premium = S.premium;
   s.timer = S.timer;
   if (s.timer.bookId && !s.books.some((b) => b.id === s.timer.bookId)) s.timer = fresh().timer;
-  lsSet(BEFORE_RESTORE_KEY, JSON.stringify(S));
-  const P = Preferences();
-  if (P) P.set({ key: BEFORE_RESTORE_KEY, value: JSON.stringify(S) }).catch(() => {});
+  // Geri yükleme kurulumu geri almaz: dosyada 'onboarded' yoksa (eski/elle yapılmış yedek) cihazdaki durum geçerli
+  // (yoksa kitapsız yedek kullanıcıyı Ayarlar'dan karşılama ekranına atıyordu).
+  if (next.onboarded === undefined) s.onboarded = S.onboarded || s.books.length > 0;
+  storeBeforeRestore({ at: Date.now(), state: JSON.parse(JSON.stringify(S)) });   // yalnız son geri yükleme geri alınabilir
   S = s;
   save();
 }
@@ -172,6 +230,7 @@ export function reset(keepLang = true) {
   if (keepLang) S.lang = l;
   S.premium = p;
   save();
+  storeBeforeRestore(null);   // silinen verinin geri yükleme kopyası da kalmaz (geri al seçeneği kalkar)
 }
 
 /**

@@ -1,6 +1,6 @@
 // Ayarlar: Sayfa+ kartı, dil, hedefler, hatırlatma, tema, veriler (elle yedek HER ZAMAN ücretsiz).
-import { S, save, replace, reset, track, validateBackup } from '../store.js';
-import { t } from '../i18n.js';
+import { S, save, replace, reset, track, validateBackup, restoreUndoInfo, undoRestore } from '../store.js';
+import { t, fmtDate, locale } from '../i18n.js';
 import { app, register, actions } from '../app.js';
 import { esc, toast, icon, confirmSheet } from '../ui.js';
 import { isPremium, devPremium, restore } from '../premium.js';
@@ -20,6 +20,15 @@ function showDataMsg(ok, text) {
   const el = document.getElementById('dataMsg');
   if (el) { el.textContent = text; el.className = ok ? 'okmsg' : 'err'; }
   toast(text);
+}
+
+/** Son geri yüklemeden sonra görünür; yeni geri yükleme ya da 'Tüm verileri sil' olana kadar durur. */
+function undoHtml() {
+  const u = restoreUndoInfo();
+  if (!u) return '';
+  const when = u.at ? `${fmtDate(u.at)} ${new Date(u.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}` : '';
+  return `<div class="undo"><button class="btn block" data-act="undoRestore">${esc(t('undoRestore'))}</button>
+    <p class="mute small">${esc(when ? t('undoWhen', { w: when }) : t('undoNoDate'))}</p></div>`;
 }
 
 export function view() {
@@ -60,6 +69,7 @@ export function view() {
       <div class="stack">
         <button class="btn block" data-act="exportJson">${esc(t('exportJson'))}</button>
         <button class="btn block" data-act="pickBackup">${esc(t('restoreBackup'))}</button>
+        ${undoHtml()}
         <button class="btn block" data-act="exportCsv">${esc(t('exportCsv'))}</button>
         <button class="btn block" data-act="goodreadsGuide">${esc(t('fromGoodreads'))}</button>
       </div>
@@ -164,6 +174,26 @@ register({
   remindTime(el) { S.remind.time = el.value || '21:30'; save(); if (S.remind.on) scheduleReminder(); },
   remind() { S.remind.on = !S.remind.on; save(); app.render(); scheduleReminder(); },
   pickBackup() { document.getElementById('imp').click(); },
+  undoRestore() {
+    // Önce ne değişeceğini yazan onay; veriye yalnız 'Geri al' onayından sonra dokunulur.
+    const u = restoreUndoInfo();
+    if (!u) { app.render(); return; }
+    const li = (x) => `<li>${esc(x)}</li>`;
+    confirmSheet({
+      title: t('undoT'),
+      body: `<p class="mute">${esc(t('undoLead'))}</p><ul class="dlist">
+        ${li(t('undoBack', { b: u.books, s: u.sessions }))}${li(t('undoNow', { b: u.curBooks, s: u.curSessions }))}${li(t('undoLost'))}</ul>
+        <p class="mute small">${esc(t('undoKeep'))}</p>`,
+      ok: t('undoYes'), cancel: t('cancel'),
+      onOk: () => {
+        if (!undoRestore()) { showDataMsg(false, t('undoFail')); return; }
+        track('restore_undone');
+        dataMsg = { ok: true, text: t('undoDone', { b: S.books.length, s: S.sessions.length }) };
+        app.render(); toast(dataMsg.text);
+        scheduleReminder({ quiet: true });
+      }
+    });
+  },
   theme(el) {
     const th = THEMES.find((x) => x.id === el.dataset.th);
     if (!th.free && !isPremium()) { app.offer('theme'); return; }

@@ -134,3 +134,92 @@ describe('açılışta okuma', () => {
     expect(JSON.parse(JSON.stringify(migrate(JSON.parse(JSON.stringify(S)))))).toEqual(snap);
   });
 });
+
+import { restoreUndoInfo, undoRestore } from '../src/store.js';
+describe('son geri yüklemeyi geri al', () => {
+  const backupA = { books: [{ id: 'y1', title: 'Yedek A' }], sessions: [{ id: 'ys', bookId: 'y1', start: day(3), min: 10, from: 0, to: 4 }] };
+  const backupB = { books: [], sessions: [] };
+  it('geri yükleme yoksa seçenek yok; bilgi sorgusu veriye dokunmaz', () => {
+    fill();
+    const snap = JSON.stringify(S);
+    expect(restoreUndoInfo()).toBeNull();
+    expect(undoRestore()).toBe(false);
+    expect(JSON.stringify(S)).toBe(snap);
+  });
+  it('geri al sonrası veri, geri yükleme öncesiyle birebir aynı', () => {
+    fill();
+    const before = JSON.parse(JSON.stringify(S));
+    replace(backupA);
+    expect(S.books.map((b) => b.title)).toEqual(['Yedek A']);
+    const info = restoreUndoInfo();
+    expect(info).toMatchObject({ books: 2, sessions: 2, curBooks: 1, curSessions: 1 });
+    expect(Number.isFinite(info.at)).toBe(true);
+    expect(JSON.parse(JSON.stringify(S))).not.toEqual(before);   // bilgi sorgusu hiçbir şeyi geri almadı
+    expect(undoRestore()).toBe(true);
+    expect(JSON.parse(JSON.stringify(S))).toEqual(before);
+  });
+  it('tek kullanımlık: geri aldıktan sonra seçenek kalkar', () => {
+    fill(); replace(backupA); undoRestore();
+    expect(restoreUndoInfo()).toBeNull();
+    expect(undoRestore()).toBe(false);
+  });
+  it('yalnız SON geri yükleme geri alınır', () => {
+    fill();
+    replace(backupA);
+    const afterA = JSON.parse(JSON.stringify(S));
+    replace(backupB);
+    expect(restoreUndoInfo().books).toBe(1);
+    undoRestore();
+    expect(JSON.parse(JSON.stringify(S))).toEqual(afterA);   // A'ya döner, A'dan önceki hâle değil
+    expect(restoreUndoInfo()).toBeNull();
+  });
+  it('"Tüm verileri sil" geri al seçeneğini kaldırır', () => {
+    fill(); replace(backupA);
+    reset();
+    expect(restoreUndoInfo()).toBeNull();
+    expect(undoRestore()).toBe(false);
+    expect(S.books).toEqual([]);
+  });
+  it('Sayfa+ ve çalışan sayaç cihazdakinden gelir', () => {
+    fill(); replace(backupA);
+    devPremium(true);
+    undoRestore();
+    expect(isPremium()).toBe(true);
+    expect(S.timer.running).toBe(false);
+  });
+  it('geçersiz yedek geri yüklenmezse kopya değişmez (önceki geri alma korunur)', () => {
+    fill(); replace(backupA);
+    const info = restoreUndoInfo();
+    expect(() => replace({ books: [null] })).toThrow();
+    expect(restoreUndoInfo()).toEqual(info);
+  });
+});
+
+import { parseBeforeRestore } from '../src/store.js';
+describe('geri alma kopyası açılışta okunur', () => {
+  it('yeni biçim {at, state}', () => {
+    const v = parseBeforeRestore(JSON.stringify({ at: 123, state: { books: [{ title: 'A' }], sessions: [] } }));
+    expect(v).toMatchObject({ at: 123, state: { books: [{ title: 'A' }] } });
+  });
+  it('eski biçim (yalnız veri, tarihsiz) de okunur', () => {
+    expect(parseBeforeRestore(JSON.stringify({ books: [{ title: 'A' }] }))).toMatchObject({ at: null });
+  });
+  it('bozuk ya da geçersiz kopya: seçenek sunulmaz', () => {
+    expect(parseBeforeRestore('{bozuk')).toBeNull();
+    expect(parseBeforeRestore(JSON.stringify({ books: [null] }))).toBeNull();
+    expect(parseBeforeRestore(null)).toBeNull();
+  });
+});
+
+describe('geri yükleme kurulumu geri almaz', () => {
+  it("'onboarded' alanı olmayan kitapsız yedek karşılama ekranına atmaz", () => {
+    fill();
+    replace({ books: [], sessions: [] });
+    expect(S.onboarded).toBe(true);
+  });
+  it('dosyada açıkça yazıyorsa ona uyulur', () => {
+    fill();
+    replace({ books: [], onboarded: false });
+    expect(S.onboarded).toBe(false);
+  });
+});

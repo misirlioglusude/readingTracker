@@ -275,3 +275,5 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 /* Uyarı (ör. sayaç açık unutulmuş): sakin, kenarı ayraç renginde */
 .warn { margin: 10px 0 4px; padding: 10px 12px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; font-size: 14px; }
 .warn:empty, #forgot:empty { display: none; }
+.undo { display: flex; flex-direction: column; gap: 4px; }
+.undo .small { text-align: center; }
