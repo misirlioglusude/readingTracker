@@ -100,3 +100,12 @@ describe('yıllık hedef temposu (hesap aynı, ifade sakin)', () => {
     for (const l of ['tr', 'en']) expect([DICT[l].behind, DICT[l].ahead, DICT[l].onTrack].join(' ')).not.toMatch(/geri|behind/i);
   });
 });
+
+describe('karşılaştırma satırı İngilizcede tekil/çoğul', () => {
+  it('"1 book", "1 page"', () => {
+    const c = { cur: { minutes: 516, pages: 1, books: 1 }, delta: { minutes: 336, pages: 1, books: 1 } };
+    const EN = { min: 'min', hr: 'h', pages: 'pages', books: 'books', page: 'page', book: 'book' };
+    expect(monthLine(c, EN, 'en-US')).toBe('8.6 h (+5.6 h) · 1 page (+1) · 1 book (+1)');
+    expect(monthLine({ ...c, cur: { minutes: 516, pages: 129, books: 2 } }, EN, 'en-US')).toBe('8.6 h (+5.6 h) · 129 pages (+1) · 2 books (+1)');
+  });
+});

@@ -31,7 +31,7 @@ export function view() {
   // Geçen ay: son tamamlanmış ay, önceki ayla (iki ayda da okuma varsa) karşılaştırmalı
   const cmp = monthCompare(S);
   const mName = (yy, mm) => new Date(yy, mm, 1).toLocaleDateString(locale(), { month: 'long' });
-  const UL = { min: t('min'), hr: t('hr'), pages: t('cPages'), books: t('cBooks') };
+  const UL = { min: t('min'), hr: t('hr'), pages: t('cPages'), books: t('cBooks'), page: t('cPage'), book: t('cBook') };
   const cmpHtml = cmp.empty ? '' : `<section class="card" aria-label="${esc(mName(cmp.year, cmp.month) + ': ' + monthLine(cmp, UL, locale()))}">
       <div class="between"><p class="serif" style="font-size:20px">${esc(mName(cmp.year, cmp.month))}</p>
         ${cmp.delta ? `<p class="mute small">${esc(t('vsMonth', { m: mName(cmp.prevYear, cmp.prevMonth) }))}</p>` : ''}</div>

@@ -136,15 +136,16 @@ const sign = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±');
 /**
  * Karşılaştırma satırının parçaları: [{ value, delta }] (delta yoksa null).
  * Metin hâli: "12 sa (+2 sa) · 480 sayfa (+60) · 3 kitap (−1)" ya da değişimsiz "12 sa · 480 sayfa · 3 kitap".
- * @param L { min:'dk', hr:'sa', pages:'sayfa', books:'kitap' }
+ * @param L { min:'dk', hr:'sa', pages:'sayfa', books:'kitap', page?:'page', book?:'book' } (tekil isteğe bağlı: İngilizce)
  */
 export function monthParts(cmp, L, locale = 'tr-TR') {
   const num = (n) => new Intl.NumberFormat(locale).format(n);
+  const unit = (n, one, many) => (n === 1 && one ? one : many);
   const d = cmp.delta;
   return [
     { value: fmtDuration(cmp.cur.minutes, L, locale), delta: d ? sign(d.minutes) + fmtDuration(d.minutes, L, locale) : null },
-    { value: `${num(cmp.cur.pages)} ${L.pages}`, delta: d ? sign(d.pages) + num(Math.abs(d.pages)) : null },
-    { value: `${num(cmp.cur.books)} ${L.books}`, delta: d ? sign(d.books) + num(Math.abs(d.books)) : null }
+    { value: `${num(cmp.cur.pages)} ${unit(cmp.cur.pages, L.page, L.pages)}`, delta: d ? sign(d.pages) + num(Math.abs(d.pages)) : null },
+    { value: `${num(cmp.cur.books)} ${unit(cmp.cur.books, L.book, L.books)}`, delta: d ? sign(d.books) + num(Math.abs(d.books)) : null }
   ];
 }
 export const monthLine = (cmp, L, locale) => monthParts(cmp, L, locale).map((x) => x.value + (x.delta ? ` (${x.delta})` : '')).join(' · ');
