@@ -33,11 +33,22 @@ const heatCells = (page) => page.locator('.heat button');
 /** Senaryolar: state(lang) → veri, act(page) → ekrana getiren adımlar, sheet: alttan açılan sayfa görüntülenir. */
 const SYNCED = () => ({ userId: 'u', email: 'uzun.bir.eposta.adresi.ornegi@example.com', token: 'x'.repeat(43), epoch: null, cursor: 0, rows: {}, dirty: {}, del: {}, parked: {}, lastAt: 0 });
 const SC = {
+  intro: { state: (l) => seed({ onboarded: false, introSeen: false, guest: false, books: [], sessions: [] }, l) },
+  intro2: { state: (l) => seed({ onboarded: false, introSeen: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { for (let i = 1; i < 2; i++) { await p.click('#introBtn'); await wait(p, 900); } } },
+  intro3: { state: (l) => seed({ onboarded: false, introSeen: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { for (let i = 1; i < 3; i++) { await p.click('#introBtn'); await wait(p, 900); } } },
+  intro4: { state: (l) => seed({ onboarded: false, introSeen: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { for (let i = 1; i < 4; i++) { await p.click('#introBtn'); await wait(p, 900); } } },
+  intro5: { state: (l) => seed({ onboarded: false, introSeen: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { for (let i = 1; i < 5; i++) { await p.click('#introBtn'); await wait(p, 900); } } },
+  auth_signup: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l) },
+  auth_login_error: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { await p.click('[data-mode=login]'); await p.fill('#accE', 'yanlis'); await p.click('#accForm [type=submit]'); await wait(p); } },
+  auth_reset: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { await p.click('[data-mode=login]'); await p.click('[data-mode=forgot]'); await p.click('[data-mode=reset]'); await wait(p); } },
+  guest_stats: { state: (l) => seed({}, l), act: go('stats') },
+  guest_recs: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openRecs]'); await wait(p); }, sheet: true },
   welcome: { state: (l) => seed({ onboarded: false, books: [], sessions: [] }, l) },
   welcome_book: { state: (l) => seed({ onboarded: false, onbStep: 2, books: [], sessions: [], current: null }, l) },
   welcome_book_added: { state: (l) => seed({ onboarded: false, onbStep: 2, sessions: [] }, l) },
   welcome_remind: { state: (l) => seed({ onboarded: false, onbStep: 3, sessions: [] }, l) },
   today: { state: (l) => seed({}, l) },
+  party: { state: (l) => seed({}, l), act: async (p) => { await p.click('[data-act=start]'); await appCall(p, 'st.S.timer.startedAt -= 24 * 60000;'); await p.click('[data-act=stop]'); await wait(p, 400); await p.click('[data-act=saveSession]'); await wait(p, 950); } },
   today_nobook: { state: (l) => seed({ books: [], sessions: [], current: null }, l) },
   today_noquotes: { state: (l) => { const s = seed({}, l); s.books.forEach((b) => { b.quotes = []; }); return s; } },
   today_done: { state: (l) => { const s = seed({}, l); const n = new Date(); n.setMinutes(n.getMinutes() - 40); s.sessions.push({ id: 'x', bookId: 'b1', start: n.getTime(), end: n.getTime() + 25 * 6e4, min: 25, from: 1, to: 2 }); return s; } },
@@ -79,21 +90,12 @@ const SC = {
     await appCall(p, "const L = await import('/src/lib/library.js'); L.removeBook(st.S, 'b1'); st.save();");
     await go('stats')(p); await heatCells(p).nth(-2).click(); await wait(p); await p.locator('.wrow[data-autofocus]').click(); await wait(p); }, sheet: true },
   settings: { state: (l) => seed({}, l), act: go('settings') },
-  settings_undo: { state: (l) => seed({}, l), act: async (p) => {   // geri yüklemeden sonra Ayarlar (geri al seçeneği)
-    await go('settings')(p);
-    const cur = await p.evaluate(async () => { const S = (await import('/src/store.js')).S; return { lang: S.lang, theme: S.theme }; });
-    const backup = JSON.stringify({ ...cur, onboarded: true, books: [{ id: 'z', title: 'Yedekteki tek kitap' }], sessions: [] });
-    await p.setInputFiles('#imp', { name: 'sayfa-yedek.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
-    await wait(p, 300); if (await p.locator('[data-act=confirmYes]').count()) await p.click('[data-act=confirmYes]'); await wait(p, 450); } },   // çift dokunma koruması (350 ms) bitsin
-  undo_confirm: { state: (l) => seed({}, l), act: async (p) => {
-    await SC.settings_undo.act(p); await p.click('[data-act=undoRestore]'); await wait(p); }, sheet: true },
   account_signup: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=signup]'); await wait(p); }, sheet: true },
   account_login_error: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.fill('#accE', 'yanlis'); await p.click('#accForm [type=submit]'); await wait(p); }, sheet: true },
   account_reset: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.click('[data-mode=forgot]'); await p.click('[data-mode=reset]'); await wait(p); }, sheet: true },
   account_signed: { state: (l) => seed({ sync: SYNCED() }, l), act: go('settings') },
   account_delete: { state: (l) => seed({ sync: SYNCED() }, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=delete]'); await wait(p); }, sheet: true },
   account_logout: { state: (l) => seed({ sync: SYNCED() }, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=accLogout]'); await wait(p); }, sheet: true },
-  reset_confirm: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=reset]'); await wait(p); }, sheet: true },
   paywall: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); }, sheet: true },
   paywall_scrolled: { state: (l) => seed({}, l), fixedH: 640, act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); await p.evaluate(() => { document.getElementById('sheet').scrollTop = 99999; }); } },
   offer: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.offer('streak_risk')"); await wait(p); }, sheet: true },
@@ -108,7 +110,7 @@ const SC = {
     await go('library')(p); await p.click('[data-act=openRecs]'); await wait(p, 700); }, sheet: true },
   recs_off: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openRecs]'); await p.waitForSelector('#sheet .empty'); await wait(p); }, sheet: true },
   add: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, 'app.openAdd()'); await wait(p); }, sheet: true },
-  goodreads: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=goodreadsGuide]'); await wait(p); }, sheet: true }
+  goodreads: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, 'app.openAdd()'); await p.click('[data-act=goodreadsGuide]'); await wait(p); }, sheet: true }
 };
 
 const server = await startServer();
@@ -124,6 +126,7 @@ try {
       const row = [];
       for (const w of WIDTHS) for (const theme of THEMES) {
         const state = sc.state(lang); state.theme = theme;
+        if (/^(stats|week|day|recs)/.test(name)) state.sync = SYNCED();   // bu bölümler hesapla açılır
         const { page, ctx, errors, safeArea } = await openApp(browser, server.url, { width: w, height: sc.fixedH || 800, state });
         safeAreaOk = safeAreaOk && safeArea;
         try {

@@ -6,6 +6,8 @@ import { esc, coverHtml, openSheet, loaderHtml, icon } from '../ui.js';
 import { recommend, tasteAuthors, titleKey } from '../lib/recommend.js';
 import { searchOpenLibrary } from '../lib/books.js';
 import { newBook } from '../lib/library.js';
+import { limited } from '../access.js';
+import { lockedHtml } from './account.js';
 
 const WHY = { author: 'recAuthor', genre: 'recGenre', popular: 'recPopular' };
 let cache = null;   // { sig, recs }: aynı zevk için internete yeniden gidilmez (uygulama açık kaldıkça)
@@ -49,7 +51,11 @@ async function open() {
 }
 
 register({
-  openRecs() { open(); },
+  openRecs() {
+    if (!limited()) { open(); return; }
+    openSheet(`<h2 style="margin-bottom:6px">${esc(t('recT'))}</h2>${lockedHtml('lockRecs')}
+      <button class="btn ghost block" data-act="closeSheet" style="margin-top:6px">${esc(t('notNow'))}</button>`);
+  },
   addRec(el) {
     const b = shown[+el.dataset.i];
     if (!b || b.added) return;

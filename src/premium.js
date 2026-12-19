@@ -15,7 +15,6 @@ export const FEATURES = {
   noWatermark: 'noWatermark',       // kartlardaki imza şeridini (logo + QR) kapatabilme
   journey: 'journey',               // geçmiş yıllar yolculuğu (Goodreads geçmişi dahil)
   advancedStats: 'advancedStats',
-  cloudBackup: 'cloudBackup',       // otomatik gece yedeği + cihazlar arası eşitleme (yol haritası)
   readingClub: 'readingClub'        // 5 kişilik okuma kulübü (yol haritası; ücretsizde 1 okuma eşi)
 };
 

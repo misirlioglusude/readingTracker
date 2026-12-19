@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { S, reset, replace, migrate } from '../src/store.js';
+import { S, reset, migrate } from '../src/store.js';
 import { removeBook, deleteBookNotes } from '../src/lib/library.js';
 import { byDay, streak, monthSummary, daySessions } from '../src/lib/stats.js';
 import { DICT } from '../src/i18n.js';
@@ -50,12 +50,10 @@ describe('kitap silme: okuma geçmişi korunur', () => {
     expect(removeBook(S, 'a')).toBeNull();
     expect(S.sessions[0].bookTitle).toBe('Kürk Mantolu Madonna');
   });
-  it('saklanan ad yedekte ve eski sürüm taşımasında korunur', () => {
+  it('saklanan ad kapat-aç ve eski sürüm taşımasında korunur', () => {
     removeBook(S, 'a');
     const file = JSON.parse(JSON.stringify(S));
-    reset(); replace(file);
-    expect(S.sessions.filter((s) => s.bookTitle === 'Kürk Mantolu Madonna')).toHaveLength(3);
-    expect(migrate(file).sessions[0].bookTitle).toBe('Kürk Mantolu Madonna');
+    expect(migrate(file).sessions.filter((s) => s.bookTitle === 'Kürk Mantolu Madonna')).toHaveLength(3);
   });
   it('onay penceresi "Okuma geçmişin korunur" der (iki dilde)', () => {
     expect(DICT.tr.delBookKeep).toBe('Okuma geçmişin korunur.');

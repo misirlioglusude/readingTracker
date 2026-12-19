@@ -51,10 +51,17 @@ describe('teklif ve seri metinlerinin tonu', () => {
 });
 
 describe('Sayfa+ ekranı', () => {
-  it('henüz olmayan özellik "yakında" metni avantaj metnine gömülü değil (ayrı etiketle gösterilir)', () => {
-    expect(DICT.tr.f_backup).not.toMatch(/yakında/i);
-    expect(DICT.en.f_backup).not.toMatch(/soon/i);
-    expect(DICT.tr.soon).toBe('Yakında');
+  it('hesap ve bulut yedeği ücretsiz: Sayfa+ avantajı gibi gösterilmez', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { FEATURES } = await import('../src/premium.js');
+    expect(Object.keys(FEATURES).join(' ')).not.toMatch(/backup|sync|cloud/i);
+    for (const lang of ['tr', 'en']) {
+      const plus = Object.entries(DICT[lang]).filter(([k]) => /^(f_|o_|plus)/.test(k)).map(([, v]) => v).join(' ');
+      expect(plus).not.toMatch(/bulut|cloud|eşitle|sync/i);
+    }
+    for (const f of ['account.js', '../sync.js']) {
+      expect(readFileSync(new URL(`../src/screens/${f}`, import.meta.url), 'utf8')).not.toMatch(/isPremium|showOffer|showPaywall/);
+    }
   });
   it('kodda sabit fiyat yok', async () => {
     const { readFileSync } = await import('node:fs');

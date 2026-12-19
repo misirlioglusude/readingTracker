@@ -1,4 +1,5 @@
-// Karşılama: üç kısa adım (hedef → kitap → hatırlatma). Kalınan adım kaydedilir (S.onbStep).
+// Tanıtım (kaydırmalı 5 sayfa) ve kurulum: üç kısa adım (hedef → kitap → hatırlatma). Kalınan adım kaydedilir (S.onbStep).
+// Arada giriş/kayıt sayfası var (account.js authView); sıra lib/access.js'te.
 // Adımların içinde Sayfa+ teklifi YOK (alışkanlık önce). Bildirim izni yalnız "Hatırlat ve başla"da istenir.
 import { S, save, track, book } from '../store.js';
 import { t } from '../i18n.js';
@@ -7,19 +8,10 @@ import { $, esc, icon, coverHtml } from '../ui.js';
 import { afterImport } from '../offers.js';
 import { scheduleReminder } from './settings.js';
 import { syncAvailable } from '../sync.js';
+import { setAuthMode } from './account.js';
+import { INTRO_ART } from './introArt.js';
 import './goodreads.js';   // "Goodreads'ten aktar" rehberi (data-act="goodreadsGuide")
 
-const ART = `<svg viewBox="0 0 300 230" width="100%" style="max-width:280px;max-height:26vh" aria-hidden="true">
-  <ellipse cx="150" cy="212" rx="128" ry="12" fill="var(--line)"/>
-  <path d="M150 52C112 36 62 34 22 44v152c40-10 90-8 128 8z" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
-  <path d="M150 52c38-16 88-18 128-8v152c-40-10-90-8-128 8z" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
-  <path d="M150 52v152" stroke="var(--line2)" stroke-width="2"/>
-  <g stroke="var(--line)" stroke-width="3" stroke-linecap="round" fill="none">
-    <path d="M42 72c30-6 62-6 90 2M42 92c30-6 62-6 90 2M42 112c30-6 62-6 90 2M42 132c30-6 62-6 90 2M42 152c30-6 54-6 74 0"/>
-    <path d="M168 74c28-8 60-8 90-2M168 114c28-8 60-8 90-2M168 134c28-8 60-8 90-2M168 154c28-8 60-8 90-2"/></g>
-  <path d="M166 86c30-6 62-6 94 0v14c-32-6-64-6-94 0z" fill="var(--hl)"/>
-  <path d="M168 93c28-7 60-7 90-1" stroke="var(--mute)" stroke-width="3" stroke-linecap="round" fill="none" opacity=".6"/>
-  <path d="M200 40h22v188l-11-10-11 10z" fill="var(--accent)"/></svg>`;
 
 export const QUICK_TIMES = ['08:00', '12:30', '21:30'];
 const TIME_NAMES = ['onbMorning', 'onbNoon', 'onbEvening'];
@@ -27,18 +19,49 @@ const TIME_NAMES = ['onbMorning', 'onbNoon', 'onbEvening'];
 const top = (n) => `<div class="onbtop">${n > 1 ? `<button class="iconbtn" data-act="onbBack" aria-label="${esc(t('onbBack'))}">${icon.back}</button>` : ''}
     <div class="ticks" role="img" aria-label="${esc(t('onbStep', { n }))}">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div></div>`;
 
+/* ---------- tanıtım: kaydırarak ya da "Devam" ile geçilen 5 sayfa ---------- */
+const PAGES = INTRO_ART.length, LAST = PAGES - 1;
+let introAt = 0, heading = null;   // görünen sayfa; düğmeyle gidilirken hedef sayfa
+/** Aynı tanıtım açıkken yeniden çizilmez: uygulama öne gelince ilk sayfaya dönmesin. */
+export const introKey = () => S.lang;
+
+export function introView() {
+  introAt = 0; heading = null;
+  return `<div class="onb" id="introPage" data-k="${esc(introKey())}">
+    <div class="introtop"><button class="btn ghost" id="introSkip" data-act="introNext" data-mode="signup">${esc(t('introSkip'))}</button></div>
+    <div class="slides">${INTRO_ART.map((art, i) => `<section class="slide" aria-hidden="${i > 0}">${art}
+      <div><h1 class="h1" tabindex="-1">${esc(t(`intro${i + 1}T`))}</h1><p class="mute">${esc(t(`intro${i + 1}B`))}</p>
+      ${i === LAST && syncAvailable() ? `<p class="small" style="font-weight:600;margin-top:8px">${esc(t('lockTag'))}</p>` : ''}</div></section>`).join('')}</div>
+    <div class="dots" role="img" aria-label="${esc(t('introPage', { n: 1, all: PAGES }))}">${INTRO_ART.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+    <div class="onbend"><button class="btn pri block" id="introBtn" data-act="introGo" data-mode="signup">${esc(t('onbNext'))}</button>
+      ${syncAvailable() ? `<button class="btn ghost block" data-act="introNext" data-mode="login">${esc(t('accHave'))}</button>` : ''}</div></div>`;
+}
+
+function paintIntro(n) {
+  if (n === introAt) return;
+  introAt = n;
+  const page = $('#introPage'), dots = $('.dots', page), btn = $('#introBtn', page);
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i === n));
+  dots.setAttribute('aria-label', t('introPage', { n: n + 1, all: PAGES }));
+  page.querySelectorAll('.slide').forEach((el, i) => el.setAttribute('aria-hidden', String(i !== n)));
+  btn.textContent = t(n === LAST ? 'introStart' : 'onbNext');
+  btn.dataset.act = n === LAST ? 'introNext' : 'introGo';
+  $('#introSkip', page).classList.toggle('off', n === LAST);
+}
+/** main.js: .slides kaydıkça. Düğmeyle giderken aradaki sayfalar noktaları geri oynatmasın. */
+export function introScrolled(el) {
+  const n = Math.max(0, Math.min(LAST, Math.round(el.scrollLeft / (el.clientWidth || 1))));
+  if (heading == null) paintIntro(n);
+}
+
 function goalStep() {
-  return `<div style="text-align:center">${ART}</div>
-    <h1 class="h1" tabindex="-1">${esc(t('welcomeTitle'))}</h1>
-    <p class="mute">${esc(t('welcomeBody'))}</p>
-    <p style="font-weight:600;margin-top:8px">${esc(t('welcomeGoal'))}</p>
+  return `<h1 class="h1" tabindex="-1">${esc(t('welcomeGoal'))}</h1>
+    <p class="mute">${esc(t('welcomeLater'))}</p>
     <div class="grid2" role="group" aria-label="${esc(t('welcomeGoal'))}" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       ${[10, 20, 30, 45].map((v) => `<button class="btn tbtn ${v === S.goalMin ? 'sel' : ''}" data-act="pickGoal" data-v="${v}" aria-pressed="${v === S.goalMin}">
         <span style="font-size:18px">${v}</span><span class="small">${esc(t('minutesShort'))}</span></button>`).join('')}
     </div>
-    <p class="mute small">${esc(t('welcomeLater'))}</p>
-    <div class="onbend"><button class="btn pri block" data-act="onbNext">${esc(t('onbNext'))}</button>
-      ${syncAvailable() && !(S.sync && S.sync.token) ? `<button class="btn ghost block" data-act="accOpen" data-mode="login">${esc(t('accHaveWelcome'))}</button>` : ''}</div>`;
+    <div class="onbend"><button class="btn pri block" data-act="onbNext">${esc(t('onbNext'))}</button></div>`;
 }
 
 /** 2. adımda gösterilecek kitap: sayacın kitabı, yoksa okunan, yoksa son eklenen. */
@@ -77,14 +100,18 @@ export function view() {
 // Çift dokunma: adım değişince hemen ardından gelen dokunuş yeni adımdaki düğmeye geçmesin (main.js ile aynı süre).
 let movedAt = 0;
 const justMoved = () => { const d = Date.now() - movedAt; return d >= 0 && d < 350; };   // telefonun saati geri alınırsa kilitlenmesin
+/** Yeni sayfa baştan görünür; ekran okuyucu başlığı okur. */
+function toTop() {
+  window.scrollTo(0, 0);
+  const h = $('#view h1');
+  if (h) h.focus({ preventScroll: true });
+}
 function move(to, ev) {
   if (justMoved()) return;
   movedAt = Date.now();
   if (ev) track('onboarding_step', { step: S.onbStep, skipped: !!ev.skipped });
   S.onbStep = to;
-  save(); app.render(); window.scrollTo(0, 0);
-  const h = $('#view h1');
-  if (h) h.focus({ preventScroll: true });
+  save(); app.render(); toTop();
 }
 
 let finishing = false;
@@ -105,6 +132,25 @@ async function finish(remind) {
 }
 
 register({
+  introGo() {
+    if (justMoved()) return;
+    movedAt = Date.now();
+    const box = $('.slides'), to = Math.min(LAST, introAt + 1);
+    heading = to; paintIntro(to);
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ left: to * box.clientWidth, behavior: calm ? 'auto' : 'smooth' });
+    const h = $('.slide[aria-hidden=false] h1', box);
+    if (h) h.focus({ preventScroll: true });
+    // Kayma bitince (ya da parmakla kesilince) gerçek konum esas alınır.
+    setTimeout(() => { if (heading === to) { heading = null; if (box.isConnected) introScrolled(box); } }, 700);
+  },
+  introNext(el) {
+    if (justMoved()) return;
+    movedAt = Date.now();
+    S.introSeen = true; track('intro_done', { to: el.dataset.mode, page: introAt + 1 });
+    setAuthMode(el.dataset.mode);
+    save(); app.render(); toTop();
+  },
   pickGoal(el) { S.goalMin = +el.dataset.v; save(); app.render(); },
   onbNext() { move(Math.min(3, S.onbStep + 1), { skipped: false }); },
   onbSkip() { move(3, { skipped: true }); },

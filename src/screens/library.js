@@ -8,6 +8,7 @@ import { searchBooks, searchIsbn } from '../lib/books.js';
 import { BarcodeScanner, isCancel } from '../native.js';
 import { canRecommend } from '../lib/recommend.js';
 import { timerBusy } from '../lib/timer.js';
+import { limited } from '../access.js';
 import { newBook, searchLibrary, sortLibrary, SORTS } from '../lib/library.js';
 
 let filt = 'reading';
@@ -66,7 +67,7 @@ export function view() {
       <select id="libsort" class="sortsel" data-change="libSort">${SORTS.map((k) => `<option value="${k}"${S.libSort === k ? ' selected' : ''}>${esc(t('sort_' + k))}</option>`).join('')}</select></header>
     <div role="search"><input id="libq" type="search" data-input="libSearch" value="${esc(query)}" placeholder="${esc(t('libSearchPh'))}" aria-label="${esc(t('libSearchPh'))}" enterkeyhint="search" autocomplete="off"></div>
     ${canRecommend(S.books) ? `<button class="linkcard light" data-act="openRecs">${ribbonSvg(22, 30)}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('recT'))}</p>
-      <p class="sub">${esc(t('recCardSub'))}</p></div>${icon.chev}</button>` : ''}
+      <p class="sub">${esc(t(limited() ? 'lockTag' : 'recCardSub'))}</p></div>${icon.chev}</button>` : ''}
     <div class="chips wrap" id="libChips" role="group" aria-label="${esc(t('status'))}">${chipsHtml(count)}</div>
     <div id="libList" aria-live="polite">${bodyHtml(arr)}</div>
     <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
@@ -97,7 +98,8 @@ export function sheetAdd(pre = {}) {
       <div><label class="f" for="fs">${esc(t('status'))}</label>${statusSel(pre.status || 'reading')}</div></div>
       <input type="hidden" id="fi" value="${esc(pre.isbn)}"><input type="hidden" id="fc" value="${esc(pre.cover)}">
       <div class="row" style="margin-top:18px"><button class="btn pri grow">${esc(t('save'))}</button><button type="button" class="btn" data-act="closeSheet">${esc(t('cancel'))}</button></div>
-    </form>`);
+    </form>
+    ${S.onboarded ? `<button class="btn ghost block" data-act="goodreadsGuide" style="margin-top:10px">${esc(t('fromGoodreads'))}</button>` : ''}`);
 }
 
 async function runSearch(fn, q) {

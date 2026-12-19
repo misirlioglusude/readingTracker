@@ -3,7 +3,7 @@ import { S, reset } from '../src/store.js';
 import { t, fmtDate, DICT } from '../src/i18n.js';
 import { esc } from '../src/ui.js';
 import { dkey, fromKey } from '../src/lib/dates.js';
-import { parseCSV, toCSV } from '../src/lib/csv.js';
+import { parseCSV } from '../src/lib/csv.js';
 
 beforeEach(() => reset());
 
@@ -34,14 +34,13 @@ describe('Türkçe metin', () => {
   it('yer tutucular Türkçe değerlerle dolar', () => {
     S.lang = 'tr';
     expect(t('grAdded', { n: 3 })).toBe('3 kitap eklendi');
-    expect(t('restoreFewer', { a: 1, b: 12 })).toContain('12');
   });
   it('kaçışlama Türkçe harflere dokunmaz', () => {
     expect(esc('İğneli Şişe <ı>')).toBe('İğneli Şişe &lt;ı&gt;');
   });
-  it('CSV gidiş-dönüş Türkçe karakterleri korur', () => {
+  it('CSV okurken Türkçe karakterler korunur', () => {
     const rows = [['Çalıkuşu', 'Reşat Nuri Güntekin'], ['İnce Memed, 1', '"Yaşar" Kemal']];
-    expect(parseCSV('\uFEFF' + toCSV(['Kitap', 'Yazar'], rows)).slice(1)).toEqual(rows);
+    expect(parseCSV('\uFEFFKitap,Yazar\n"Çalıkuşu","Reşat Nuri Güntekin"\n"İnce Memed, 1","""Yaşar"" Kemal"').slice(1)).toEqual(rows);
   });
 });
 
@@ -67,15 +66,15 @@ describe('ekranlarda gömülü dil metni yok', () => {
 describe('İngilizce tekil/çoğul', () => {
   it('{n:book|books} biçimi', () => {
     S.lang = 'en';
-    expect(t('undoNow', { b: 1, s: 0 })).toBe('Now: 1 book, 0 sessions');
-    expect(t('undoNow', { b: 2, s: 1 })).toBe('Now: 2 books, 1 session');
+    expect(t('nBooks', { n: 1 })).toBe('1 book');
+    expect(t('nBooks', { n: 2 })).toBe('2 books');
     expect(t('streakDays', { n: 1 })).toBe('1 day');
     expect(t('grExisting', { n: 1 })).toBe('1 was already in your library');
     expect(t('delBookKeepSub', { n: 1 })).toBe('Its 1 session still counts toward your streak, calendar and stats.');
   });
   it('Türkçe metinler etkilenmez; değişken verilmezse biçim olduğu gibi kalır', () => {
     S.lang = 'tr';
-    expect(t('undoNow', { b: 1, s: 0 })).toBe('Şu an: 1 kitap, 0 oturum');
+    expect(t('nBooks', { n: 1 })).toBe('1 kitap');
     S.lang = 'en';
     expect(t('nBooks')).toBe('{n} {n:book|books}');
   });

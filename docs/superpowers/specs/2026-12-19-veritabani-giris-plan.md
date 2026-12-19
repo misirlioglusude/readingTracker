@@ -51,7 +51,8 @@ Sunucunun geri kalanı Node'un kendi parçalarıyla yazılır. Veritabanı 5432,
 - Apple/Google ile giriş ilk sürümde yok.
 
 ## Nasıl çalışacak
-- **Hesap isteğe bağlı** (karar verildi). Uygulama bugünkü gibi hesapsız ve internetsiz çalışır. Hesap Ayarlar'dan açılır.
+- **Hesap isteğe bağlı** (karar verildi). Tanıtımdan sonra giriş/kayıt sayfası çıkar, "Hesapsız devam et" ile geçilir. Hesapsızken
+  İstatistik ve "Sana göre" kapalıdır (20.12.2026); hesap ücretsizdir.
 - **Telefon asıl kopya, sunucu eş kopya.** Sayaç ve kayıt hiç beklemez; Mac kapalıysa değişiklikler bağlantı gelince gider.
 - **Herkes yalnız kendi satırlarını görür:** hem sunucu her sorguda kullanıcıyı denetler hem PostgreSQL satır güvenliği açıktır. Testi: bir
   kullanıcı başkasının kitabını okuyamaz, değiştiremez, silemez.
@@ -92,11 +93,10 @@ Bu beş adımda uygulamanın mağaza sürümü değişmez: sunucu adresi ayarlan
 ## Yayından önce (şimdi değil)
 - Oturum anahtarı telefonda Keychain/Keystore'a taşınmalı (şu an uygulama deposunda).
 - İnternette sunucu, alan adı, HTTPS, otomatik yedek, e-posta servisi, e-posta doğrulaması.
-- Uygulama içinden hesap silme (App Store kuralı; 2. ve 4. adımda yapılıyor) ve veriyi indirme (JSON yedeği zaten var).
+- Uygulama içinden hesap silme (App Store kuralı; 2. ve 4. adımda yapılıyor) ve veriyi indirme (elle yedek 20.12.2026'da kaldırıldı; KVKK veri taşınabilirliği için bir yol gerekebilir).
 - KVKK aydınlatma metni ve gizlilik politikası; sunucunun ülkesi için bir hukukçuya danışılmalı.
 - "Hesap yok, defterin sadece sende" metinleri (karşılama, Ayarlar) ve App Store gizlilik etiketi aynı sürümde değişir.
 
-## Açık sorular (kuruluma engel değil)
+## Cevaplanan sorular
 1. ~~Hesap isteğe bağlı mı, zorunlu mu?~~ İsteğe bağlı.
-2. Eşitleme ücretsiz mi, Sayfa+ mı? Öneri: ücretsiz; o zaman Sayfa+ ekranındaki "Otomatik bulut yedeği · Yakında" satırı kalkar. Yayından önce
-   netleşmeli.
+2. ~~Eşitleme ücretsiz mi, Sayfa+ mı?~~ Herkese ücretsiz (20.12.2026); Sayfa+ ekranındaki satır kaldırıldı.

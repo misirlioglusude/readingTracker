@@ -65,7 +65,6 @@ try {
 
   await C.page.reload(); await C.page.waitForFunction(() => document.querySelector('#view').children.length > 0);
   const r1 = await sync(C); ok('kapat-aç sonrası oturum sürer', r1.state === 'idle' && r1.email === 'iki@example.com', r1);
-  const backup = await run(C, 'return st.backupJson()'); ok('yedekte oturum anahtarı yok', !/token|iki@example/.test(backup));
 
   await run(C, 'await sy.signOut()'); const other = await run(C, "try { await sy.signUp('baska@example.com', 'uzun-bir-sifre'); return 'girdi' } catch (e) { return e.code }");
   ok('başka hesaba sessizce karışmaz', other === 'other_account', other);
@@ -89,16 +88,17 @@ try {
   const is = (name, r) => ok(name, r === true, r);
   const P1 = 'birinci sifre', P2 = 'ikinci uzun sifre';
 
+  await A.page.evaluate(async () => (await import('/src/app.js')).app.render()); ok('hesap silinince giriş sayfası açılır', await A.page.locator('#authPage').count() === 1); await tap(A, '[data-act=accGuest]');
   await open(A, 'signup'); await fill(A, { accE: 'yanlis', accP: P1 }); ok('geçersiz e-posta söylenir', (await err(A)).includes('E-posta'));
   await fill(A, { accE: 'ekran@example.com', accP: 'kisa' }); ok('kısa şifre söylenir, e-posta yazılı kalır', (await err(A)).includes('10') && await A.page.inputValue('#accE') === 'ekran@example.com');
   await tap(A, '[data-act=accShow]'); ok('şifre gösterilebilir', await A.page.getAttribute('#accP', 'type') === 'text');
-  await fill(A, { accP: P1 }); is('hesap açılır', await toastIs(A, 'Hesabın açıldı'));
+  await fill(A, { accP: P1 }); is('hesap açılır', await toastIs(A, 'Hesabın hazır'));
   ok('kartta e-posta ve "Eşitlendi"', /ekran@example\.com[\s\S]*Eşitlendi/.test(await A.page.locator('#accCard').innerText()));
 
-  const D = await openApp(browser, web.url, { state: seed({ books: [], sessions: [], current: null, onboarded: false, onbStep: 1 }) });
-  await tap(D, '[data-act=accOpen]'); await fill(D, { accE: 'ekran@example.com', accP: 'yanlis sifre 1' }); ok('yanlış şifre söylenir', (await err(D)).includes('yanlış'));
-  await fill(D, { accP: P1 }); is('yeni telefonda karşılamadan giriş', await toastIs(D, 'Giriş yapıldı'));
-  ok('karşılama biter, defter gelir', (await state(D)).onboarded && (await state(D)).books.length === n);
+  const D = await openApp(browser, web.url, { state: seed({ books: [], sessions: [], current: null, onboarded: false, introSeen: false, guest: false, onbStep: 1 }) });
+  await tap(D, '[data-act=introNext][data-mode=login]'); await fill(D, { accE: 'ekran@example.com', accP: 'yanlis sifre 1' }); ok('yanlış şifre söylenir', (await err(D)).includes('yanlış'));
+  await fill(D, { accP: P1 }); is('yeni telefonda tanıtımdan giriş', await toastIs(D, 'Tekrar hoş geldin'));
+  ok('kurulum atlanır, defter gelir, Bugün açılır', (await D.page.locator('#dig').count()) === 1 && (await state(D)).onboarded && (await state(D)).books.length === n);
 
   await open(D, 'change'); await fill(D, { accO: 'yanlis sifre 1', accP: P2 }); ok('yanlış eski şifre söylenir', (await err(D)) === 'Şifre yanlış.');
   await fill(D, { accO: P1 }); is('şifre değişir', await toastIs(D, 'Şifren değişti'));
@@ -110,22 +110,28 @@ try {
   await tap(A, '[data-mode=forgot]'); await tap(A, '#accForm [type=submit]'); await A.page.waitForSelector('#accC');
   for (let i = 0; i < 50 && !codes.length; i++) await A.page.waitForTimeout(50);
   await fill(A, { accC: 'AAAA-BBBB-CCCC', accP: P1 }); ok('yanlış kod söylenir', (await err(A)).includes('Kod yanlış'));
-  await fill(A, { accC: codes.at(-1).toLowerCase() }); is('kodla yeni şifre ve giriş', await toastIs(A, 'Giriş yapıldı'));
+  await fill(A, { accC: codes.at(-1).toLowerCase() }); is('kodla yeni şifre ve giriş', await toastIs(A, 'Tekrar hoş geldin'));
 
   await run(A, "st.book('b3').page = 21; st.save()"); await A.ctx.setOffline(true);
   await tap(A, '[data-act=accLogout]'); await tap(A, '[data-act=confirmExtra]'); is('internet yokken "defteri de sil" hiçbir şey silmez', await toastIs(A, 'hiçbir şey silinmedi'));
   ok('defter yerinde', (await state(A)).books.length === n); await A.ctx.setOffline(false); await sync(A);
 
   await tap(A, '[data-act=accLogout]'); await tap(A, '[data-act=confirmYes]'); is('çıkış: defter telefonda kalır', await toastIs(A, 'bu telefonda duruyor'));
-  await tap(A, '#accCard [data-mode=login]'); await tap(A, '[data-mode=signup]'); await fill(A, { accE: 'diger@example.com', accP: P1 });
+  ok('çıkınca giriş sayfası, e-posta hazır', await A.page.locator('#authPage').count() === 1 && await A.page.inputValue('#accE') === 'ekran@example.com');
+  await tap(A, '#authPage [data-mode=signup]'); await fill(A, { accE: 'diger@example.com', accP: P1 });
   await A.page.waitForSelector('[data-act=confirmExtra]'); ok('başka hesap: önce sorar', (await A.page.locator('#sheet').innerText()).includes('ekran@example.com'));
-  await tap(A, '[data-act=confirmYes]'); is('temizle ve gir', await toastIs(A, 'Hesabın açıldı'));
+  await tap(A, '[data-act=confirmYes]'); is('temizle ve gir', await toastIs(A, 'Hesabın hazır'));
   const a2 = await state(A); ok('yeni hesaba eski defter karışmaz, karşılama açılmaz', a2.books.length === 0 && a2.onboarded);
 
-  await sync(D); await open(D, 'login'); await fill(D, { accP: P1 }); is('şifre sıfırlanınca düşen telefon yeniden girer', await toastIs(D, 'Giriş yapıldı'));
+  await sync(D); await open(D, 'login'); await fill(D, { accP: P1 }); is('şifre sıfırlanınca düşen telefon yeniden girer', await toastIs(D, 'Tekrar hoş geldin'));
   ok('öteki telefondaki değişiklik gelir', B(await state(D), 'b3').page === 21);
   await open(D, 'delete'); await fill(D, { accP: P1 }); is('hesap silinir', await toastIs(D, 'Hesabın silindi'));
-  ok('kart başa döner, defter durur', await D.page.locator('#accCard [data-mode=signup]').count() === 1 && (await state(D)).books.length === n);
+  ok('giriş sayfasına döner, defter durur', await D.page.locator('#authPage').count() === 1 && (await state(D)).books.length === n);
+  await tap(D, '[data-act=accGuest]'); await tap(D, '#nav [data-tab=stats]'); ok('hesapsız devam: uygulama açılır, İstatistik kapalı', await D.page.locator('.heat').count() === 0);
+  await tap(D, '#view [data-mode=signup]'); await fill(D, { accE: 'yeni@example.com', accP: P1 }); is('İstatistik ekranından hesap açılır', await toastIs(D, 'Hesabın hazır'));
+  ok('İstatistik yerinde açılır', await D.page.locator('.heat').count() === 1);
+  await tap(D, '#nav [data-tab=settings]'); await tap(D, '[data-act=accLogout]'); await tap(D, '[data-act=confirmExtra]'); is('defteri de sil', await toastIs(D, 'hesabında duruyor'));
+  ok('telefon tanıtıma döner', await D.page.locator('#introPage').count() === 1 && (await state(D)).books.length === 0);
   A.errors.push(...D.errors);
   ok('JS hatası yok', !A.errors.length && !C.errors.length, [...A.errors, ...C.errors]);
 } catch (e) { console.error(e); bad++; } finally {

@@ -1,5 +1,5 @@
 // Goodreads'ten taşıma (ÜCRETSİZ, geçişin kapısı): 3 adımlı rehber → dosya seç → özet.
-// Karşılama ve Ayarlar aynı akışı kullanır (data-act="goodreadsGuide").
+// Karşılama ve Kitaplık'taki "Kitap ekle" aynı akışı kullanır (data-act="goodreadsGuide").
 import { S, save, uid, track } from '../store.js';
 import { t } from '../i18n.js';
 import { app, register } from '../app.js';

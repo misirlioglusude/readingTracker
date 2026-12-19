@@ -1,6 +1,5 @@
 // Teklif kartı (bağlama göre kısa mesaj) → Sayfa+ ekranı (planlar). Kapatma her zaman görünür,
 // gizli otomatik yenileme yok, okuma sırasında açılmaz (offers.js kuralları).
-import { syncAvailable } from '../sync.js';
 import { S, track } from '../store.js';
 import { t, locale } from '../i18n.js';
 import { app, register } from '../app.js';
@@ -43,16 +42,13 @@ export async function showPaywall(src = source) {
 }
 
 function render() {
-  // Bugün çalışan avantajlar ayrı; henüz olmayanlar (SOON) 'Yakında' başlığı altında, onay işaretsiz.
   const feats = ['f_freeze', 'f_themes', 'f_scans', 'f_noMark', 'f_journey'];
-  const SOON = syncAvailable() ? [] : ['f_backup'];   // hesap varsa eşitleme zaten herkeste
   const plans = [['yearly', t('perYear'), true], ['monthly', t('perMonth'), false], ['lifetime', t('once'), false]];
   openSheet(`<div class="sheetbar"><button class="iconbtn" data-act="closePlus" aria-label="${esc(t('close'))}" data-autofocus>${icon.close}</button></div>
     <div style="display:flex;justify-content:center;margin-top:-30px">${ribbonSvg(44, 58)}</div>
     <h2 style="text-align:center;font-size:32px;margin-top:10px">${esc(t('plus'))}</h2>
     <p class="mute" style="text-align:center;margin-top:4px">${esc(t('plusLine'))}</p>
     <ul class="feats" style="margin-top:18px">${feats.map((f) => `<li class="feat">${icon.check}<span>${esc(t(f))}</span></li>`).join('')}</ul>
-    ${SOON.length ? `<ul class="feats">${SOON.map((f) => `<li class="feat soonf"><span class="dot" aria-hidden="true"></span><span>${esc(t(f))} <span class="soon">${esc(t('soon'))}</span></span></li>`).join('')}</ul>` : ''}
     <div class="plans" id="plans" role="radiogroup" aria-label="${esc(t('plus'))}">${plans.map(([k, unit, best]) => {
       const p = priceInfo(k, prices);
       if (!p) return '';

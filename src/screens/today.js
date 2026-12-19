@@ -2,15 +2,19 @@
 import { S, save, book, track, uid } from '../store.js';
 import { t } from '../i18n.js';
 import { app, register } from '../app.js';
-import { esc, coverHtml, openSheet, closeSheet, toast, ribbonSvg, icon } from '../ui.js';
-import { byDay, streak, bestStreak, streakAtRisk } from '../lib/stats.js';
+import { esc, coverHtml, openSheet, closeSheet, sheetOpen, toast, ribbonSvg, icon } from '../ui.js';
+import { byDay, streak, bestStreak, streakAtRisk, fmtDuration } from '../lib/stats.js';
 import { dkey, addDays } from '../lib/dates.js';
 import { haptic } from '../native.js';
 import { checkMinutes, checkPage } from '../lib/validate.js';
 import { emptyTimer, elapsedMs, timerBusy, startTimer, pauseTimer, sessionStart, todayMinutes, canSaveTimer, forgottenTimer } from '../lib/timer.js';
 import { afterFirstBook } from '../offers.js';
+import { cheerFor } from '../lib/cheer.js';
+import { party, fireworks } from '../party.js';
 
 export const elapsed = () => elapsedMs(S.timer);
+let goalSeen = null;    // günlük hedef sayaç çalışırken kutlandıysa o gün (kaydedince aynı söz yinelenmesin)
+const dur = (n) => fmtDuration(n, { min: t('min'), hr: t('hr') }, S.lang === 'tr' ? 'tr-TR' : 'en-US');
 let pendingId = null;   // açık "Bitir" sayfasının oturum kimliği: çift dokunuşta ikinci kayıt olmasın
 
 function greeting() {
@@ -130,11 +134,19 @@ export function tick() {
   if (fg) { const h = forgotHtml(); if (fg.innerHTML !== h) fg.innerHTML = h; }
   const gt = document.getElementById('goalTxt');
   const done = left <= 0;
+  if (done && S.timer.running && gt.dataset.done === 'false' && goalSeen !== dkey(new Date())) goalParty();
   if (gt.dataset.done !== String(done) || !done) {
     gt.dataset.done = String(done);
     gt.innerHTML = done ? `<b style="color:var(--accent)">${esc(t('goalDone'))}</b>`
       : goalHintHtml(left);
   }
+}
+
+/** Sayaç çalışırken günlük hedef doldu. Pencere açıksa (ör. alıntı yazıyor) yalnız bildirim. */
+function goalParty() {
+  goalSeen = dkey(new Date());
+  haptic('MEDIUM');
+  if (sheetOpen()) toast(t('cheerGoalT')); else party({ title: t('cheerGoalT'), lines: [t('cheerKeep')], big: true });
 }
 
 export function resetTimer() { S.timer = emptyTimer(); }
@@ -159,6 +171,7 @@ export function finishBook(b, { card = true } = {}) {
   if (S.current === b.id) S.current = null;
   track('book_finished');
   haptic('MEDIUM');
+  fireworks(8);
   save();
   if (card) setTimeout(() => { toast(t('congrats')); openBookCard(b); }, 350);
 }
@@ -202,16 +215,18 @@ register({
     if (S.timer.running) return;
     const cur = document.getElementById('cur');
     if (cur && !timerBusy(S.timer)) S.current = cur.value;
+    const again = S.timer.accum > 0;
     S.timer = startTimer(S.timer, S.current);
     S.current = S.timer.bookId;
     track('timer_start'); haptic(); save(); app.render();
+    toast(t(again ? 'tResumed' : 'tStarted'));
   },
-  pause() { S.timer = pauseTimer(S.timer); save(); app.render(); },
+  pause() { S.timer = pauseTimer(S.timer); haptic(); save(); app.render(); toast(t('tPaused', { d: dur(Math.floor(elapsed() / 6e4)) })); },
   stop() {
     S.timer = pauseTimer(S.timer); save();
     app.render(); sheetStop();
   },
-  discardSession() { resetTimer(); save(); closeSheet(); app.render(); },
+  discardSession() { resetTimer(); save(); closeSheet(); app.render(); toast(t('tDiscarded')); },
   saveSession() {
     // Çift dokunma / kapanırken ikinci dokunuş: sayaç zaten sıfırlandıysa ya da bu oturum yazıldıysa dur.
     if (!canSaveTimer(S.timer, S.sessions, pendingId)) { closeSheet(); app.render(); return; }
@@ -227,6 +242,7 @@ register({
     const mn = mv.value;
     // Oturum BAŞLADIĞI güne yazılır (gece yarısını geçse ya da ertesi sabah kaydedilse de).
     const start = sessionStart(S.timer, mn);
+    const today = dkey(new Date()), dayMin = () => (byDay(S.sessions)[today] || { min: 0 }).min, before = dayMin();
     if (b) {
       const from = b.page;
       S.sessions.push({ id: pendingId || uid(), bookId: b.id, start, end: start + mn * 6e4, min: mn, from, to: from });
@@ -235,7 +251,11 @@ register({
     }
     track('session_saved', { min: mn });
     resetTimer(); save(); closeSheet(); app.render();
-    if (b && b.status !== 'done') toast(t('saved'));
+    if (!b || b.status === 'done') return;   // kitap bittiyse kutlamayı finishBook yapar
+    const c = cheerFor({ min: mn, before, after: dayMin(), goal: S.goalMin, streak: streak(byDay(S.sessions), S.freezes), goalSeen: goalSeen === today });
+    haptic('MEDIUM');
+    toast(t('tSaved', { d: dur(mn) }));
+    party({ title: t(c.title), lines: [t('cheerRead', { d: dur(mn) }), t(c.line, c.vars.total ? { d: dur(c.vars.total) } : c.vars)], big: c.goal });
   },
   shareQuote(el) {
     const b = book(el.dataset.book), q = b && b.quotes.find((x) => x.id === el.dataset.q);

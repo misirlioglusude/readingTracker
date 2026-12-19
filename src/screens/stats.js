@@ -7,8 +7,12 @@ import { esc, bookColor, ribbonSvg, icon, fmtNum, openSheet } from '../ui.js';
 import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, fmtDuration, shelfLayout, daySessions, weekDays, goalPace } from '../lib/stats.js';
 import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
+import { limited } from '../access.js';
+import { lockedHtml } from './account.js';
 
 export function view() {
+  if (limited()) return `<h1 class="h1">${esc(t('stats'))}</h1>
+    <section class="card"><p class="serif" style="font-size:22px;margin-bottom:6px">${esc(t('lockStatsT'))}</p>${lockedHtml('lockStats')}</section>`;
   const now = new Date(), y = now.getFullYear();
   const m = byDay(S.sessions);
   const doneY = finishedIn(S.books, y);

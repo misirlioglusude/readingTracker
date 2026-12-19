@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { newSync, noteChanges, markDeleted, applyPull, nextBatch, ack, restoreMissing, rejoin, pending, rowsOf } from '../src/lib/sync.js';
 import { removeBook, newBook } from '../src/lib/library.js';
-import { S as live, reset, replace, undoRestore, backupJson, save, migrate } from '../src/store.js';
+import { S as live, reset, save, migrate } from '../src/store.js';
 
 /* ---------- sahte sunucu ve telefonlar: gerçek sunucuyla aynı kural (imleç güncel değilse önce al, sonra gönder) ---------- */
 let T = 1000;
@@ -201,15 +201,9 @@ it('rastgele 300 senaryo: sonunda üç telefon ve sunucu aynı, hiçbir oturum k
 });
 
 describe('depo ile birlikte', () => {
-  it('yedek dosyasına oturum anahtarı girmez; geri yükleme ve geri alma hesabı koparmaz, hesapta olanı silmez', () => {
+  it('telefonu temizlemek hesabı telefondan ayırır', () => {
     reset(); live.books.push(newBook({ id: 'k', title: 'Kar' })); live.sync = newSync({ token: 'gizli', user: { id: 'u', email: 'a@b.co' } }); save();
-    ack(live, nextBatch(live));
-    expect(backupJson()).not.toContain('gizli');
-    replace({ books: [{ id: 'z', title: 'Eski' }] });
-    expect(live.sync.token).toBe('gizli'); expect(nextBatch(live).some((c) => c.del)).toBe(false);
-    restoreMissing(live); expect(live.books.map((b) => b.id).sort()).toEqual(['k', 'z']);
-    undoRestore(); expect(live.sync.token).toBe('gizli');
-    reset(); expect(live.sync).toBe(null);
+    reset(); expect([live.sync, live.books.length]).toEqual([null, 0]);
   });
   it('bozuk eşitleme kaydı defteri bozmaz', () => { expect(migrate({ books: [], sync: { userId: 'u' } }).sync).toBe(null); });
   it('10.000 satırda kayıt hızlı', () => {

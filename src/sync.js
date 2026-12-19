@@ -32,7 +32,7 @@ async function connect(res, how) {
     api('POST', '/v1/logout', undefined, res.token).catch(() => {});
     throw new ApiFail('other_account');
   } else {
-    if (how === 'replace') { const onb = S.onboarded; reset(); S.onboarded = onb; }
+    if (how === 'replace') { const { onboarded, introSeen } = S; reset(); Object.assign(S, { onboarded, introSeen }); }
     S.sync = newSync(res);
   }
   failed = null; save();
@@ -47,10 +47,13 @@ export const forgotPassword = (email) => api('POST', '/v1/password/forgot', { em
 export const resetPassword = async (email, code, password) => connect(await api('POST', '/v1/password/reset', { email, code, password }));
 export const changePassword = (current, password) => authed('/v1/password/change', { current, password });
 
+/** Oturum sunucuda bitti: giriş ekranı okumanın ortasında kendiliğinden açılmasın; Ayarlar'daki kart girişe çağırır. */
+const expired = (y) => { y.token = null; S.guest = true; save(); };
+
 /** Oturum gerektiren istek; oturum sunucuda bitmişse telefonda da "giriş gerekli" olur. */
 async function authed(path, body) {
   const y = S.sync;
-  try { return await api('POST', path, body, y.token); } catch (e) { if (e.status === 401) { y.token = null; save(); tell(); } throw e; }
+  try { return await api('POST', path, body, y.token); } catch (e) { if (e.status === 401) { expired(y); tell(); } throw e; }
 }
 /**
  * Çıkış: defter telefonda kalır; aynı hesaba dönülünce kaldığı yerden sürer.
@@ -61,13 +64,13 @@ export async function signOut({ keepIfPending = false } = {}) {
   await forced();
   if (keepIfPending && (!S.sync || !S.sync.token || pending(S) || failed || Object.keys(S.sync.parked).length)) throw new ApiFail('pending');
   const { token } = S.sync;
-  S.sync.token = null; save();
+  S.sync.token = null; S.guest = false; save();   // giriş ekranına döner
   if (token) await api('POST', '/v1/logout', undefined, token).catch(() => {});
 }
 /** Hesabı ve sunucudaki defteri siler; telefondaki defter kalır. */
 export async function deleteAccount(password) {
   await authed('/v1/account/delete', { password });
-  S.sync = null; save();
+  S.sync = null; S.guest = false; save();
 }
 
 /* ---------- eşitleme ---------- */
@@ -85,7 +88,7 @@ function later(ms) { clearTimeout(again); again = setTimeout(syncNow, ms); }
 export function syncNow() {
   if (!API_URL || !S.sync || !S.sync.token) return Promise.resolve();
   if (!running) { running = run().catch((e) => {
-    if (e.status === 401 && S.sync) { S.sync.token = null; save(); } else { failed = e.code === 'offline' ? 'offline' : 'error'; later(60000); }
+    if (e.status === 401 && S.sync) expired(S.sync); else { failed = e.code === 'offline' ? 'offline' : 'error'; later(60000); }
     if (!(e instanceof ApiFail)) console.error('eşitleme:', e);
   }).finally(() => { running = null; tell(); }); tell(); }
   return running;

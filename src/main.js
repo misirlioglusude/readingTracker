@@ -20,7 +20,8 @@ import * as library from './screens/library.js';
 import * as stats from './screens/stats.js';
 import * as settings from './screens/settings.js';
 import * as welcome from './screens/welcome.js';
-import { paintState } from './screens/account.js';
+import { paintState, authView, authKey } from './screens/account.js';
+import { stage } from './access.js';
 import './screens/recommend.js';
 import { sheetBook } from './screens/book.js';
 import { showOffer, showPaywall, showJourney } from './screens/paywall.js';
@@ -45,10 +46,13 @@ function renderNav(hidden) {
 app.render = () => {
   document.documentElement.lang = S.lang;
   applyTheme(isPremium());
-  const onboarding = !S.onboarded;
-  renderNav(onboarding);
-  $('#view').innerHTML = onboarding ? welcome.view() : SCREENS[app.tab].view();
-  if (!onboarding && app.tab === 'today') today.tick();
+  const at = stage();   // tanıtım → giriş/kayıt → kurulum → uygulama (lib/access.js)
+  renderNav(at !== 'app');
+  // Yarım yazılmış form ve tanıtımda gelinen sayfa, uygulama öne gelince kaybolmasın.
+  const shown = { auth: ['#authPage', authKey], intro: ['#introPage', welcome.introKey] }[at];
+  if (shown && ($(shown[0]) || { dataset: {} }).dataset.k === shown[1]()) return;
+  $('#view').innerHTML = { intro: welcome.introView, auth: authView, setup: welcome.view, app: SCREENS[app.tab].view }[at]();
+  if (at === 'app' && app.tab === 'today') today.tick();
 };
 app.go = (tab) => { app.tab = tab; closeSheet(); app.render(); window.scrollTo(0, 0); };
 app.openBook = (id) => sheetBook(id);
@@ -86,6 +90,7 @@ document.addEventListener('submit', (e) => {
   const fn = actions['submit_' + e.target.id];
   if (fn) fn(e.target, e);
 });
+document.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('slides')) welcome.introScrolled(e.target); }, true);
 // Klavye açılınca alttan açılan sayfa klavyenin üstünde durur; yazılan alan görünür kalır.
 let kb = 0, vt = 0;
 function onViewport() {
@@ -103,11 +108,11 @@ if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualV
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen()) { closeSheet(); app.render(); } });
 
 /* ---------- sayaç: yalnız Bugün ekranında ve çalışırken saniyede bir ---------- */
-setInterval(() => { if (S.timer.running && app.tab === 'today' && S.onboarded) today.tick(); }, 1000);
+setInterval(() => { if (S.timer.running && app.tab === 'today' && stage() === 'app') today.tick(); }, 1000);
 
 /* ---------- açılış ve öne gelme kontrolleri ---------- */
 function checks() {
-  if (!S.onboarded) return;
+  if (stage() !== 'app') return;
   const saved = autoFreeze(byDay(S.sessions));
   if (saved) toast(t('freezeSaved', { n: saved }));
   if (sheetOpen()) return;

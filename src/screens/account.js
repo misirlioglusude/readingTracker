@@ -1,4 +1,4 @@
-// Hesap (isteğe bağlı): Ayarlar'daki kart, hesap aç / giriş / şifre / hesabı sil pencereleri. Ağ ve kurallar src/sync.js.
+// Hesap (isteğe bağlı): açılıştaki giriş/kayıt sayfası, Ayarlar'daki kart, hesap aç / giriş / şifre / hesabı sil pencereleri. Ağ ve kurallar src/sync.js.
 // VITE_API_URL yoksa bu dosyanın hiçbir parçası ekranda görünmez.
 import { S, save, reset, track } from '../store.js';
 import { t, fmtDate, locale } from '../i18n.js';
@@ -6,6 +6,7 @@ import { app, register } from '../app.js';
 import { $, esc, icon, toast, openSheet, closeSheet, confirmSheet, whileBusy, loaderHtml } from '../ui.js';
 import { syncAvailable, syncInfo, syncNow, signIn, signUp, signOut, forgotPassword, resetPassword, changePassword, deleteAccount } from '../sync.js';
 import { scheduleReminder } from './settings.js';
+import { stage } from '../access.js';
 
 /* ---------- Ayarlar kartı ---------- */
 const when = (at) => `${fmtDate(at)} ${new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`;
@@ -45,7 +46,8 @@ export function accountCard() {
 }
 
 /* ---------- pencere ---------- */
-let mode = 'login', email = '', fromWelcome = false;
+let mode = 'signup', email = '', note = '';
+let fromPage = false;   // form giriş sayfasından mı gönderildi (bağlanınca Bugün açılır)
 
 const emailField = () => `<label class="f" for="accE">${esc(t('email'))}</label><input id="accE" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" value="${esc(email)}">`;
 const passField = (id, label, auto, hint = '') => `<label class="f" for="${id}">${esc(t(label))}</label>
@@ -62,6 +64,40 @@ const FORMS = {
   change: () => ['accChange', 'accChangeLead', passField('accO', 'oldPass', 'current-password') + passField('accP', 'newPass', 'new-password', 'passHint'), 'save', ''],
   delete: () => ['accDeleteT', 'accDeleteLead', passField('accP', 'password', 'current-password'), 'accDeleteOk', '']
 };
+
+/* ---------- giriş / kayıt sayfası (tanıtımdan sonra, çıkıştan sonra) ---------- */
+export function setAuthMode(m) { mode = m; note = ''; }
+/** Aynı sayfa açıkken yeniden çizilmez: yazılmış e-posta ve şifre, uygulama öne gelince silinmesin. */
+export const authKey = () => `${S.lang}|${mode}|${note}`;
+
+export function authView() {
+  if (!['signup', 'login', 'forgot', 'reset'].includes(mode)) mode = 'login';
+  if (!email && S.sync) email = S.sync.email;
+  const [title, lead, fields, ok, links] = FORMS[mode]();
+  const main = mode === 'signup' || mode === 'login';
+  return `<div class="onb" id="authPage" data-k="${esc(authKey())}">
+    ${main ? `<h1 class="h1" tabindex="-1">${esc(t(mode === 'signup' ? 'authT' : 'authLoginT'))}</h1>
+      <div class="chips seg two" role="group" aria-label="${esc(t('account'))}">${[['signup', 'accSignup'], ['login', 'accLogin']].map(([m, k]) => `<button class="chip" data-act="accOpen" data-mode="${m}" aria-pressed="${mode === m}">${esc(t(k))}</button>`).join('')}</div>`
+    : `<div class="onbtop"><button class="iconbtn" data-act="accOpen" data-mode="login" aria-label="${esc(t('onbBack'))}">${icon.back}</button></div><h1 class="h1" tabindex="-1">${esc(t(title))}</h1>`}
+    <p class="mute">${esc(note || t(S.books.length || !main ? lead : mode === 'signup' ? 'authSignupLead' : 'authLoginLead'))}</p>
+    <form id="accForm" novalidate>${fields}<p class="err" id="accErr" role="alert"></p>
+      <button class="btn pri block" type="submit" style="margin-top:16px">${esc(t(ok))}</button></form>
+    ${main ? (mode === 'login' ? link('forgot', 'accForgot') : '') : links}
+    <div class="onbend authfree"><button class="btn block" data-act="accGuest">${esc(t('authGuest'))}</button>
+      <p class="mute small">${esc(t('authGuestNote'))}</p></div></div>`;
+}
+
+/** Hesapla açılan bölümün yerinde (İstatistik) ya da penceresinde (Sana göre) görünen açıklama. */
+export const lockedHtml = (body) => `<p class="mute">${esc(t(body))}</p><p style="margin:8px 0 14px;font-weight:600">${esc(t('lockFree'))}</p>
+  <div class="stack"><button class="btn pri block" data-act="accOpen" data-mode="signup">${esc(t('accSignup'))}</button>
+    <button class="btn block" data-act="accOpen" data-mode="login">${esc(t('accHave'))}</button></div>`;
+
+/** Formu bulunduğu yere çizer: giriş sayfasında sayfaya, uygulama içinde alttan açılan pencereye. */
+function show(m, text = '') {
+  if (stage() !== 'auth') { sheet(m, text); return; }
+  mode = m; note = text;
+  closeSheet(); app.render();
+}
 
 function sheet(m, note = '') {
   mode = m;
@@ -84,13 +120,13 @@ function showError(code) {
   if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); }
 }
 
-/** Hesaba bağlandı: defter geldi ya da internet gelince gelecek. Karşılamadaysa ve hesapta kitap varsa karşılama biter. */
+/** Hesaba bağlandı: defter geldi ya da internet gelince gelecek. Hesapta kitap varsa kurulum adımları atlanır. */
 function connected(kind) {
   track(kind, { books: S.books.length });
   if (!S.onboarded && S.books.length) { S.onboarded = true; save(); }
   closeSheet();
-  if (S.onboarded && fromWelcome) app.go('today'); else app.render();
-  fromWelcome = false;
+  if (fromPage) app.go('today'); else app.render();
+  mode = 'login'; note = ''; email = '';
   toast(t(syncInfo().state === 'idle' ? (kind === 'signup' ? 'accCreated' : 'accWelcomeBack') : 'accLater'));
 }
 
@@ -98,7 +134,7 @@ function connected(kind) {
 function otherAccount(kind, mail, pass) {
   const go = (how) => async () => {
     openSheet(`<h2>${esc(t('account'))}</h2>${loaderHtml(t('accBusy'))}`, { key: 'account' });
-    try { await (kind === 'signup' ? signUp : signIn)(mail, pass, how); connected(kind); } catch (e) { email = mail; sheet(kind); showError(e.code); }
+    try { await (kind === 'signup' ? signUp : signIn)(mail, pass, how); connected(kind); } catch (e) { email = mail; show(kind); showError(e.code); }
   };
   const n = syncInfo().pending;
   confirmSheet({
@@ -111,19 +147,23 @@ function otherAccount(kind, mail, pass) {
 const JOBS = {
   async signup() { await signUp(email, val('accP')); connected('signup'); },
   async login() { await signIn(email, val('accP')); connected('login'); },
-  async forgot() { await forgotPassword(email); sheet('reset', t('accSent')); },
+  async forgot() { await forgotPassword(email); show('reset', t('accSent')); },
   async reset() { await resetPassword(email, val('accC'), val('accP')); connected('password_reset'); },
   async change() { await changePassword(val('accO'), val('accP')); closeSheet(); app.render(); toast(t('accChanged')); },
-  async delete() { await deleteAccount(val('accP')); track('account_deleted'); closeSheet(); app.render(); toast(t('accDeleted')); }
+  async delete() { await deleteAccount(val('accP')); track('account_deleted'); setAuthMode('signup'); email = ''; app.go('today'); toast(t('accDeleted')); }
 };
 
 register({
   accOpen(el) {
-    if (!$('#sheet').classList.contains('on')) { fromWelcome = !S.onboarded; email = S.sync ? S.sync.email : ''; }
-    else if (document.getElementById('accE')) email = val('accE').trim();
-    sheet(el.dataset.mode);
+    if (document.getElementById('accE')) email = val('accE').trim();
+    else if (!$('#sheet').classList.contains('on')) email = S.sync ? S.sync.email : '';
+    show(el.dataset.mode);
   },
   accClose() { closeSheet(); app.render(); },
+  accGuest() {
+    S.guest = true; track('guest');
+    save(); setAuthMode('login'); app.go('today');
+  },
   accShow(el) {
     const i = document.getElementById(el.dataset.for), on = i.type === 'password';
     i.type = on ? 'text' : 'password';
@@ -132,6 +172,7 @@ register({
   async submit_accForm(form) {
     const btn = form.querySelector('[type=submit]');
     if (btn.disabled) return;
+    fromPage = stage() === 'auth';
     if (document.getElementById('accE')) email = val('accE').trim();
     // Boş ya da kısa alan sunucuya sorulmadan söylenir; asıl denetim sunucuda.
     if (document.getElementById('accE') && !/^\S+@\S+\.\S+$/.test(email)) { showError('bad_email'); return; }
@@ -152,7 +193,7 @@ register({
     const out = async (wipe) => {
       closeSheet();
       await signOut({ keepIfPending: wipe }).then(() => {
-        if (wipe) { reset(); scheduleReminder({ quiet: true }); app.go('today'); } else app.render();
+        if (wipe) { reset(); scheduleReminder({ quiet: true }); app.go('today'); } else app.go('today');
         toast(t(wipe ? 'accOutWiped' : 'accOutDone'));
       }, () => { app.render(); toast(t('accOutPending')); });
     };

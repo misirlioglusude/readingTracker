@@ -1,4 +1,4 @@
-// Tırnaklı alanları, satır içi virgül ve yeni satırları destekleyen küçük CSV okuyucu/yazıcı.
+// Tırnaklı alanları, satır içi virgül ve yeni satırları destekleyen küçük CSV okuyucu.
 
 export function parseCSV(txt) {
   txt = String(txt).replace(/^﻿/, '');
@@ -18,11 +18,6 @@ export function parseCSV(txt) {
   }
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter((r) => r.length > 1 || (r[0] && r[0].trim()));
-}
-
-export function toCSV(header, rows) {
-  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  return [header.join(','), ...rows.map((r) => r.map(q).join(','))].join('\n');
 }
 
 /** Dosya tam mı: kapanmayan tırnak (yarım indirilmiş ya da elle bozulmuş dosya) yoksa true. */
