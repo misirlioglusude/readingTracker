@@ -35,13 +35,24 @@ async function run() {
 
   // Karşılama → kitap ekle (arama internetsiz: mesaj; elle ekleme çalışır)
   await appCall(page, "st.S.lang = 'tr'; st.save(); app.render();");
-  await tap('[data-act=begin]');
+  await tap('[data-act=pickGoal][data-v="30"]');
+  await tap('[data-act=onbNext]');
+  await page.reload(); await page.waitForSelector('[data-act=onbSkip]');
+  check('karşılama: kapatıp açınca aynı adım, hedef duruyor', (await S(page)).goalMin === 30);
+  await tap('[data-act=add]');
   await page.fill('#q', 'Şeker Portakalı'); await page.press('#q', 'Enter');
-  await page.waitForFunction(() => !document.getElementById('res').textContent.includes('…'));
+  await page.waitForFunction(() => document.getElementById('res').textContent && !document.querySelector('#res .loader'));
   check('arama internetsiz: açık mesaj', (await page.textContent('#res')).length > 10);
   await page.fill('#ft', 'Şeker Portakalı'); await page.fill('#fa', 'José Mauro de Vasconcelos'); await page.fill('#fp', '200');
   await tap('#mf button.pri');
   check('elle kitap eklendi (Türkçe başlık)', (await S(page)).books[0]?.title === 'Şeker Portakalı');
+
+  await tap('[data-act=onbNext]');
+  check('karşılama: saat 3. adımda, örnek bildirim seçilen hedefle', (await page.innerText('#view')).includes('30 dakikanı'));
+  await page.fill('#onbT', '07:45');
+  check('karşılama: başka saat seçilince hazır saat seçili kalmaz', (await S(page)).remind.time === '07:45' && (await page.locator('[data-act=onbTime][aria-pressed=true]').count()) === 0);
+  await tap('[data-act=onbNoRemind]');
+  check('karşılama bitti: Bugün ekranı, hatırlatma kapalı', (await page.locator('#dig').count()) === 1 && (await S(page)).remind.on === false);
 
   // Sayaç: başlat, 30 dk geçmiş gibi, uygulamayı kapat/aç, duraklat/devam, Bitir, çift kaydet
   await appCall(page, "app.go('today')");
@@ -84,12 +95,39 @@ async function run() {
   check('oturum tarihi TR biçiminde', /^\d\d\.\d\d\.\d{4}$/.test((await page.locator('#sheet .between.small > span:first-child').first().textContent()).trim()));
   await tap('#sheet [data-act=closeSheet]');
 
+  // Durum değişince pencere kapanıp açılmaz, kaydırma ve yarım yazılar durur; "Bitti" aynı sayfada kalır
+  await appCall(page, 'app.go("library"); app.openBook(st.S.books[0].id);');
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const sh = document.getElementById('sheet'); window.__closed = 0; window.__anim = 0;
+    new MutationObserver(() => { if (!sh.classList.contains('on')) window.__closed++; }).observe(sh, { attributes: true });
+    sh.addEventListener('animationstart', () => { window.__anim++; });
+    document.getElementById('qt').value = 'yarım alıntı'; sh.scrollTop = 40;
+  });
+  for (const st of ['tbr', 'dnf', 'reading', 'done']) await tap(`[data-act=setStatus][data-s=${st}]`);
+  await page.waitForTimeout(600);
+  const still = await page.evaluate(() => ({ c: window.__closed, a: window.__anim, top: document.getElementById('sheet').scrollTop, qt: document.getElementById('qt').value }));
+  check('durum düğmeleri: pencere kapanmaz, kaydırma ve yarım yazı durur', still.c === 0 && still.a === 0 && still.top === 40 && still.qt === 'yarım alıntı', JSON.stringify(still));
+  check('"Bitti": aynı sayfada bitiş tarihi ve kart düğmesi', (await page.locator('#sheet [data-act=bookCard]').count()) === 1 && (await S(page)).books[0].status === 'done');
+  await tap('[data-act=setStatus][data-s=reading]');
+  await tap('#sheet [data-act=closeSheet]');
+
+  // Öneri: internet yokken açık mesaj; sonuç gelince Ekle → Okunacak, pencere açık kalır
+  await appCall(page, 'app.go("library")');
+  await tap('[data-act=openRecs]'); await page.waitForSelector('#sheet .empty');
+  check('öneri internetsiz: mesaj ve "Tekrar dene"', (await page.locator('#sheet [data-act=openRecs]').count()) === 1);
+  await page.route('https://openlibrary.org/**', (r) => r.fulfill({ json: { docs: [{ title: 'Öneri Kitabı', author_name: ['José Mauro de Vasconcelos'], cover_i: 1, editions: { docs: [{ title: 'Delifişek', language: ['tur'] }] } }] } }));
+  await tap('#sheet [data-act=openRecs]'); await page.waitForSelector('.recs li');
+  await tap('[data-act=addRec]');
+  check('öneri: Ekle → Okunacak rafında, pencere açık', (await S(page)).books.some((b) => b.title === 'Delifişek' && b.status === 'tbr') && (await page.locator('.recs [disabled]').count()) === 1);
+  await page.unroute('https://openlibrary.org/**');
+  await tap('#sheet [data-act=closeSheet]');
+
   // Yedek: dışa aktar → sil → geri yükle (Ayarlar düğmesiyle) → birebir; geri al
   const before = await page.evaluate(async () => JSON.stringify((await import('/src/store.js')).S));
-  // Not: sıfırlamadan sonra karşılama ekranı açılır ve orada 'Yedekten geri yükle' yok; kullanıcı Başla deyip Ayarlar'dan yükler.
+  // Not: sıfırlamadan sonra karşılama ekranı açılır ve orada 'Yedekten geri yükle' yok; kullanıcı adımları geçip Ayarlar'dan yükler.
   await appCall(page, 'st.reset(); app.render();');
-  await tap('[data-act=begin]'); await page.waitForTimeout(400);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  await tap('[data-act=onbNext]'); await tap('[data-act=onbSkip]'); await tap('[data-act=onbNoRemind]');
   await tap('#nav [data-tab=settings]');
   check('silindi', (await S(page)).books.length === 0);
   await page.locator('#imp').setInputFiles(file('sayfa-yedek.json', before, 'application/json'));
@@ -158,10 +196,10 @@ async function run() {
   await page.evaluate(() => { window.addEventListener('pagehide', () => { localStorage.setItem('sayfa.v2', '{"books": [bozuk'); localStorage.setItem('sayfa.v2.at', String(Date.now() + 1e10)); }); });
   await page.reload(); await page.waitForTimeout(500);
   check('bozuk kayıt .corrupt anahtarında saklandı', await page.evaluate(() => localStorage.getItem('sayfa.v2.corrupt') === '{"books": [bozuk'));
-  check('bozuk kayıttan sonra uygulama açılıyor', (await page.locator('[data-act=begin]').count()) === 1);
+  check('bozuk kayıttan sonra uygulama açılıyor', (await page.locator('[data-act=pickGoal][data-v="20"]').count()) === 1);
 
   check('JS hatası yok', errors.length === 0, errors.join(' | '));
-  check('dışarıya istek yok (kitap arama hariç)', ext.filter((u) => !u.includes('googleapis.com/books')).length === 0, [...new Set(ext)].join(' | '));
+  check('dışarıya istek yok (kitap arama hariç)', ext.filter((u) => !/googleapis\.com\/books|openlibrary\.org/.test(u)).length === 0, [...new Set(ext)].join(' | '));
 }
 for (const [ok, name, info] of results) console.log(ok ? 'OK  ' : 'HATA', name, info ? '→ ' + String(info).slice(0, 140) : '');
 const bad = results.filter((r) => !r[0]).length;

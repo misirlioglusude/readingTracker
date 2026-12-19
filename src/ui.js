@@ -9,14 +9,21 @@ export const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => 
 
 let sheetClose = null;
 let returnFocus = null;
+let sheetKey = null;
+let pageY = 0;   // iOS klavye açılınca arkadaki sayfayı kaydırır; pencere kapanınca eski yerine döner
 /**
  * Alttan açılan sayfa. Klavye ve ekran okuyucu için: odak sayfanın içine (varsa [data-autofocus]'a, yoksa sayfanın
  * kendisine) taşınır, başlık iletişim kutusunun adı olur; kapanınca odak açan öğeye döner. Esc her zaman kapatır.
+ * key: aynı key ile yeniden çizim (ör. kitapta durum değişti) "yerinde güncelleme"dir: kaydırma, kapak resmi ve odaktaki
+ * düğme korunur, pencere kapanıp açılmış gibi görünmez. keepFields: kaydedilmemiş yazılar da korunur.
  */
-export function openSheet(html, { full = false, onClose = null } = {}) {
+export function openSheet(html, { full = false, onClose = null, key = null, keepFields = false } = {}) {
   const sh = $('#sheet');
   const wasOpen = sh.classList.contains('on');
-  if (!wasOpen) returnFocus = document.activeElement;
+  const same = wasOpen && key !== null && key === sheetKey;
+  const old = same ? snapshot(sh, keepFields) : null;
+  sheetKey = key;
+  if (!wasOpen) { returnFocus = document.activeElement; pageY = window.scrollY; }
   sh.classList.toggle('full', full);
   sh.innerHTML = (full ? '' : '<div class="grab" aria-hidden="true"></div>') + html;
   sh.classList.add('on');
@@ -26,14 +33,33 @@ export function openSheet(html, { full = false, onClose = null } = {}) {
   const h = sh.querySelector('h2');
   if (h) { h.id = h.id || 'sheetTitle'; sh.setAttribute('aria-labelledby', h.id); } else sh.removeAttribute('aria-labelledby');
   $('#scrim').classList.add('on');
-  sh.scrollTop = 0;
+  if (old) restoreInto(sh, old); else sh.scrollTop = 0;
   sheetClose = onClose;
   if (!wasOpen || !sh.contains(document.activeElement)) {
     const target = sh.querySelector('[data-autofocus]') || sh;
     try { target.focus({ preventScroll: true }); } catch (e) { /* eski tarayıcı */ }
   }
 }
+function snapshot(sh, keepFields) {
+  const a = document.activeElement;
+  return {
+    top: sh.scrollTop, cover: sh.querySelector('.cover'),
+    button: a && a.tagName === 'BUTTON' && sh.contains(a) ? JSON.stringify({ ...a.dataset }) : null,
+    fields: keepFields ? [...sh.querySelectorAll('input[id], textarea[id]')].map((e) => [e.id, e.value]) : []
+  };
+}
+function restoreInto(sh, old) {
+  // Aynı kapağın resmi yeniden yüklenip yanıp sönmesin: eski öğe yerine konur.
+  const c = sh.querySelector('.cover');
+  if (c && old.cover && c.outerHTML === old.cover.outerHTML) c.replaceWith(old.cover);
+  for (const [id, v] of old.fields) { const e = document.getElementById(id); if (e) e.value = v; }
+  sh.scrollTop = old.top;
+  const b = old.button && [...sh.querySelectorAll('button')].find((x) => JSON.stringify({ ...x.dataset }) === old.button);
+  if (b) b.focus({ preventScroll: true });
+}
 export function closeSheet() {
+  sheetKey = null;
+  if (sheetOpen() && window.scrollY !== pageY) window.scrollTo(0, pageY);
   $('#sheet').classList.remove('on', 'full');
   $('#scrim').classList.remove('on');
   const cb = sheetClose; sheetClose = null;
@@ -90,6 +116,17 @@ export const ribbonSvg = (w = 30, h = 40) =>
   `<svg width="${w}" height="${h}" viewBox="0 0 30 40" aria-hidden="true"><path d="M2 1h26v38l-13-9-13 9z" fill="var(--accent)"/><path d="M2 1h26v6H2z" fill="#000" opacity=".15"/></svg>`;
 
 export const fmtNum = (n, lang) => new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 1 }).format(n);
+
+/* ---------- yükleniyor ---------- */
+const BOOK_ANIM = (cls = '') => `<span class="lbook${cls}" aria-hidden="true"><i></i><i></i><b></b></span>`;
+/** Bekleme göstergesi: sayfaları çevrilen defter + ne beklendiğini söyleyen yazı. */
+export const loaderHtml = (text) => `<div class="loader" role="status">${BOOK_ANIM()}<p>${esc(text)}</p></div>`;
+/** Düğmeyi iş bitene kadar kilitler ve içinde küçük defteri gösterir; sonucu (ya da hatayı) aynen iletir. */
+export async function whileBusy(btn, job) {
+  const html = btn.innerHTML;
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.innerHTML = BOOK_ANIM(' sm') + html;
+  try { return await job(); } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = html; }
+}
 
 /* ---------- onay penceresi ----------
  * Geri alınamaz işlemler için: ne olacağını yazar; Vazgeç her zaman görünür ve odak oradadır (yanlışlıkla Enter silmesin).

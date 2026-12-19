@@ -140,15 +140,19 @@ export function tick() {
 export function resetTimer() { S.timer = emptyTimer(); }
 
 /** Sayfa güncelleme; kitap bittiyse kutlama ve (ilk kitapsa) teklif. */
-export function setPage(b, p) {
+export function setPage(b, p, opt) {
   p = Math.max(0, Math.round(+p || 0));
   if (b.pages) p = Math.min(p, b.pages);
   b.page = p;
-  if (b.pages && p >= b.pages && b.status !== 'done') finishBook(b);
+  if (b.pages && p >= b.pages && b.status !== 'done') finishBook(b, opt);
   else if (b.status === 'tbr' && p > 0) b.status = 'reading';
 }
 
-export function finishBook(b) {
+/**
+ * Kitabı bitir. card: true → kutlama kartı kendiliğinden açılır (sayaçtan "Bitir → Kaydet"). Kitap sayfasından
+ * bitirilince card: false; sayfa açık kalır, kart oradaki düğmeyle açılır (pencere kapanıp başka pencere açılmasın).
+ */
+export function finishBook(b, { card = true } = {}) {
   b.status = 'done';
   b.page = b.pages || b.page;
   b.finished = Date.now();
@@ -156,14 +160,15 @@ export function finishBook(b) {
   track('book_finished');
   haptic('MEDIUM');
   save();
-  const offer = afterFirstBook();
-  setTimeout(() => {
-    toast(t('congrats'));
-    const ss = S.sessions.filter((s) => s.bookId === b.id);
-    const mins = ss.reduce((a, s) => a + s.min, 0);
-    const days = new Set(ss.map((s) => dkey(s.start))).size;
-    app.openCard('book', { bookId: b.id, minutes: mins, days }, offer);
-  }, 350);
+  if (card) setTimeout(() => { toast(t('congrats')); openBookCard(b); }, 350);
+}
+
+/** Bitirilen kitabın paylaşım kartı. */
+export function openBookCard(b) {
+  const ss = S.sessions.filter((s) => s.bookId === b.id);
+  const minutes = ss.reduce((a, s) => a + s.min, 0);
+  const days = new Set(ss.map((s) => dkey(s.start))).size;
+  app.openCard('book', { bookId: b.id, minutes, days }, afterFirstBook());
 }
 
 /** Sayaç 3 saatten uzun açıksa: uyarı (süre silinmez; kullanıcı düzeltir ya da onaylar). */

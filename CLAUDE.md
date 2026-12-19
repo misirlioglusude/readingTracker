@@ -7,6 +7,7 @@ Sahibi: Sude. Arayüz dili Türkçe; kod yorumları Türkçe.
 - `npm run dev` → tarayıcıda geliştirme (http://localhost:5173). Geliştirmede Ayarlar'ın altında "Sayfa+ aç/kapat" var.
 - `npm test` → vitest (lib/, premium, teklif kuralları)
 - `npm run build` → `dist/`
+- `npm run db:up` / `db:down` / `db:backup`, `npm run server` (hesap sunucusu, 8787), `npm run test:server`, `npm run e2e:sync` (iki telefon) → yerel PostgreSQL (Docker); kurallar `server/README.md`
 - `npm run ios` / `npm run android` → derle + `cap sync` + Xcode/Android Studio
 
 ## Betikler (Playwright, yalnız Chromium)
@@ -54,6 +55,8 @@ kapatılırsa bir daha yok; premium'a hiç. Kapatma her zaman görünür. Karş�
 Aylık, yıllık (öne çıkan, 7 gün deneme), ömür boyu. Türkiye için bölgesel fiyat (dolar fiyatını çevirme).
 Ürün kimlikleri: `sayfa_plus_monthly`, `sayfa_plus_yearly`, `sayfa_plus_lifetime`; RevenueCat entitlement adı `plus`.
 Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
+Ekranda fiyat her zaman görünür: mağaza fiyatı geldiyse o, gelmediyse `config.js` `DEFAULT_PRICES` (`premium.js priceInfo`).
+Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tutarla açılmalı, değişirse ikisi birlikte değişir.
 
 ## Mimari
 - `src/config.js` sabitler: `SHARE_URL` (QR hedefi, ŞU AN YER TUTUCU), `GOODREADS_EXPORT_URL`.
@@ -82,13 +85,36 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
   Kitap detayında elle oturum: sayaçta o kitap için süre varsa dakika alanı dolu gelir (`lib/sessions.js`); eklenince
   sayaç sıfırlanır (aynı süre "Bitir" ile ikinci kez kaydedilmesin).
 - Alıntı düzenleme yerinde (`book.js` + `lib/quotes.js` `editQuote`): boş metin kaydedilmez, `id` ve `at` değişmez.
+- Karşılama `src/screens/welcome.js`: 3 adım (hedef → kitap → hatırlatma), kalınan adım `S.onbStep`'te. `onboarded` yalnız son
+  adımda `true` olur (Goodreads aktarımı karşılamayı bitirmez). Bildirim izni yalnız "Hatırlat ve başla"da istenir; izin
+  verilmese de uygulama açılır. Adımlarda Sayfa+ teklifi yok. Saat seçici `change`'inde `render` çağırma (iOS'ta seçici kapanır).
 - Goodreads aktarımı `src/screens/goodreads.js` (Karşılama ve Ayarlar aynı akış, `data-act="goodreadsGuide"`):
   3 adımlı rehber → CSV seç → özet (eklenen / zaten olan / okunmuş·okunuyor·okunacak). Dosya türü `detectImportFile`;
   Sayfa yedeği ya da başka CSV seçilirse rehberde açık hata. Eşleşme başlıkla (Türkçe küçük harf, boşluk önemsiz).
-  Yolculuk teklifi (`afterImport`) özet kapanınca gelir. Ayarlar'daki dosya kutusu yalnız JSON yedeği içindir.
+  Yolculuk teklifi (`afterImport`) özet kapanınca, karşılamadan gelindiyse son adımdan sonra gelir. Ayarlar'daki dosya kutusu yalnız JSON yedeği içindir.
 - Seri koruyucu kotası KAÇIRILAN GÜNÜN ayından düşer; boşluk kotaya sığmazsa hiç harcanmaz (`premium.js autoFreeze`).
 - Goodreads eşleşmesi: aynı ISBN ya da `normKey` başlık + (aynı yazar veya yazar boş). Kayık satırlar atlanıp sayılır.
-- İnternet yalnız kitap arama/kapak (Google Books) ve satın alma için. Yazı tipleri pakette (`@fontsource-variable`).
+- Alttan açılan sayfayı aynı içerikle yeniden çizerken `openSheet(html, { key })` ver: kaydırma, kapak ve odak korunur, pencere
+  kapanıp açılmış gibi görünmez (`keepFields`: yarım yazılar da). Bir dokunuşta bir sayfayı kapatıp başkasını AÇMA: kitap
+  sayfasında "Bitti" aynı sayfada kalır, kutlama kartı oradaki "Kart olarak paylaş" düğmesiyle açılır (sayaçtan bitince kendiliğinden).
+- Bekleme: 300 ms'yi aşabilen her işte `loaderHtml(metin)` (sayfaları çevrilen defter) ya da düğmede `whileBusy(btn, iş)`. "…" yazma.
+  Açılışta `index.html` `#boot` görünür, `boot()` kaldırır. iOS açılış görseli `Splash.imageset` (açık/koyu) aynı zeminde.
+- Alt menü yüzen cam (`.nav`): yeri `--nav-b` / `--nav-h`; altına sabitlenen öğeler `--above-nav` kullanır. `renderNav` düğmeleri
+  yeniden çizmez (damla kayabilsin). Altından koyu kart geçerken yazı okunmalı; saydamlığı artırmadan önce bunu dene.
+- Süre her yerde saat + dakika (`fmtDuration`: "7 sa 12 dk"); ondalık saat ("7,2 sa") yazma. Ay farkı sözle: "2 sa 48 dk daha fazla".
+- Kitap arama `lib/books.js`: Google Books, hata verir ya da boş dönerse Open Library. Anahtarsız Google kotası ortak ve sık dolar
+  (19.12.2026'da doluydu); `.env` `VITE_GOOGLE_BOOKS_KEY` varsa kullanılır.
+- Öneri "Sana göre" (`lib/recommend.js`, `screens/recommend.js`, Kitaplık'ta kart): sevilen yazarlar cihazda hesaplanır, Open Library'ye
+  yalnız yazar adı/konu gider. Yalnız arayüz dilindeki baskılar; kitaplıktakiler elenir. Ücretsiz.
+- Eşitleme: kurallar `src/lib/sync.js` (saf), ağ `src/sync.js`, durum `S.sync` (yedeğe yazılmaz, yedekten alınmaz). `save()` değişen satırı
+  kendisi bulur; yeni alan eklemek yeter (bilinmeyen alan `extra`'da taşınır). **Kitap ya da alıntı silen her yeni yer `markDeleted()`
+  çağırmalı**; çağırmazsa silinen geri gelir (bilerek: bozuk kayıt hesabı boşaltamasın). Yeni tür silme eklenirse aynı kural.
+  Aynı kitapta farklı alanlar birleşir, aynı alanda son değişen geçer. Açık pencere/yazılan alan varken defter değişmez (`calm`).
+  "Tüm verileri sil" telefonu hesaptan ayırır, hesaptakini silmez. Geri yükleme (ve geri alma) hesap bağlıyken hesapta olanı silmez, ekler.
+- Hesap ekranları `src/screens/account.js` (Ayarlar kartı + karşılamada "Hesabım var"). Hesap İSTEĞE BAĞLI (karar verildi): hiçbir özellik
+  hesap istemez. `VITE_API_URL` boşsa hesap hiç görünmez; `.env.development` yalnız `npm run dev` içindir, mağaza derlemesine girmez.
+  Telefonda başka hesabın defteri varsa sessizce birleştirme, kullanıcıya sor. Çıkış ve hesap silme telefondaki defteri silmez (çıkışta ayrı seçenek).
+- İnternet yalnız hesap eşitleme (açıksa), kitap arama/kapak/öneri (Google Books, Open Library) ve satın alma için. Yazı tipleri pakette (`@fontsource-variable`).
 - Tasarım: "Defter" dili (`src/styles.css` başı). Renkler tema değişkenleriyle; yeni renk sabit yazma.
   Köşe: `--r-box` (kart/kutu) ve `--r-ctl` (buton/alan), başka ölçü ekleme. Seçili öğe ve koyu buton `--sel/--on-sel`
   (koyu temalarda açık renge döner; koyu üstüne koyu kullanma). Kitap kapağı yoksa kâğıt kapak (`coverHtml`).
@@ -111,15 +137,19 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
   {at, state}; yeni geri yükleme üzerine yazar, sıfırlama ve geri alma siler. Geri yükleme 'onboarded'ı geri almaz.
 - Kullanıcının dokunuşu bir sayfayı kapattıysa sonraki 350 ms'deki dokunuş yutulur (çift dokunma, main.js). Sayfa
   açılınca açık bildirim (toast) kapanır.
+- iOS'ta klavye sayfayı küçültmez: alttan açılan sayfa `--kb` kadar yukarıda durur, iOS görünümü kaydırdıysa `--vt` kadar
+  kısalır (yoksa başlık çentiğin altına girer); kapanınca sayfa eski kaydırma yerine döner (`lib/keyboard.js`, main.js `onViewport`, ui.js).
+  Ekranın altına sabitlenen ve içinde yazı alanı olan yeni bir öğe eklersen `bottom: var(--kb, 0px)` kullan.
 - Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.
 - Teklif sayfası `showOffer` sayaç çalışırken hiçbir yoldan açılmaz (`offerAllowedNow`, testli). Henüz olmayan
-  özellikler Sayfa+ ekranında avantaj gibi değil 'Yakında' etiketiyle; fiyat koda yazılmaz, mağazadan gelir.
+  özellikler Sayfa+ ekranında avantaj gibi değil 'Yakında' etiketiyle.
   Tasarım tuvali claude.ai'de: "Sayfa — arayüz yönleri" (Defter+ satırı).
 
 ## Ölçülecekler (`track()`)
 7./30. gün geri dönüş, seri uzunluğu, `offer_shown` / `paywall_view` / `purchase_ok` oranı (kaynak bazında).
 `card_shared` {kind, design, signature} → imzalı paylaşım oranı (QR'dan gelen kurulumlarla karşılaştır).
 `goodreads_guide` → `goodreads_import` {n, existing} dönüşümü. `session_saved` {via: manual | manual_timer}, `quote_edited`.
+`onboarding_step` {step, skipped} → `onboarded` {goal, book, reminder}: hangi adımda bırakılıyor.
 Şimdilik cihazda tutuluyor; analitik servisi seçilince `track()` içinden gönder.
 
 ## Doğrulanacaklar (cihazda) — tarayıcıda test EDİLEMEZ, kodu incelendi
@@ -140,7 +170,8 @@ Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
 1. Cihazda deneme (TestFlight), eklenti doğrulamaları
 2. App Store/Play ürünleri + RevenueCat
 3. Ana ekran widget'ı ve kilit ekranında sayaç (Live Activity) — Swift tarafı
-4. Otomatik bulut yedeği (iCloud / Google Drive)
+4. Hesap + veritabanı + eşitleme: yerel PostgreSQL (Docker) + Node sunucusu, Supabase yok; plan `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`.
+   Beş adım da bitti (yalnız yerel). Yayın için kalanlar planın "Yayından önce" bölümünde. `VITE_API_URL` boşken hesap tamamen kapalı.
 5. Okuma eşi (ortak seri) — küçük bir sunucu gerekir
 6. Ortak Türkçe kitap veritabanı (elle eklenen kitaplar, kullanıcı izniyle)
 7. Kitapçı satış ortaklığı linkleri (affiliate)

@@ -124,29 +124,25 @@ export function monthCompare(state, now = new Date()) {
   };
 }
 
-/** Süre: 60 dakikadan azsa "45 dk", fazlaysa saat (en çok 1 ondalık): "12 sa", "12,5 sa". */
+/** Süre her zaman saat + dakika: "45 dk", "2 sa", "7 sa 12 dk". Ondalık saat ("7,2 sa") yazma: okunmuyor. */
 export function fmtDuration(min, L, locale = 'tr-TR') {
-  const n = Math.abs(min);
-  if (n < 60) return `${n} ${L.min}`;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.round(n / 6) / 10)} ${L.hr}`;
+  const n = Math.round(Math.abs(min)), h = Math.floor(n / 60), m = n % 60;
+  if (!h) return `${m} ${L.min}`;
+  return `${new Intl.NumberFormat(locale).format(h)} ${L.hr}${m ? ` ${m} ${L.min}` : ''}`;
 }
 
-const sign = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±');
-
 /**
- * Karşılaştırma satırının parçaları: [{ value, delta }] (delta yoksa null).
- * Metin hâli: "12 sa (+2 sa) · 480 sayfa (+60) · 3 kitap (−1)" ya da değişimsiz "12 sa · 480 sayfa · 3 kitap".
- * @param L { min:'dk', hr:'sa', pages:'sayfa', books:'kitap', page?:'page', book?:'book' } (tekil isteğe bağlı: İngilizce)
+ * Ay özeti satırları: süre, sayfa, kitap. delta, önceki ayla farkın açık hâli ("2 sa 48 dk daha fazla", "aynı");
+ * önceki ay karşılaştırılamıyorsa null. L.more / L.less içinde {x} farkın kendisidir.
  */
 export function monthParts(cmp, L, locale = 'tr-TR') {
-  const num = (n) => new Intl.NumberFormat(locale).format(n);
-  const unit = (n, one, many) => (n === 1 && one ? one : many);
-  const d = cmp.delta;
-  return [
-    { value: fmtDuration(cmp.cur.minutes, L, locale), delta: d ? sign(d.minutes) + fmtDuration(d.minutes, L, locale) : null },
-    { value: `${num(cmp.cur.pages)} ${unit(cmp.cur.pages, L.page, L.pages)}`, delta: d ? sign(d.pages) + num(Math.abs(d.pages)) : null },
-    { value: `${num(cmp.cur.books)} ${unit(cmp.cur.books, L.book, L.books)}`, delta: d ? sign(d.books) + num(Math.abs(d.books)) : null }
-  ];
+  const num = (n) => new Intl.NumberFormat(locale).format(Math.abs(n));
+  const count = (one, many) => (n) => `${num(n)} ${Math.abs(n) === 1 && one ? one : many}`;
+  const part = (key, fmt) => {
+    const d = cmp.delta && cmp.delta[key];
+    return { value: fmt(cmp.cur[key]), delta: !cmp.delta ? null : d ? (d > 0 ? L.more : L.less).replace('{x}', fmt(d)) : L.same };
+  };
+  return [part('minutes', (n) => fmtDuration(n, L, locale)), part('pages', count(L.page, L.pages)), part('books', count(L.book, L.books))];
 }
 export const monthLine = (cmp, L, locale) => monthParts(cmp, L, locale).map((x) => x.value + (x.delta ? ` (${x.delta})` : '')).join(' · ');
 

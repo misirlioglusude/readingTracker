@@ -1,5 +1,5 @@
 // Ayarlar: Sayfa+ kartı, dil, hedefler, hatırlatma, tema, veriler (elle yedek HER ZAMAN ücretsiz).
-import { S, save, replace, reset, track, validateBackup, restoreUndoInfo, undoRestore } from '../store.js';
+import { S, save, replace, reset, track, validateBackup, restoreUndoInfo, undoRestore, backupJson } from '../store.js';
 import { t, fmtDate, locale } from '../i18n.js';
 import { app, register, actions } from '../app.js';
 import { esc, toast, icon, confirmSheet } from '../ui.js';
@@ -10,6 +10,8 @@ import { toCSV } from '../lib/csv.js';
 import { dkey } from '../lib/dates.js';
 import { detectImportFile } from '../lib/goodreads.js';
 import { runGoodreadsImport } from './goodreads.js';
+import { syncAvailable } from '../sync.js';
+import { accountCard } from './account.js';
 
 
 let dataMsg = null;   // { ok:boolean, text } yedek/geri yükleme sonucu, Verilerin kartında kalır
@@ -40,6 +42,7 @@ export function view() {
       <div class="grow"><p class="serif" style="font-size:18px">${esc(plus ? t('youArePlus') : t('plus'))}</p><p class="sub">${esc(plus ? t('f_freeze') : t('plusLine'))}</p></div>${plus ? '' : icon.chev}
     </button>
 
+    ${accountCard()}
     <section class="card">
       <div class="between" style="align-items:center"><b>${esc(t('lang'))}</b>
         <div class="chips" role="group" aria-label="${esc(t('lang'))}">${[['tr', 'Türkçe'], ['en', 'English']].map(([k, l]) => `<button class="chip" data-act="lang" data-l="${k}" lang="${k}" aria-pressed="${S.lang === k}">${l}</button>`).join('')}</div></div>
@@ -65,7 +68,7 @@ export function view() {
 
     <section class="card">
       <b>${esc(t('data'))}</b>
-      <p class="mute small" style="margin:4px 0 12px">${esc(t('dataNote'))}</p>
+      <p class="mute small" style="margin:4px 0 12px">${esc(t(S.sync ? 'dataNoteSync' : syncAvailable() ? 'dataNoteOpt' : 'dataNote'))}</p>
       <div class="stack">
         <button class="btn block" data-act="exportJson">${esc(t('exportJson'))}</button>
         <button class="btn block" data-act="pickBackup">${esc(t('restoreBackup'))}</button>
@@ -75,7 +78,7 @@ export function view() {
       </div>
       <input id="imp" data-change="importFile" type="file" accept=".json,application/json" hidden>
       <p id="dataMsg" role="status" class="${dataMsg ? (dataMsg.ok ? 'okmsg' : 'err') : 'err'}">${dataMsg ? esc(dataMsg.text) : ''}</p>
-      <div class="between" style="margin-top:14px;align-items:center"><span>${esc(t('autoBackup'))}</span><span class="soon">${esc(t('soon'))}</span></div>
+      ${syncAvailable() ? '' : `<div class="between" style="margin-top:14px;align-items:center"><span>${esc(t('autoBackup'))}</span><span class="soon">${esc(t('soon'))}</span></div>`}
       <textarea id="dump" readonly aria-label="${esc(t('exportJson'))}" style="display:none;margin-top:12px;font-size:13px"></textarea>
       <button class="btn block danger" data-act="reset" style="margin-top:14px">${esc(t('reset'))}</button>
     </section>
@@ -154,6 +157,11 @@ function restoreBackup(txt) {
     app.render(); toast(dataMsg.text);
     scheduleReminder({ quiet: true });
   };
+  // Hesap bağlıyken yedek hesaptakinin yerine geçmez, ona eklenir; değişenler öteki telefonlara da gider.
+  if (S.sync) {
+    confirmSheet({ title: t('restoreSyncT'), body: `<p class="mute">${esc(t('restoreSync', { a: j.books.length }))}</p>`, ok: t('restoreYes'), cancel: t('cancel'), onOk: go });
+    return;
+  }
   // Daha az kitaplı bir yedek (ör. yeni telefonda alınmış boş yedek) kitaplığı küçültür: önce sor.
   if (j.books.length < S.books.length) {
     confirmSheet({ title: t('restoreFewerT'), body: `<p class="mute">${esc(t('restoreFewer', { a: j.books.length, b: S.books.length }))}</p>`,
@@ -182,7 +190,8 @@ register({
     confirmSheet({
       title: t('undoT'),
       body: `<p class="mute">${esc(t('undoLead'))}</p><ul class="dlist">
-        ${li(t('undoBack', { b: u.books, s: u.sessions }))}${li(t('undoNow', { b: u.curBooks, s: u.curSessions }))}${li(t('undoLost'))}</ul>
+        ${li(t('undoBack', { b: u.books, s: u.sessions }))}${li(t('undoNow', { b: u.curBooks, s: u.curSessions }))}${S.sync ? '' : li(t('undoLost'))}</ul>
+        ${S.sync ? `<p>${esc(t('undoSync'))}</p>` : ''}
         <p class="mute small">${esc(t('undoKeep'))}</p>`,
       ok: t('undoYes'), cancel: t('cancel'),
       onOk: () => {
@@ -202,7 +211,7 @@ register({
   async exportJson() {
     track('export', { f: 'json' });
     const name = `sayfa-yedek-${dkey(new Date())}.json`;
-    exportResult(await exportText(JSON.stringify(S, null, 1), name, 'application/json'), name);
+    exportResult(await exportText(backupJson(), name, 'application/json'), name);
   },
   exportCsv() {
     track('export', { f: 'csv' });
@@ -237,7 +246,7 @@ register({
       title: t('resetT'),
       body: `<p class="mute">${esc(t('resetLead'))}</p><ul class="dlist">${li(t('resetBooks', { n: S.books.length }))}${li(t('resetQuotes', { n: nq }))}
         ${li(t('resetSessions', { n: S.sessions.length }))}${li(t('resetStats'))}${li(t('resetPrefs'))}</ul>
-        <p class="mute small">${esc(t('resetKeep'))}</p>`,
+        <p class="mute small">${esc(t(S.sync ? 'resetKeepSync' : 'resetKeep'))}</p>`,
       ok: t('resetYes'), cancel: t('cancel'), danger: true,
       extra: { label: t('resetBackupFirst'), run: () => actions_exportJson() },
       onOk: () => { reset(); dataMsg = null; scheduleReminder({ quiet: true }); app.go('today'); toast(t('resetDone')); }   // kurulu hatırlatma da kalkar

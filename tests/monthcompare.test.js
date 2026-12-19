@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { monthCompare, monthLine, monthParts, fmtDuration, shelfLayout } from '../src/lib/stats.js';
 
-const L = { min: 'dk', hr: 'sa', pages: 'sayfa', books: 'kitap' };
+const L = { min: 'dk', hr: 'sa', pages: 'sayfa', books: 'kitap', more: '{x} daha fazla', less: '{x} daha az', same: 'aynı' };
 const now = new Date(2026, 11, 17);   // Aralık → son tamamlanmış ay Kasım, önceki Ekim
 const sess = (m, d, min, from, to) => ({ start: new Date(2026, m, d, 21).getTime(), min, from, to });
 const done = (m, d) => ({ status: 'done', finished: new Date(2026, m, d, 12).getTime() });
 
 describe('geçen ayla karşılaştırma', () => {
-  it('örnek: "12 sa (+2 sa) · 480 sayfa · 3 kitap" biçimi', () => {
+  it('süre, sayfa ve kitap farkı açık yazılır', () => {
     const st = {
       sessions: [sess(10, 3, 400, 0, 300), sess(10, 9, 320, 300, 480), sess(9, 5, 600, 0, 420)],
       books: [done(10, 4), done(10, 12), done(10, 28), done(9, 20), done(9, 21)]
@@ -16,11 +16,11 @@ describe('geçen ayla karşılaştırma', () => {
     expect([c.month, c.prevMonth]).toEqual([10, 9]);
     expect(c.cur).toEqual({ minutes: 720, pages: 480, books: 3 });
     expect(c.delta).toEqual({ minutes: 120, pages: 60, books: 1 });
-    expect(monthLine(c, L)).toBe('12 sa (+2 sa) · 480 sayfa (+60) · 3 kitap (+1)');
+    expect(monthLine(c, L)).toBe('12 sa (2 sa daha fazla) · 480 sayfa (60 sayfa daha fazla) · 3 kitap (1 kitap daha fazla)');
   });
-  it('azalma ve değişmeyen: eksi işareti ve ±0', () => {
+  it('azalma ve değişmeyen: "daha az" ve "aynı"', () => {
     const st = { sessions: [sess(10, 3, 90, 0, 50), sess(9, 3, 135, 0, 50)], books: [] };
-    expect(monthLine(monthCompare(st, now), L)).toBe('1,5 sa (−45 dk) · 50 sayfa (±0) · 0 kitap (±0)');
+    expect(monthLine(monthCompare(st, now), L)).toBe('1 sa 30 dk (45 dk daha az) · 50 sayfa (aynı) · 0 kitap (aynı)');
   });
   it('ilk ay (önceki ayda hiç okuma yok): değişim yok, yalnız o ayın sayıları', () => {
     const st = { sessions: [sess(10, 3, 45, 0, 30)], books: [done(9, 2)] };
@@ -43,8 +43,9 @@ describe('geçen ayla karşılaştırma', () => {
   });
   it('süre biçimi', () => {
     expect(fmtDuration(0, L)).toBe('0 dk'); expect(fmtDuration(59, L)).toBe('59 dk');
-    expect(fmtDuration(60, L)).toBe('1 sa'); expect(fmtDuration(754, L)).toBe('12,6 sa');
-    expect(fmtDuration(754, { ...L, hr: 'h' }, 'en-US')).toBe('12.6 h');
+    expect(fmtDuration(60, L)).toBe('1 sa'); expect(fmtDuration(754, L)).toBe('12 sa 34 dk');
+    expect(fmtDuration(754, { ...L, hr: 'h' }, 'en-US')).toBe('12 h 34 dk');
+    expect(fmtDuration(168, L)).toBe('2 sa 48 dk'); expect(fmtDuration(432, L)).toBe('7 sa 12 dk');
   });
 });
 
@@ -104,8 +105,8 @@ describe('yıllık hedef temposu (hesap aynı, ifade sakin)', () => {
 describe('karşılaştırma satırı İngilizcede tekil/çoğul', () => {
   it('"1 book", "1 page"', () => {
     const c = { cur: { minutes: 516, pages: 1, books: 1 }, delta: { minutes: 336, pages: 1, books: 1 } };
-    const EN = { min: 'min', hr: 'h', pages: 'pages', books: 'books', page: 'page', book: 'book' };
-    expect(monthLine(c, EN, 'en-US')).toBe('8.6 h (+5.6 h) · 1 page (+1) · 1 book (+1)');
-    expect(monthLine({ ...c, cur: { minutes: 516, pages: 129, books: 2 } }, EN, 'en-US')).toBe('8.6 h (+5.6 h) · 129 pages (+1) · 2 books (+1)');
+    const EN = { min: 'min', hr: 'h', pages: 'pages', books: 'books', page: 'page', book: 'book', more: '{x} more', less: '{x} less', same: 'same' };
+    expect(monthLine(c, EN, 'en-US')).toBe('8 h 36 min (5 h 36 min more) · 1 page (1 page more) · 1 book (1 book more)');
+    expect(monthLine({ ...c, cur: { minutes: 516, pages: 129, books: 2 } }, EN, 'en-US')).toBe('8 h 36 min (5 h 36 min more) · 129 pages (1 page more) · 2 books (1 book more)');
   });
 });

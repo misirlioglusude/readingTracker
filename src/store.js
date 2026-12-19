@@ -1,7 +1,8 @@
 // Uygulama durumu ve kalıcılık. Tek bir JSON belge: telefonda Capacitor Preferences, tarayıcıda localStorage.
-// Hesap yok, sunucu yok: veri cihazda kalır. (Premium'da otomatik bulut yedeği: bkz. CLAUDE.md)
+// Telefondaki kopya asıldır. Hesap varsa (S.sync) değişiklikler işaretlenir ve src/sync.js arka planda eşitler.
 import { Preferences } from './native.js';
 import { SORTS } from './lib/library.js';
+import { noteChanges } from './lib/sync.js';
 
 const KEY = 'sayfa.v2';
 const OLD_KEY = 'sayfa.v1';
@@ -25,13 +26,15 @@ export function fresh() {
     timer: { bookId: null, startedAt: 0, accum: 0, running: false, firstStartedAt: 0 },
     current: null,
     onboarded: false,
+    onbStep: 1,               // karşılamada kalınan adım (1 hedef · 2 kitap · 3 hatırlatma); onboarded olunca kullanılmaz
     installedAt: Date.now(),
     premium: { active: false, plan: null, until: null, dev: false },
     freezes: [],              // seri koruyucunun kurtardığı günler (YYYY-MM-DD)
     freezeUse: {},            // ay → kullanılan koruyucu sayısı
     scans: {},                // ay → sayfa tarama sayısı
     offers: { lastShownAt: 0, shown: {}, dismissed: {} },
-    events: []
+    events: [],
+    sync: null                // hesap ve eşitleme durumu (lib/sync.js newSync). Yedeğe yazılmaz, yedekten alınmaz
   };
 }
 
@@ -53,7 +56,9 @@ export function migrate(o) {
   for (const k of ['shown', 'dismissed']) if (!isObj(s.offers[k])) s.offers[k] = {};
   for (const k of ['books', 'sessions', 'freezes', 'events']) if (!Array.isArray(s[k])) s[k] = [];
   for (const k of ['freezeUse', 'scans']) if (!isObj(s[k])) s[k] = {};
+  if (!isObj(s.sync) || !s.sync.userId || !['rows', 'dirty', 'del', 'parked'].every((k) => isObj(s.sync[k]))) s.sync = null;
   if (o.onboarded === undefined) s.onboarded = s.books.length > 0;
+  if (![1, 2, 3].includes(s.onbStep)) s.onbStep = 1;
   s.goalMin = Math.max(1, num(s.goalMin, 20));
   if (!SORTS.includes(s.libSort)) s.libSort = 'recent';
   s.yearGoal = Math.max(1, num(s.yearGoal, 24));
@@ -152,6 +157,7 @@ export function undoRestore() {
   const s = migrate(JSON.parse(JSON.stringify(beforeRestore.state)));
   s.premium = S.premium;
   s.timer = S.timer;
+  s.sync = S.sync;
   if (s.timer.bookId && !s.books.some((b) => b.id === s.timer.bookId)) s.timer = fresh().timer;
   S = s;
   save();
@@ -195,12 +201,20 @@ export async function load() {
   return S;
 }
 
+/** Kayıttan sonra haber verilecekler (sync.js bağlanır; store ağ bilmez). */
+export const hooks = { saved: null };
+
+/** Dışa aktarılacak yedek: oturum anahtarı ve eşitleme kaydı dosyaya girmez. */
+export const backupJson = () => { const { sync, ...rest } = S; return JSON.stringify(rest, null, 1); };
+
 export function save() {
+  if (S.sync) noteChanges(S);
   const j = JSON.stringify(S);
   const at = String(Date.now());
   if (lsSet(KEY, j)) lsSet(STAMP, at);
   const P = Preferences();
   if (P) P.set({ key: KEY, value: j }).then(() => P.set({ key: STAMP, value: at })).catch(() => {});
+  if (hooks.saved) hooks.saved();
 }
 
 /**
@@ -214,16 +228,17 @@ export function replace(next) {
   const s = migrate(JSON.parse(JSON.stringify(next)));
   s.premium = S.premium;
   s.timer = S.timer;
+  s.sync = S.sync;
   if (s.timer.bookId && !s.books.some((b) => b.id === s.timer.bookId)) s.timer = fresh().timer;
   // Geri yükleme kurulumu geri almaz: dosyada 'onboarded' yoksa (eski/elle yapılmış yedek) cihazdaki durum geçerli
   // (yoksa kitapsız yedek kullanıcıyı Ayarlar'dan karşılama ekranına atıyordu).
   if (next.onboarded === undefined) s.onboarded = S.onboarded || s.books.length > 0;
-  storeBeforeRestore({ at: Date.now(), state: JSON.parse(JSON.stringify(S)) });   // yalnız son geri yükleme geri alınabilir
+  storeBeforeRestore({ at: Date.now(), state: JSON.parse(backupJson()) });   // yalnız son geri yükleme geri alınabilir
   S = s;
   save();
 }
 
-/** Tüm verileri siler. Dil ve satın alınmış Sayfa+ korunur (satın alım kullanıcı verisi değil, mağazanın kaydı). */
+/** Bu telefondaki tüm verileri siler; hesap bağlıysa telefon hesaptan ayrılır, hesaptaki defter SİLİNMEZ. Dil ve satın alınmış Sayfa+ korunur (satın alım kullanıcı verisi değil, mağazanın kaydı). */
 export function reset(keepLang = true) {
   const l = S.lang, p = S.premium;
   S = fresh();

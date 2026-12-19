@@ -1,10 +1,11 @@
 // Teklif kartı (bağlama göre kısa mesaj) → Sayfa+ ekranı (planlar). Kapatma her zaman görünür,
 // gizli otomatik yenileme yok, okuma sırasında açılmaz (offers.js kuralları).
+import { syncAvailable } from '../sync.js';
 import { S, track } from '../store.js';
 import { t, locale } from '../i18n.js';
 import { app, register } from '../app.js';
-import { esc, openSheet, closeSheet, toast, icon, ribbonSvg, bookColor } from '../ui.js';
-import { isPremium, loadPrices, purchase, restore } from '../premium.js';
+import { esc, openSheet, closeSheet, toast, icon, ribbonSvg, bookColor, whileBusy } from '../ui.js';
+import { isPremium, loadPrices, priceInfo, purchase, restore } from '../premium.js';
 import { markShown, markDismissed, offerAllowedNow } from '../offers.js';
 import { finishedByYear, byDay, streak } from '../lib/stats.js';
 
@@ -41,26 +42,29 @@ export async function showPaywall(src = source) {
   if (document.getElementById('plans')) render();
 }
 
-function priceOf(k) { return prices && prices[k] ? prices[k].price : null; }
-
 function render() {
   // Bugün çalışan avantajlar ayrı; henüz olmayanlar (SOON) 'Yakında' başlığı altında, onay işaretsiz.
   const feats = ['f_freeze', 'f_themes', 'f_scans', 'f_noMark', 'f_journey'];
-  const SOON = ['f_backup'];
+  const SOON = syncAvailable() ? [] : ['f_backup'];   // hesap varsa eşitleme zaten herkeste
   const plans = [['yearly', t('perYear'), true], ['monthly', t('perMonth'), false], ['lifetime', t('once'), false]];
   openSheet(`<div class="sheetbar"><button class="iconbtn" data-act="closePlus" aria-label="${esc(t('close'))}" data-autofocus>${icon.close}</button></div>
     <div style="display:flex;justify-content:center;margin-top:-30px">${ribbonSvg(44, 58)}</div>
     <h2 style="text-align:center;font-size:32px;margin-top:10px">${esc(t('plus'))}</h2>
     <p class="mute" style="text-align:center;margin-top:4px">${esc(t('plusLine'))}</p>
     <ul class="feats" style="margin-top:18px">${feats.map((f) => `<li class="feat">${icon.check}<span>${esc(t(f))}</span></li>`).join('')}</ul>
-    <ul class="feats">${SOON.map((f) => `<li class="feat soonf"><span class="dot" aria-hidden="true"></span><span>${esc(t(f))} <span class="soon">${esc(t('soon'))}</span></span></li>`).join('')}</ul>
-    <div class="plans" id="plans" role="radiogroup" aria-label="${esc(t('plus'))}">${plans.map(([k, unit, best]) => `<button class="plan" role="radio" data-act="pickPlan" data-p="${k}" aria-checked="${plan === k}">
-      <span><b>${esc(t(k))}</b>${best ? ` <span class="tag">${esc(t('bestValue'))}</span>` : ''}<br><span class="mute small">${k === 'yearly' ? esc(t('trial')) : ''}</span></span>
-      <span style="text-align:right;white-space:nowrap"><b>${esc(priceOf(k) || '')}</b> <span class="mute small">${priceOf(k) ? esc(unit) : esc(t('priceFallback'))}</span></span></button>`).join('')}</div>
+    ${SOON.length ? `<ul class="feats">${SOON.map((f) => `<li class="feat soonf"><span class="dot" aria-hidden="true"></span><span>${esc(t(f))} <span class="soon">${esc(t('soon'))}</span></span></li>`).join('')}</ul>` : ''}
+    <div class="plans" id="plans" role="radiogroup" aria-label="${esc(t('plus'))}">${plans.map(([k, unit, best]) => {
+      const p = priceInfo(k, prices);
+      if (!p) return '';
+      const sub = [k === 'yearly' ? t('trial') : '', p.perMonth ? t('perMonthEq', { x: p.perMonth }) : ''].filter(Boolean);
+      return `<button class="plan" role="radio" data-act="pickPlan" data-p="${k}" aria-checked="${plan === k}">
+      <span><b>${esc(t(k))}</b>${best ? ` <span class="tag">${esc(t('bestValue'))}</span>` : ''}${sub.map((x) => `<br><span class="mute small">${esc(x)}</span>`).join('')}</span>
+      <span style="text-align:right;white-space:nowrap"><b>${esc(p.price)}</b> <span class="mute small">${esc(unit)}</span></span></button>`;
+    }).join('')}</div>
     <button class="btn pri block" data-act="buy" style="margin-top:16px;min-height:56px;font-size:17px">${esc(plan === 'yearly' ? t('trial') : t(plan))}</button>
     <p class="mute small" style="text-align:center;margin-top:10px">${esc(t('trialNote'))}</p>
     <div class="row" style="justify-content:center;margin-top:6px"><button class="btn ghost sm" data-act="restorePlus">${esc(t('restore'))}</button></div>`,
-  { full: true });
+  { full: true, key: 'plus' });
 }
 
 /** Geçmiş yılların yolculuğu (Sayfa+). */
@@ -83,11 +87,11 @@ register({
   dismissOffer() { markDismissed(source); closeSheet(); },
   closePlus() { track('paywall_close', { source }); closeSheet(); },
   pickPlan(el) { plan = el.dataset.p; render(); },
-  async buy() {
-    const r = await purchase(plan, prices);
+  async buy(el) {
+    const r = await whileBusy(el, () => purchase(plan, prices));
     if (r === 'ok') { closeSheet(); app.render(); toast(t('welcomePlus')); }
     else if (r === 'unavailable') toast(t('buyUnavailable'));
     else if (r === 'error') toast(t('buyError'));
   },
-  async restorePlus() { const ok = await restore(); toast(ok ? t('restored') : t('notRestored')); if (ok) { closeSheet(); app.render(); } }
+  async restorePlus(el) { const ok = await whileBusy(el, restore); toast(ok ? t('restored') : t('notRestored')); if (ok) { closeSheet(); app.render(); } }
 });

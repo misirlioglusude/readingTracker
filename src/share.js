@@ -122,7 +122,8 @@ export async function drawCard(kind, data, opt) {
   } else if (kind === 'month') {
     ctx.fillStyle = d.mute; ctx.font = `600 34px ${SANS}`;
     ctx.fillText(data.label, 140, 230);
-    ctx.fillStyle = d.ink; ctx.font = `700 150px ${SERIF}`;
+    ctx.fillStyle = d.ink; 
+    for (let sz = 140; ; sz -= 6) { ctx.font = `700 ${sz}px ${SERIF}`; if (sz <= 80 || ctx.measureText(data.minutesLabel).width <= W - 400) break; }   // "127 sa 45 dk" kurdeleye değmesin
     ctx.fillText(String(data.minutesLabel), 140, 420);
     ctx.fillStyle = d.mute; ctx.font = `500 36px ${SANS}`;
     ctx.fillText(data.minutesUnit, 140, 480);

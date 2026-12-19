@@ -5,7 +5,7 @@ import { app, register } from '../app.js';
 import { esc, openSheet, toast, bookColor, icon } from '../ui.js';
 import { DESIGNS, drawCard, shareCanvas } from '../share.js';
 import { isPremium, signatureShown } from '../premium.js';
-import { monthSummary } from '../lib/stats.js';
+import { monthSummary, fmtDuration } from '../lib/stats.js';
 import { canShow } from '../offers.js';
 import { isCancel } from '../native.js';
 
@@ -23,11 +23,10 @@ function cardData() {
   }
   if (kind === 'month') {
     const s = monthSummary(S, data.year, data.month);
-    const h = s.minutes / 60;
     return { labels, payload: {
       label: new Date(data.year, data.month, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }),
-      minutesLabel: h >= 1 ? (Math.round(h * 10) / 10).toLocaleString(locale()) : s.minutes,
-      minutesUnit: h >= 1 ? t('cHoursRead') : t('cMinutesRead'),
+      minutesLabel: fmtDuration(s.minutes, { min: t('min'), hr: t('hr') }, locale()),
+      minutesUnit: t('cTimeRead'),
       pages: s.pages, days: s.days, books: s.books.map((b) => ({ title: b.title, color: bookColor(b) }))
     } };
   }
@@ -57,7 +56,7 @@ function render() {
       <button class="switch${plus ? '' : ' locked'}" role="switch" aria-checked="${signatureShown()}" aria-label="${esc(t('signature'))}" data-act="toggleSignature"><i></i></button>
     </div>
     <div class="row" style="margin-top:16px"><button class="btn pri grow" data-act="shareNow">${icon.share} ${esc(t('shareCard'))}</button>
-    <button class="btn" data-act="closeSheet">${esc(t('close'))}</button></div>`);
+    <button class="btn" data-act="closeSheet">${esc(t('close'))}</button></div>`, { key: 'card' });
   redraw();
 }
 

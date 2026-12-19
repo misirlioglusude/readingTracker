@@ -56,7 +56,7 @@ export function normKey(s) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-const isbnKey = (v) => String(v || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+export const isbnKey = (v) => String(v || '').replace(/[^0-9Xx]/g, '').toUpperCase();
 
 /** Kitaplıktaki kitaplar için tekrar denetimi: aynı ISBN ya da aynı başlık + (aynı yazar veya yazarı boş). */
 function dupIndex(books) {

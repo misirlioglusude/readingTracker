@@ -31,8 +31,12 @@ const coversState = (lang) => {
 const heatCells = (page) => page.locator('.heat button');
 
 /** Senaryolar: state(lang) → veri, act(page) → ekrana getiren adımlar, sheet: alttan açılan sayfa görüntülenir. */
+const SYNCED = () => ({ userId: 'u', email: 'uzun.bir.eposta.adresi.ornegi@example.com', token: 'x'.repeat(43), epoch: null, cursor: 0, rows: {}, dirty: {}, del: {}, parked: {}, lastAt: 0 });
 const SC = {
   welcome: { state: (l) => seed({ onboarded: false, books: [], sessions: [] }, l) },
+  welcome_book: { state: (l) => seed({ onboarded: false, onbStep: 2, books: [], sessions: [], current: null }, l) },
+  welcome_book_added: { state: (l) => seed({ onboarded: false, onbStep: 2, sessions: [] }, l) },
+  welcome_remind: { state: (l) => seed({ onboarded: false, onbStep: 3, sessions: [] }, l) },
   today: { state: (l) => seed({}, l) },
   today_nobook: { state: (l) => seed({ books: [], sessions: [], current: null }, l) },
   today_noquotes: { state: (l) => { const s = seed({}, l); s.books.forEach((b) => { b.quotes = []; }); return s; } },
@@ -83,11 +87,26 @@ const SC = {
     await wait(p, 300); if (await p.locator('[data-act=confirmYes]').count()) await p.click('[data-act=confirmYes]'); await wait(p, 450); } },   // çift dokunma koruması (350 ms) bitsin
   undo_confirm: { state: (l) => seed({}, l), act: async (p) => {
     await SC.settings_undo.act(p); await p.click('[data-act=undoRestore]'); await wait(p); }, sheet: true },
+  account_signup: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=signup]'); await wait(p); }, sheet: true },
+  account_login_error: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.fill('#accE', 'yanlis'); await p.click('#accForm [type=submit]'); await wait(p); }, sheet: true },
+  account_reset: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.click('[data-mode=forgot]'); await p.click('[data-mode=reset]'); await wait(p); }, sheet: true },
+  account_signed: { state: (l) => seed({ sync: SYNCED() }, l), act: go('settings') },
+  account_delete: { state: (l) => seed({ sync: SYNCED() }, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=delete]'); await wait(p); }, sheet: true },
+  account_logout: { state: (l) => seed({ sync: SYNCED() }, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=accLogout]'); await wait(p); }, sheet: true },
   reset_confirm: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=reset]'); await wait(p); }, sheet: true },
   paywall: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); }, sheet: true },
   paywall_scrolled: { state: (l) => seed({}, l), fixedH: 640, act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); await p.evaluate(() => { document.getElementById('sheet').scrollTop = 99999; }); } },
   offer: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.offer('streak_risk')"); await wait(p); }, sheet: true },
   card: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.openCard('quote', { bookId: 'b1', quoteId: 'q1' })"); await wait(p, 1200); }, sheet: true },
+  recs: { state: (l) => seed({}, l), act: async (p) => {
+    const code = (await p.evaluate(() => document.documentElement.lang)) === 'tr' ? 'tur' : 'eng';
+    const T = ['Huzur', 'Muvaffakiyetsizleştiricileştiriveremeyebileceklerimizdenmişsinizcesine', 'Yer Demir Gök Bakır: Uzun Alt Başlıklı Bir Baskı, Önsöz ve Notlarıyla Birlikte'];
+    await p.route('https://openlibrary.org/**', (r) => r.fulfill({ json: { docs: T.map((title, i) => ({ title, author_name: ['Yazar ' + i], number_of_pages_median: 300, cover_i: i + 1, editions: { docs: [{ title, language: [code] }] } })) } }));
+    await go('library')(p); await p.click('[data-act=openRecs]'); await p.waitForSelector('.recs, .empty'); await wait(p); }, sheet: true },
+  recs_loading: { state: (l) => seed({}, l), act: async (p) => {
+    await p.route('https://openlibrary.org/**', () => { /* yanıt yok: bekleme görünümü */ });
+    await go('library')(p); await p.click('[data-act=openRecs]'); await wait(p, 700); }, sheet: true },
+  recs_off: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openRecs]'); await p.waitForSelector('#sheet .empty'); await wait(p); }, sheet: true },
   add: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, 'app.openAdd()'); await wait(p); }, sheet: true },
   goodreads: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=goodreadsGuide]'); await wait(p); }, sheet: true }
 };
