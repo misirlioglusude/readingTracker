@@ -63,7 +63,7 @@ export async function layoutProblems(page) {
     const W = document.documentElement.clientWidth, out = [];
     for (const el of document.querySelectorAll('#view *, #sheet *')) {
       const r = el.getBoundingClientRect();
-      if (!r.width || getComputedStyle(el).position === 'fixed' || el.closest('.chips:not(.wrap):not(.seg)') || el.closest('.shelf')) continue;
+      if (!r.width || getComputedStyle(el).position === 'fixed' || el.closest('.chips:not(.wrap):not(.seg)') || el.closest('.shelf') || el.closest('.slide[aria-hidden=true]')) continue;
       if (r.right > W + 1 || r.left < -1) { out.push('taşma: ' + (el.className && el.className.baseVal === undefined ? el.className : el.tagName)); break; }
     }
     for (const e of document.querySelectorAll('.cover .ct')) if (e.scrollWidth > e.clientWidth + 1) out.push('kapak kesik: ' + e.textContent.slice(0, 20));
@@ -100,7 +100,7 @@ export function seed(o = {}, lang = 'tr') {
   for (let d = 23; d <= 60; d += 2) sessions.push({ id: 't' + d, bookId: 'b2', start: at(d), end: at(d) + 30 * 6e4, min: 30, from: d, to: d + 8 });
   return Object.assign({
     v: 2, lang, goalMin: 20, yearGoal: 24, remind: { on: false, time: '21:30' }, theme: 'paper', cardDesign: 'defter', cardSignature: true,
-    books, sessions, timer: { bookId: null, startedAt: 0, accum: 0, running: false, firstStartedAt: 0 }, current: 'b1', onboarded: true,
+    books, sessions, timer: { bookId: null, startedAt: 0, accum: 0, running: false, firstStartedAt: 0 }, current: 'b1', onboarded: true, introSeen: true, guest: true,
     installedAt: at(90), premium: { active: false, plan: null, until: null, dev: false }, freezes: [], freezeUse: {}, scans: {},
     offers: { lastShownAt: now, shown: {}, dismissed: {} }, events: []
   }, o);

@@ -6,5 +6,6 @@
     "LocalNotifications": {
       "iconColor": "#C2412F"
     }
-  }
+  },
+  "backgroundColor": "#F4EDE1"
 }

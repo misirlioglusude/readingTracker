@@ -11,13 +11,18 @@ import { applyTheme, watchSystemTheme } from './themes.js';
 import { isPremium, autoFreeze, refreshEntitlement } from './premium.js';
 import { evaluatePassive, canShow } from './offers.js';
 import { byDay } from './lib/stats.js';
+import { keyboardInset, visibleTop } from './lib/keyboard.js';
 import { onResume } from './native.js';
+import { startSync, syncNow } from './sync.js';
 
 import * as today from './screens/today.js';
 import * as library from './screens/library.js';
 import * as stats from './screens/stats.js';
 import * as settings from './screens/settings.js';
 import * as welcome from './screens/welcome.js';
+import { paintState, authView, authKey } from './screens/account.js';
+import { stage } from './access.js';
+import './screens/recommend.js';
 import { sheetBook } from './screens/book.js';
 import { showOffer, showPaywall, showJourney } from './screens/paywall.js';
 import { openCard } from './screens/cards.js';
@@ -29,16 +34,25 @@ function renderNav(hidden) {
   const nav = $('#nav');
   nav.classList.toggle('hidden', hidden);
   nav.setAttribute('aria-label', t('tabs'));
-  nav.innerHTML = `<div>${TABS.map((k) => `<button data-tab="${k}"${app.tab === k ? ' aria-current="page"' : ''}>${icon[k]}${t(k)}</button>`).join('')}</div>`;
+  // Düğmeler bir kez çizilir, sonra yalnız seçili sekme değişir: cam damla yeni sekmeye kayabilsin.
+  if (nav.dataset.lang !== S.lang) {
+    nav.dataset.lang = S.lang;
+    nav.innerHTML = `<div>${TABS.map((k) => `<button data-tab="${k}">${icon[k]}${t(k)}</button>`).join('')}</div>`;
+  }
+  nav.firstElementChild.style.setProperty('--i', TABS.indexOf(app.tab));
+  for (const b of nav.querySelectorAll('[data-tab]')) if (b.dataset.tab === app.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
 }
 
 app.render = () => {
   document.documentElement.lang = S.lang;
   applyTheme(isPremium());
-  const onboarding = !S.onboarded;
-  renderNav(onboarding);
-  $('#view').innerHTML = onboarding ? welcome.view() : SCREENS[app.tab].view();
-  if (!onboarding && app.tab === 'today') today.tick();
+  const at = stage();   // tanıtım → giriş/kayıt → kurulum → uygulama (lib/access.js)
+  renderNav(at !== 'app');
+  // Yarım yazılmış form ve tanıtımda gelinen sayfa, uygulama öne gelince kaybolmasın.
+  const shown = { auth: ['#authPage', authKey], intro: ['#introPage', welcome.introKey] }[at];
+  if (shown && ($(shown[0]) || { dataset: {} }).dataset.k === shown[1]()) return;
+  $('#view').innerHTML = { intro: welcome.introView, auth: authView, setup: welcome.view, app: SCREENS[app.tab].view }[at]();
+  if (at === 'app' && app.tab === 'today') today.tick();
 };
 app.go = (tab) => { app.tab = tab; closeSheet(); app.render(); window.scrollTo(0, 0); };
 app.openBook = (id) => sheetBook(id);
@@ -76,14 +90,29 @@ document.addEventListener('submit', (e) => {
   const fn = actions['submit_' + e.target.id];
   if (fn) fn(e.target, e);
 });
+document.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('slides')) welcome.introScrolled(e.target); }, true);
+// Klavye açılınca alttan açılan sayfa klavyenin üstünde durur; yazılan alan görünür kalır.
+let kb = 0, vt = 0;
+function onViewport() {
+  const n = keyboardInset(window.innerHeight, window.visualViewport);
+  const top = visibleTop(window.visualViewport);
+  if (top !== vt) { vt = top; document.documentElement.style.setProperty('--vt', `${top}px`); }
+  if (n === kb) return;
+  const opened = !kb; kb = n;
+  document.documentElement.style.setProperty('--kb', `${n}px`);
+  const a = document.activeElement;
+  if (n && opened && a && $('#sheet').contains(a)) a.scrollIntoView({ block: 'nearest' });
+}
+if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, onViewport);
+
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen()) { closeSheet(); app.render(); } });
 
 /* ---------- sayaç: yalnız Bugün ekranında ve çalışırken saniyede bir ---------- */
-setInterval(() => { if (S.timer.running && app.tab === 'today' && S.onboarded) today.tick(); }, 1000);
+setInterval(() => { if (S.timer.running && app.tab === 'today' && stage() === 'app') today.tick(); }, 1000);
 
 /* ---------- açılış ve öne gelme kontrolleri ---------- */
 function checks() {
-  if (!S.onboarded) return;
+  if (stage() !== 'app') return;
   const saved = autoFreeze(byDay(S.sessions));
   if (saved) toast(t('freezeSaved', { n: saved }));
   if (sheetOpen()) return;
@@ -94,9 +123,15 @@ function checks() {
 async function boot() {
   await load();
   app.render();
+  $('#boot').remove();
   refreshEntitlement().then(() => app.render());
   checks();
-  onResume(() => { app.render(); checks(); });
+  onResume(() => { app.render(); checks(); syncNow(); });
+  startSync({
+    calm: () => S.onboarded && !sheetOpen() && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName),
+    changed: () => { app.render(); if (S.remind.on) settings.scheduleReminder({ quiet: true }); },
+    state: paintState
+  });
   watchSystemTheme(() => applyTheme(isPremium()));
   // Sayfa kapanırken son durumu yaz (sayaç başlangıç zamanı zaten kayıtlı).
   window.addEventListener('pagehide', save);

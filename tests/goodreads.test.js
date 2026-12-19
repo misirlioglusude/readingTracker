@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { importGoodreads, isGoodreadsCSV, detectImportFile, planGoodreadsImport, normKey } from '../src/lib/goodreads.js';
-import { parseCSV, toCSV } from '../src/lib/csv.js';
+import { parseCSV } from '../src/lib/csv.js';
 
 const CSV = `Book Id,Title,Author,ISBN,ISBN13,My Rating,Number of Pages,Date Read,Date Added,Exclusive Shelf
 1,"Dune, Part One",Frank Herbert,"=""0441013597""","=""9780441013593""",5,612,2024/03/02,2023/12/01,read
@@ -30,7 +30,7 @@ describe('Goodreads aktarımı', () => {
 
 describe('CSV', () => {
   it('tırnak, virgül ve yeni satır', () => {
-    const txt = toCSV(['a', 'b'], [['x, "y"', 'satır\niki']]);
+    const txt = 'a,b\n"x, ""y""","satır\niki"';
     expect(parseCSV(txt)).toEqual([['a', 'b'], ['x, "y"', 'satır\niki']]);
   });
 });

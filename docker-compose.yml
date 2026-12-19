@@ -1,0 +1,22 @@
+# Yerel veritabanı (yalnız bu Mac). Komutlar: npm run db:up · db:down (veri kalır) · db:backup
+# Şifreler .env'de (npm run db:up ilk çalışmada üretir). Veriyi SİLEN komut: docker compose down -v
+name: sayfa
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sayfa
+      POSTGRES_USER: sayfa_admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?.env içinde yok; npm run db:up çalıştır}
+    ports:
+      - "127.0.0.1:5432:5432"   # ağdaki başka cihazlara kapalı
+    volumes:
+      - db:/var/lib/postgresql   # 18 sürümünden beri doğru yol bu (…/data değil)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sayfa_admin -d sayfa -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db:

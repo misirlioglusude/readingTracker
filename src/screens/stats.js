@@ -4,11 +4,15 @@ import { S } from '../store.js';
 import { t, locale, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, bookColor, ribbonSvg, icon, fmtNum, openSheet } from '../ui.js';
-import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, shelfLayout, daySessions, weekDays, goalPace } from '../lib/stats.js';
+import { pagesOf, byDay, bestStreak, streak, speed, finishedIn, finishedByYear, monthCompare, monthParts, monthLine, fmtDuration, shelfLayout, daySessions, weekDays, goalPace } from '../lib/stats.js';
 import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
+import { limited } from '../access.js';
+import { lockedHtml } from './account.js';
 
 export function view() {
+  if (limited()) return `<h1 class="h1">${esc(t('stats'))}</h1>
+    <section class="card"><p class="serif" style="font-size:22px;margin-bottom:6px">${esc(t('lockStatsT'))}</p>${lockedHtml('lockStats')}</section>`;
   const now = new Date(), y = now.getFullYear();
   const m = byDay(S.sessions);
   const doneY = finishedIn(S.books, y);
@@ -31,11 +35,11 @@ export function view() {
   // Geçen ay: son tamamlanmış ay, önceki ayla (iki ayda da okuma varsa) karşılaştırmalı
   const cmp = monthCompare(S);
   const mName = (yy, mm) => new Date(yy, mm, 1).toLocaleDateString(locale(), { month: 'long' });
-  const UL = { min: t('min'), hr: t('hr'), pages: t('cPages'), books: t('cBooks'), page: t('cPage'), book: t('cBook') };
+  const UL = { min: t('min'), hr: t('hr'), pages: t('cPages'), books: t('cBooks'), page: t('cPage'), book: t('cBook'), more: t('cmpMore'), less: t('cmpLess'), same: t('cmpSame') };
   const cmpHtml = cmp.empty ? '' : `<section class="card" aria-label="${esc(mName(cmp.year, cmp.month) + ': ' + monthLine(cmp, UL, locale()))}">
       <div class="between"><p class="serif" style="font-size:20px">${esc(mName(cmp.year, cmp.month))}</p>
         ${cmp.delta ? `<p class="mute small">${esc(t('vsMonth', { m: mName(cmp.prevYear, cmp.prevMonth) }))}</p>` : ''}</div>
-      <p class="mline" aria-hidden="true">${monthParts(cmp, UL, locale()).map((x, i, all) => `<span><b>${esc(x.value)}</b>${x.delta ? ` <span class="mute">(${esc(x.delta)})</span>` : ''}${i < all.length - 1 ? '<span class="mute"> ·</span>' : ''}</span>`).join(' ')}</p>
+      <div class="mrows" aria-hidden="true">${monthParts(cmp, UL, locale()).map((x) => `<p><b>${esc(x.value)}</b>${x.delta ? `<span class="mute small">${esc(x.delta)}</span>` : ''}</p>`).join('')}</div>
     </section>`;
 
   // 18 haftalık takvim
@@ -70,8 +74,8 @@ export function view() {
       ${shelves}
       ${lay.per > 1 ? `<p class="mute small" style="margin:8px 0 10px">${esc(t('shelfPer', { n: lay.per }))}</p>` : ''}
     </section>
-    <div class="grid3">
-      <div class="stat"><b>${fmtNum(minY / 60, S.lang)} ${esc(t('hr'))}</b><span>${esc(t('hoursYear'))}</span></div>
+    <div class="grid3 first">
+      <div class="stat"><b class="dur">${esc(fmtDuration(minY, UL, locale()))}</b><span>${esc(t('hoursYear'))}</span></div>
       <div class="stat"><b>${sp ? fmtNum(sp, S.lang) : '–'}</b><span>${esc(t('speed'))}</span></div>
       <div class="stat"><b>${Math.max(bestStreak(m, S.freezes), streak(m, S.freezes))}</b><span>${esc(t('best'))}</span></div>
     </div>

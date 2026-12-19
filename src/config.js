@@ -7,5 +7,17 @@
  */
 export const SHARE_URL = 'https://example.com/sayfa';
 
+/**
+ * Sayfa+ ekranında, mağaza fiyatı gelene kadar görünen fiyatlar (dil → para birimi ve tutarlar).
+ * GEÇİCİ: App Store Connect / Play Console'da ürünler açılırken AYNI tutarlar girilmeli. Mağaza fiyatı gelince o gösterilir.
+ */
+export const DEFAULT_PRICES = {
+  tr: { currency: 'TRY', monthly: 49.99, yearly: 299.99, lifetime: 699.99 },
+  en: { currency: 'USD', monthly: 2.99, yearly: 17.99, lifetime: 39.99 }
+};
+
 /** Goodreads "Import and export" sayfası: Export Library düğmesi burada. */
 export const GOODREADS_EXPORT_URL = 'https://www.goodreads.com/review/import';
+
+/** Hesap sunucusu (server/README.md). Boşsa hesap ve eşitleme tamamen kapalı: uygulama ağa hiç istek atmaz. */
+export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');

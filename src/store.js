@@ -1,7 +1,8 @@
 // Uygulama durumu ve kalıcılık. Tek bir JSON belge: telefonda Capacitor Preferences, tarayıcıda localStorage.
-// Hesap yok, sunucu yok: veri cihazda kalır. (Premium'da otomatik bulut yedeği: bkz. CLAUDE.md)
+// Telefondaki kopya asıldır. Hesap varsa (S.sync) değişiklikler işaretlenir ve src/sync.js arka planda eşitler.
 import { Preferences } from './native.js';
 import { SORTS } from './lib/library.js';
+import { noteChanges } from './lib/sync.js';
 
 const KEY = 'sayfa.v2';
 const OLD_KEY = 'sayfa.v1';
@@ -24,14 +25,18 @@ export function fresh() {
     sessions: [],
     timer: { bookId: null, startedAt: 0, accum: 0, running: false, firstStartedAt: 0 },
     current: null,
+    introSeen: false,         // tanıtım geçildi mi (açılış sırası: lib/access.js)
+    guest: false,             // giriş ekranında "Hesapsız devam et" seçildi
     onboarded: false,
+    onbStep: 1,               // karşılamada kalınan adım (1 hedef · 2 kitap · 3 hatırlatma); onboarded olunca kullanılmaz
     installedAt: Date.now(),
     premium: { active: false, plan: null, until: null, dev: false },
     freezes: [],              // seri koruyucunun kurtardığı günler (YYYY-MM-DD)
     freezeUse: {},            // ay → kullanılan koruyucu sayısı
     scans: {},                // ay → sayfa tarama sayısı
     offers: { lastShownAt: 0, shown: {}, dismissed: {} },
-    events: []
+    events: [],
+    sync: null                // hesap ve eşitleme durumu (lib/sync.js newSync)
   };
 }
 
@@ -42,8 +47,8 @@ const num = (x, d = 0) => (Number.isFinite(+x) && x !== '' && x !== null ? +x : 
 const STATUSES = ['reading', 'tbr', 'done', 'dnf'];
 
 /**
- * Eski sürüm verisini / yedeği şemaya taşır. Var olan geçerli alanlara DOKUNMAZ (dışa aktar → geri yükle birebir
- * aynı kalsın); yalnız eksik ya da bozuk alanları doldurur. Bilinmeyen alanlar korunur (yeni sürümün yedeği de açılır).
+ * Eski sürüm verisini şemaya taşır. Var olan geçerli alanlara DOKUNMAZ; yalnız eksik ya da bozuk alanları doldurur.
+ * Bilinmeyen alanlar korunur.
  */
 export function migrate(o) {
   const f = fresh();
@@ -53,7 +58,9 @@ export function migrate(o) {
   for (const k of ['shown', 'dismissed']) if (!isObj(s.offers[k])) s.offers[k] = {};
   for (const k of ['books', 'sessions', 'freezes', 'events']) if (!Array.isArray(s[k])) s[k] = [];
   for (const k of ['freezeUse', 'scans']) if (!isObj(s[k])) s[k] = {};
+  if (!isObj(s.sync) || !s.sync.userId || !['rows', 'dirty', 'del', 'parked'].every((k) => isObj(s.sync[k]))) s.sync = null;
   if (o.onboarded === undefined) s.onboarded = s.books.length > 0;
+  if (![1, 2, 3].includes(s.onbStep)) s.onbStep = 1;
   s.goalMin = Math.max(1, num(s.goalMin, 20));
   if (!SORTS.includes(s.libSort)) s.libSort = 'recent';
   s.yearGoal = Math.max(1, num(s.yearGoal, 24));
@@ -81,18 +88,6 @@ export function migrate(o) {
   return s;
 }
 
-/**
- * Geri yüklenecek yedek geçerli mi? Geçersizse neden (metin), geçerliyse null.
- * Bozuk dosya mevcut veriye ASLA dokunmamalı: replace() önce bunu sorar.
- */
-export function validateBackup(j) {
-  if (!isObj(j)) return 'not an object';
-  if (!Array.isArray(j.books)) return 'no books';
-  if (j.books.some((b) => !isObj(b) || typeof b.title !== 'string' || !b.title.trim())) return 'bad book';
-  if (j.sessions !== undefined && (!Array.isArray(j.sessions) || j.sessions.some((x) => !isObj(x) || !Number.isFinite(+x.start)))) return 'bad session';
-  return null;
-}
-
 /* ---------- kalıcılık ----------
  * Telefonda iki depo var: Preferences (asıl; iOS localStorage'ı yer darlığında silebilir) ve localStorage (eşzamanlı).
  * Her kayıtla birlikte ayrı anahtarda zaman damgası tutulur; açılışta hangisi daha yeniyse o okunur.
@@ -100,64 +95,11 @@ export function validateBackup(j) {
  */
 const STAMP = KEY + '.at';
 const CORRUPT_KEY = KEY + '.corrupt';
-export const BEFORE_RESTORE_KEY = KEY + '.before-restore';
+const OLD_COPY_KEY = KEY + '.before-restore';   // eski sürümün geri yükleme kopyası; yalnız reset() temizler
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* yoksay */ } }
-
-/* ---------- son geri yüklemeyi geri alma ----------
- * Geri yüklemeden hemen önceki veri { at, state } olarak saklanır (bellekte + iki depoda). Yalnız SON geri yükleme
- * geri alınabilir: yeni geri yükleme kopyanın üzerine yazar, "Tüm verileri sil" ve geri alma kopyayı siler.
- * Eski sürümün kopyası (yalnız state, tarihsiz) da okunur.
- */
-let beforeRestore = null;   // { at:number|null, state:object }
-
-export function parseBeforeRestore(raw) {
-  if (!raw) return null;
-  try {
-    const o = JSON.parse(raw);
-    const w = isObj(o) && isObj(o.state) ? o : { at: null, state: o };
-    return validateBackup(w.state) ? null : { at: Number.isFinite(w.at) ? w.at : null, state: w.state };
-  } catch (e) { return null; }
-}
-
-function storeBeforeRestore(v) {
-  beforeRestore = v;
-  const P = Preferences();
-  if (v) {
-    const j = JSON.stringify(v);
-    lsSet(BEFORE_RESTORE_KEY, j);
-    if (P) P.set({ key: BEFORE_RESTORE_KEY, value: j }).catch(() => {});
-  } else {
-    lsDel(BEFORE_RESTORE_KEY);
-    if (P) P.remove({ key: BEFORE_RESTORE_KEY }).catch(() => {});
-  }
-}
-
-/** Geri alınabilecek geri yükleme var mı? Varsa onay penceresi için özet; veriye dokunmaz. */
-export function restoreUndoInfo() {
-  if (!beforeRestore) return null;
-  const st = beforeRestore.state;
-  return { at: beforeRestore.at, books: st.books.length, sessions: (st.sessions || []).length, curBooks: S.books.length, curSessions: S.sessions.length };
-}
-
-/**
- * Son geri yüklemeyi geri alır: veri, geri yüklemeden hemen önceki hâline döner (birebir). Sayfa+ durumu ve
- * çalışan sayaç cihazdakinden gelir (replace ile aynı kural). Tek kullanımlık. Yalnız kullanıcı onayından sonra çağır.
- * @returns geri alındıysa true
- */
-export function undoRestore() {
-  if (!beforeRestore || validateBackup(beforeRestore.state)) return false;
-  const s = migrate(JSON.parse(JSON.stringify(beforeRestore.state)));
-  s.premium = S.premium;
-  s.timer = S.timer;
-  if (s.timer.bookId && !s.books.some((b) => b.id === s.timer.bookId)) s.timer = fresh().timer;
-  S = s;
-  save();
-  storeBeforeRestore(null);
-  return true;
-}
 
 /** Depolardan okunan adaylar arasından en yeni geçerli kaydı seçer. Saf: tests/store.test.js */
 export function pickStored(cands) {
@@ -184,9 +126,6 @@ export async function load() {
   }
   cands.push({ raw: lsGet(KEY) || lsGet(OLD_KEY), at: lsGet(STAMP) });
   const { data, corrupt } = pickStored(cands);
-  let br = null;
-  if (P) { try { br = (await P.get({ key: BEFORE_RESTORE_KEY })).value; } catch (e) { /* yoksay */ } }
-  beforeRestore = parseBeforeRestore(br || lsGet(BEFORE_RESTORE_KEY));
   if (corrupt.length) {
     lsSet(CORRUPT_KEY, corrupt[0]);
     if (P) P.set({ key: CORRUPT_KEY, value: corrupt[0] }).catch(() => {});
@@ -195,42 +134,29 @@ export async function load() {
   return S;
 }
 
+/** Kayıttan sonra haber verilecekler (sync.js bağlanır; store ağ bilmez). */
+export const hooks = { saved: null };
+
 export function save() {
+  if (S.sync) noteChanges(S);
   const j = JSON.stringify(S);
   const at = String(Date.now());
   if (lsSet(KEY, j)) lsSet(STAMP, at);
   const P = Preferences();
   if (P) P.set({ key: KEY, value: j }).then(() => P.set({ key: STAMP, value: at })).catch(() => {});
+  if (hooks.saved) hooks.saved();
 }
 
-/**
- * Yedeği geri yükler. Geçersiz yedekte hata atar ve mevcut veriye dokunmaz.
- * Sayfa+ durumu ve çalışan sayaç cihazdakinden gelir (yedekteki "premium" alanına güvenilmez; eski sayaç saatler sonra açılmaz).
- * Mevcut veri önce BEFORE_RESTORE_KEY'e kopyalanır (undoRestore ile geri alınabilir).
- */
-export function replace(next) {
-  const why = validateBackup(next);
-  if (why) throw new Error('invalid backup: ' + why);
-  const s = migrate(JSON.parse(JSON.stringify(next)));
-  s.premium = S.premium;
-  s.timer = S.timer;
-  if (s.timer.bookId && !s.books.some((b) => b.id === s.timer.bookId)) s.timer = fresh().timer;
-  // Geri yükleme kurulumu geri almaz: dosyada 'onboarded' yoksa (eski/elle yapılmış yedek) cihazdaki durum geçerli
-  // (yoksa kitapsız yedek kullanıcıyı Ayarlar'dan karşılama ekranına atıyordu).
-  if (next.onboarded === undefined) s.onboarded = S.onboarded || s.books.length > 0;
-  storeBeforeRestore({ at: Date.now(), state: JSON.parse(JSON.stringify(S)) });   // yalnız son geri yükleme geri alınabilir
-  S = s;
-  save();
-}
-
-/** Tüm verileri siler. Dil ve satın alınmış Sayfa+ korunur (satın alım kullanıcı verisi değil, mağazanın kaydı). */
+/** Bu telefondaki tüm verileri siler; hesap bağlıysa telefon hesaptan ayrılır, hesaptaki defter SİLİNMEZ. Dil ve satın alınmış Sayfa+ korunur (satın alım kullanıcı verisi değil, mağazanın kaydı). */
 export function reset(keepLang = true) {
   const l = S.lang, p = S.premium;
   S = fresh();
   if (keepLang) S.lang = l;
   S.premium = p;
   save();
-  storeBeforeRestore(null);   // silinen verinin geri yükleme kopyası da kalmaz (geri al seçeneği kalkar)
+  lsDel(OLD_COPY_KEY);
+  const P = Preferences();
+  if (P) P.remove({ key: OLD_COPY_KEY }).catch(() => {});
 }
 
 /**

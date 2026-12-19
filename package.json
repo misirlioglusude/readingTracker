@@ -13,16 +13,35 @@
     "ios": "npm run cap:sync && npx cap open ios",
     "android": "npm run cap:sync && npx cap open android",
     "e2e": "node scripts/e2e.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "db:up": "node server/db-up.mjs",
+    "db:down": "docker compose stop",
+    "db:backup": "node server/backup.mjs",
+    "test:server": "npm --prefix server test",
+    "server": "node server/index.mjs",
+    "e2e:sync": "node scripts/e2e-sync.mjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "playwright": "^1.66.0",
     "vite": "^6.0.0",
     "vitest": "~4.1.12"
   },
   "dependencies": {
+    "@capacitor-mlkit/barcode-scanning": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/camera": "^9.0.1",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/newsreader": "^5.3.1",
+    "@pantrist/capacitor-plugin-ml-kit-text-recognition": "^9.0.0",
+    "@revenuecat/purchases-capacitor": "^15.4.0",
     "qrcode": "^1.5.4"
   }
 }

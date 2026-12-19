@@ -11,7 +11,7 @@ export const THEMES = [
   { id: 'rose', free: false, swatch: ['#f6ebe8', '#b8475b'] }
 ];
 
-const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 export function resolvedTheme(premium) {
   let id = S.theme;

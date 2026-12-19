@@ -20,11 +20,13 @@ async function recognize(base64) {
   return lines;
 }
 
-/** @returns satır listesi; kullanıcı vazgeçerse null */
-export async function scanPage() {
+/** @param onPhoto fotoğraf çekildi, metin tanıma başlıyor (bekleme göstergesi için)
+ *  @returns satır listesi; kullanıcı vazgeçerse null */
+export async function scanPage(onPhoto = () => {}) {
   const cam = Camera();
   const photo = await cam.getPhoto({ resultType: 'base64', source: 'CAMERA', quality: 85, correctOrientation: true });
   if (!photo || !photo.base64String) return null;
+  onPhoto();
   // Kamera hatası (izin/iptal) ile metin tanıma hatasını ayır: ekranda farklı mesaj.
   try { return await recognize(photo.base64String); } catch (e) { const err = new Error('ocr'); err.cause = e; throw err; }
 }

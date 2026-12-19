@@ -35,31 +35,79 @@ async function run() {
 
   // Karşılama → kitap ekle (arama internetsiz: mesaj; elle ekleme çalışır)
   await appCall(page, "st.S.lang = 'tr'; st.save(); app.render();");
-  await tap('[data-act=begin]');
+  check('ilk ekran tanıtım, alt menü yok', (await page.locator('.slide').count()) === 5 && !(await page.isVisible('#nav')));
+  const dot = () => page.evaluate(() => [...document.querySelectorAll('.dots i')].findIndex((d) => d.classList.contains('on')) + 1);
+  const left = () => page.evaluate(() => { const b = document.querySelector('.slides'); return Math.round(b.scrollLeft / b.clientWidth * 100) / 100 + 1; });
+  await page.click('#introBtn'); await page.click('#introBtn'); await page.waitForTimeout(900);
+  check('tanıtım: "Devam" bir sayfa ilerler, çift dokunma sayfa atlamaz', (await dot()) === 2 && (await left()) === 2, `${await dot()} ${await left()}`);
+  await page.mouse.move(195, 300); await page.mouse.wheel(390, 0); await page.waitForTimeout(900);
+  check('tanıtım: kaydırınca nokta ve okunan sayfa değişir', (await dot()) === 3 && (await left()) === 3 && (await page.locator('.slide[aria-hidden=false]').count()) === 1, `${await dot()} ${await left()}`);
+  await page.mouse.wheel(-390, 0); await page.waitForTimeout(900);
+  check('tanıtım: geri kaydırılır', (await dot()) === 2);
+  await appCall(page, 'app.render()');
+  check('tanıtım: ekran tazelenince sayfa korunur', (await left()) === 2);
+  for (let i = 0; i < 3; i++) { await page.click('#introBtn'); await page.waitForTimeout(900); }
+  check('tanıtım: son sayfada Başla var, Atla yok', (await dot()) === 5 && (await page.innerText('#introBtn')) === 'Başla' && !(await page.isVisible('#introSkip')));
+  await tap('#introBtn');
+  check('tanıtımdan sonra giriş/kayıt sayfası', (await page.locator('#authPage #accForm').count()) === 1 && !(await page.isVisible('#nav')));
+  await page.fill('#accE', 'yarim@exa'); await appCall(page, 'app.render()');
+  check('giriş sayfası: ekran tazelenince yazılan silinmez', (await page.inputValue('#accE')) === 'yarim@exa');
+  await tap('[data-act=accOpen][data-mode=login]');
+  check('giriş sekmesi: yazılan e-posta taşınır, seçili sekme doğru', (await page.inputValue('#accE')) === 'yarim@exa' && (await page.getAttribute('#authPage [data-mode=login]', 'aria-pressed')) === 'true');
+  await page.reload(); await page.waitForSelector('#authPage');
+  check('kapatıp açınca tanıtım yinelenmez', true);
+  await tap('[data-act=accGuest]');
+  await tap('[data-act=pickGoal][data-v="30"]');
+  await tap('[data-act=onbNext]');
+  await page.reload(); await page.waitForSelector('[data-act=onbSkip]');
+  check('karşılama: kapatıp açınca aynı adım, hedef duruyor', (await S(page)).goalMin === 30);
+  await tap('[data-act=add]');
   await page.fill('#q', 'Şeker Portakalı'); await page.press('#q', 'Enter');
-  await page.waitForFunction(() => !document.getElementById('res').textContent.includes('…'));
+  await page.waitForFunction(() => document.getElementById('res').textContent && !document.querySelector('#res .loader'));
   check('arama internetsiz: açık mesaj', (await page.textContent('#res')).length > 10);
   await page.fill('#ft', 'Şeker Portakalı'); await page.fill('#fa', 'José Mauro de Vasconcelos'); await page.fill('#fp', '200');
   await tap('#mf button.pri');
   check('elle kitap eklendi (Türkçe başlık)', (await S(page)).books[0]?.title === 'Şeker Portakalı');
 
+  await tap('[data-act=onbNext]');
+  check('karşılama: saat 3. adımda, örnek bildirim seçilen hedefle', (await page.innerText('#view')).includes('30 dakikanı'));
+  await page.fill('#onbT', '07:45');
+  check('karşılama: başka saat seçilince hazır saat seçili kalmaz', (await S(page)).remind.time === '07:45' && (await page.locator('[data-act=onbTime][aria-pressed=true]').count()) === 0);
+  await tap('[data-act=onbNoRemind]');
+  check('karşılama bitti: Bugün ekranı, hatırlatma kapalı', (await page.locator('#dig').count()) === 1 && (await S(page)).remind.on === false);
+
   // Sayaç: başlat, 30 dk geçmiş gibi, uygulamayı kapat/aç, duraklat/devam, Bitir, çift kaydet
   await appCall(page, "app.go('today')");
   await tap('[data-act=start]');
+  check('Başlat: bildirim', (await page.textContent('#toast')).includes('İyi okumalar') && (await page.isVisible('#toast')));
   await appCall(page, 'st.S.timer.startedAt -= 30 * 60000; st.S.timer.firstStartedAt -= 30 * 60000; st.save();');
   await page.reload(); await page.waitForSelector('#dig');
   await page.waitForTimeout(300);
   const dig = await page.textContent('#dig');
   check('yeniden açılınca sayaç kaldığı yerden (≈30:00)', /^3[01]:\d\d$/.test(dig), dig);
   await tap('[data-act=pause]');
+  check('Duraklat: bildirim', (await page.textContent('#toast')).includes('Mola'));
   await tap('[data-act=start]');
   await appCall(page, 'st.S.timer.startedAt -= 5 * 60000;');
   await tap('[data-act=stop]');
   check('duraklat/devam toplandı (Bitir ≈35 dk)', (await page.inputValue('#smin')) === '35', await page.inputValue('#smin'));
   await page.locator('[data-act=saveSession]').dblclick();
   await page.waitForTimeout(400);   // çift dokunma koruması (350 ms) bitsin; insan hızı
+  check('Kaydet: havai fişek, hedef kutlaması ve bildirim', (await page.locator('canvas#fireworks').count()) === 1 && (await page.innerText('#party')).includes('hedef tamam') && (await page.textContent('#toast')).includes('35'), await page.innerText('#party'));
+  await page.click('#nav [data-tab=library]'); check('kutlama dokunuşu engellemez', (await page.locator('.fab').count()) === 1); await page.click('#nav [data-tab=today]');
+  await page.waitForTimeout(4500); check('kutlama kendiliğinden gider', (await page.locator('#fireworks').count()) === 0 && !(await page.isVisible('#party')));
   check("Kaydet'e çift dokunma: tek oturum", (await S(page)).sessions.length === 1);
   check('seri 1 gün', (await page.textContent('.card.dark .serif')).trim() === '1 gün');
+
+  // Hedef sayaç çalışırken dolarsa o anda kutlanır, bir kez
+  await appCall(page, 'a.g = st.S.goalMin; window.__g = a.g; st.S.goalMin = 50; st.save(); app.render();', {});
+  await tap('[data-act=start]'); await page.waitForTimeout(1200);
+  await appCall(page, 'st.S.timer.startedAt -= 16 * 60000;'); await page.waitForTimeout(1300);
+  check('hedef sayaçta dolunca kutlama', (await page.innerText('#party')).includes('hedef tamam'));
+  await page.waitForTimeout(4500); check('hedef kutlaması yinelenmez', !(await page.isVisible('#party')));
+  await tap('[data-act=stop]'); await tap('[data-act=discardSession]');
+  check('Kaydetme: bildirim', (await page.textContent('#toast')).includes('kaydedilmedi'));
+  await appCall(page, 'st.S.goalMin = window.__g; st.save(); app.render();');
 
   // Unutulan sayaç: 5 saat → Bugün'de ve Bitir'de uyarı; süre silinmez
   await tap('[data-act=start]');
@@ -84,43 +132,49 @@ async function run() {
   check('oturum tarihi TR biçiminde', /^\d\d\.\d\d\.\d{4}$/.test((await page.locator('#sheet .between.small > span:first-child').first().textContent()).trim()));
   await tap('#sheet [data-act=closeSheet]');
 
-  // Yedek: dışa aktar → sil → geri yükle (Ayarlar düğmesiyle) → birebir; geri al
-  const before = await page.evaluate(async () => JSON.stringify((await import('/src/store.js')).S));
-  // Not: sıfırlamadan sonra karşılama ekranı açılır ve orada 'Yedekten geri yükle' yok; kullanıcı Başla deyip Ayarlar'dan yükler.
-  await appCall(page, 'st.reset(); app.render();');
-  await tap('[data-act=begin]'); await page.waitForTimeout(400);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-  await tap('#nav [data-tab=settings]');
-  check('silindi', (await S(page)).books.length === 0);
-  await page.locator('#imp').setInputFiles(file('sayfa-yedek.json', before, 'application/json'));
+  // Durum değişince pencere kapanıp açılmaz, kaydırma ve yarım yazılar durur; "Bitti" aynı sayfada kalır
+  await appCall(page, 'app.go("library"); app.openBook(st.S.books[0].id);');
   await page.waitForTimeout(400);
-  const after = await page.evaluate(async () => JSON.stringify((await import('/src/store.js')).S));
-  const noEvents = (j) => { const o = JSON.parse(j); delete o.events; return JSON.stringify(o); };   // geri yükleme bir 'backup_restored' olayı ekler
-  check('geri yükleme birebir (olay günlüğü hariç)', noEvents(after) === noEvents(before));
-  check('geri yükleme başarı mesajı', (await page.textContent('#dataMsg')).length > 5);
+  await page.evaluate(() => {
+    const sh = document.getElementById('sheet'); window.__closed = 0; window.__anim = 0;
+    new MutationObserver(() => { if (!sh.classList.contains('on')) window.__closed++; }).observe(sh, { attributes: true });
+    sh.addEventListener('animationstart', () => { window.__anim++; });
+    document.getElementById('qt').value = 'yarım alıntı'; sh.scrollTop = 40;
+  });
+  for (const st of ['tbr', 'dnf', 'reading', 'done']) await tap(`[data-act=setStatus][data-s=${st}]`);
+  await page.waitForTimeout(600);
+  const still = await page.evaluate(() => ({ c: window.__closed, a: window.__anim, top: document.getElementById('sheet').scrollTop, qt: document.getElementById('qt').value }));
+  check('durum düğmeleri: pencere kapanmaz, kaydırma ve yarım yazı durur', still.c === 0 && still.a === 0 && still.top === 40 && still.qt === 'yarım alıntı', JSON.stringify(still));
+  check('"Bitti": aynı sayfada bitiş tarihi ve kart düğmesi', (await page.locator('#sheet [data-act=bookCard]').count()) === 1 && (await S(page)).books[0].status === 'done');
+  await tap('[data-act=setStatus][data-s=reading]');
+  await tap('#sheet [data-act=closeSheet]');
 
-  // Geri yüklemeyi geri al: başka (daha az kitaplı) yedek → onay → geri al → önceki hâl birebir
-  const preRestore = await S(page);
-  await page.locator('#imp').setInputFiles(file('bos.json', JSON.stringify({ books: [], sessions: [] }), 'application/json'));
-  await page.waitForTimeout(300);
-  check('daha az kitaplı yedek: önce onay', (await page.locator('#sheet [data-act=confirmYes]').count()) === 1);
-  await tap('[data-act=confirmYes]');
-  check('ikinci geri yükleme uygulandı', (await S(page)).books.length === 0);
-  check('"Son geri yüklemeyi geri al" görünüyor', (await page.locator('[data-act=undoRestore]').count()) === 1);
-  await tap('[data-act=undoRestore]');
-  check('geri almadan önce onay penceresi; veri henüz değişmedi', (await page.locator('#sheet [data-act=confirmYes]').count()) === 1 && (await S(page)).books.length === 0);
-  await tap('[data-act=confirmYes]'); await page.waitForTimeout(300);
-  const strip = (o) => { const c = { ...o }; delete c.events; return JSON.stringify(c); };
-  check('geri al sonrası veri geri yükleme öncesiyle birebir (olay günlüğü hariç)', strip(await S(page)) === strip(preRestore));
-  check('geri al seçeneği tek kullanımlık', (await page.locator('[data-act=undoRestore]').count()) === 0);
+  // Hesapsız: İstatistik ve öneri kapalı, yolu gösterir; hesapla açılır
+  await tap('#nav [data-tab=stats]');
+  check('hesapsız İstatistik: içerik yok, hesap aç/giriş var', (await page.locator('.heat').count()) === 0 && (await page.locator('#view [data-act=accOpen]').count()) === 2);
+  await tap('#nav [data-tab=library]'); await tap('[data-act=openRecs]');
+  check('hesapsız öneri: açıklama penceresi, arama yapılmaz', (await page.locator('#sheet [data-act=accOpen]').count()) === 2 && (await page.locator('#sheet .loader').count()) === 0);
+  await tap('#sheet [data-mode=signup]');
+  check('oradan hesap aç penceresi', (await page.locator('#sheet #accForm').count()) === 1);
+  await tap('[data-act=accClose]');
+  await tap('#nav [data-tab=settings]');
+  check('Ayarlar: "Verilerin" bölümü yok', (await page.locator('#imp, [data-act=exportJson], [data-act=reset]').count()) === 0 && !(await page.innerText('#view')).includes('Verilerin'));
+  await appCall(page, "st.S.sync = { userId: 'u', email: 'e2e@example.com', token: 'x', epoch: null, cursor: 0, rows: {}, dirty: {}, del: {}, parked: {}, lastAt: 0 }; st.save(); app.render();");
 
-  // Bozuk yedek veriye dokunmaz
-  await page.locator('#imp').setInputFiles(file('bozuk.json', '{"books":[null]', 'application/json'));
-  await page.waitForTimeout(300);
-  check('bozuk yedek: mesaj + veri yerinde', (await S(page)).books.length === preRestore.books.length && (await page.textContent('#dataMsg')).length > 5);
+  // Öneri: internet yokken açık mesaj; sonuç gelince Ekle → Okunacak, pencere açık kalır
+  await appCall(page, 'app.go("library")');
+  await tap('[data-act=openRecs]'); await page.waitForSelector('#sheet .empty');
+  check('öneri internetsiz: mesaj ve "Tekrar dene"', (await page.locator('#sheet [data-act=openRecs]').count()) === 1);
+  await page.route('https://openlibrary.org/**', (r) => r.fulfill({ json: { docs: [{ title: 'Öneri Kitabı', author_name: ['José Mauro de Vasconcelos'], cover_i: 1, editions: { docs: [{ title: 'Delifişek', language: ['tur'] }] } }] } }));
+  await tap('#sheet [data-act=openRecs]'); await page.waitForSelector('.recs li');
+  await tap('[data-act=addRec]');
+  check('öneri: Ekle → Okunacak rafında, pencere açık', (await S(page)).books.some((b) => b.title === 'Delifişek' && b.status === 'tbr') && (await page.locator('.recs [disabled]').count()) === 1);
+  await page.unroute('https://openlibrary.org/**');
+  await tap('#sheet [data-act=closeSheet]');
 
   // Goodreads: rehber, yanlış dosya, doğru dosya, tekrar
-  await tap('[data-act=goodreadsGuide]');
+  await appCall(page, 'app.go("library")');
+  await tap('.fab'); await tap('[data-act=goodreadsGuide]');
   check('rehber 3 adım', (await page.locator('.steps li').count()) === 3);
   await page.locator('#grFile').setInputFiles(file('x.csv', 'a,b\n1,2\n'));
   await page.waitForTimeout(300);
@@ -130,8 +184,7 @@ async function run() {
   const sum = (await page.innerText('#sheet')).replace(/\s+/g, ' ');
   check('Goodreads özeti: 2 eklendi, 1 zaten vardı', sum.includes('2 kitap eklendi') && sum.includes('1 kitap zaten'), sum.slice(0, 120));
   await tap('[data-act=goodreadsDone]');
-  await appCall(page, 'app.go("settings")');
-  await tap('[data-act=goodreadsGuide]');
+  await tap('.fab'); await tap('[data-act=goodreadsGuide]');
   await page.locator('#grFile').setInputFiles(file('goodreads_library_export.csv', GR));
   await page.waitForTimeout(400);
   check('aynı dosya tekrar: yeni kitap yok', (await page.innerText('#sheet')).includes('Yeni kitap yok'));
@@ -158,10 +211,10 @@ async function run() {
   await page.evaluate(() => { window.addEventListener('pagehide', () => { localStorage.setItem('sayfa.v2', '{"books": [bozuk'); localStorage.setItem('sayfa.v2.at', String(Date.now() + 1e10)); }); });
   await page.reload(); await page.waitForTimeout(500);
   check('bozuk kayıt .corrupt anahtarında saklandı', await page.evaluate(() => localStorage.getItem('sayfa.v2.corrupt') === '{"books": [bozuk'));
-  check('bozuk kayıttan sonra uygulama açılıyor', (await page.locator('[data-act=begin]').count()) === 1);
+  check('bozuk kayıttan sonra uygulama açılıyor', (await page.locator('.slide').count()) === 5);
 
   check('JS hatası yok', errors.length === 0, errors.join(' | '));
-  check('dışarıya istek yok (kitap arama hariç)', ext.filter((u) => !u.includes('googleapis.com/books')).length === 0, [...new Set(ext)].join(' | '));
+  check('dışarıya istek yok (kitap arama hariç)', ext.filter((u) => !/googleapis\.com\/books|openlibrary\.org/.test(u)).length === 0, [...new Set(ext)].join(' | '));
 }
 for (const [ok, name, info] of results) console.log(ok ? 'OK  ' : 'HATA', name, info ? '→ ' + String(info).slice(0, 140) : '');
 const bad = results.filter((r) => !r[0]).length;

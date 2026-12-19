@@ -3,6 +3,7 @@
 import { S, save, track } from './store.js';
 import { mkey, dkey, addDays } from './lib/dates.js';
 import { Purchases, isNative } from './native.js';
+import { DEFAULT_PRICES } from './config.js';
 
 export const LIMITS = { scansPerMonth: 5, freezesPerMonth: 2 };
 
@@ -14,7 +15,6 @@ export const FEATURES = {
   noWatermark: 'noWatermark',       // kartlardaki imza şeridini (logo + QR) kapatabilme
   journey: 'journey',               // geçmiş yıllar yolculuğu (Goodreads geçmişi dahil)
   advancedStats: 'advancedStats',
-  cloudBackup: 'cloudBackup',       // otomatik gece yedeği + cihazlar arası eşitleme (yol haritası)
   readingClub: 'readingClub'        // 5 kişilik okuma kulübü (yol haritası; ücretsizde 1 okuma eşi)
 };
 
@@ -94,7 +94,24 @@ async function rc() {
   return P;
 }
 
-/** Mağaza fiyatlarını getirir. Mağaza yoksa null → paywall varsayılan metinleri gösterir. */
+/**
+ * Ekranda gösterilecek fiyat. Mağaza fiyatları geldiyse YALNIZ onlar kullanılır (biri eksikse o plan null; farklı
+ * para birimleri yan yana gelmesin); gelmediyse config.js DEFAULT_PRICES.
+ * @returns {{ price:string, perMonth:string|null } | null} perMonth yalnız yıllıkta
+ */
+export function priceInfo(plan, prices, lang = S.lang) {
+  const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
+  const money = (n, currency) => new Intl.NumberFormat(loc, { style: 'currency', currency }).format(n);
+  const perMonth = (n, currency) => (plan === 'yearly' && n && currency ? money(n / 12, currency) : null);
+  if (prices && Object.keys(prices).length) {
+    const p = prices[plan];
+    return p ? { price: p.price, perMonth: perMonth(p.amount, p.currency) } : null;
+  }
+  const d = DEFAULT_PRICES[lang] || DEFAULT_PRICES.tr;
+  return { price: money(d[plan], d.currency), perMonth: perMonth(d[plan], d.currency) };
+}
+
+/** Mağaza fiyatlarını getirir. Mağaza yoksa null → priceInfo() varsayılan fiyatları gösterir. */
 export async function loadPrices() {
   try {
     const P = await rc();
@@ -105,7 +122,7 @@ export async function loadPrices() {
     for (const pkg of current.availablePackages) {
       const id = pkg.product.identifier;
       const key = Object.keys(PRODUCTS).find((k) => PRODUCTS[k] === id);
-      if (key) out[key] = { price: pkg.product.priceString, pkg };
+      if (key) out[key] = { price: pkg.product.priceString, amount: pkg.product.price, currency: pkg.product.currencyCode, pkg };
     }
     return out;
   } catch (e) { return null; }

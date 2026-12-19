@@ -7,12 +7,17 @@
   <title>Sayfa</title>
 </head>
 <body>
+  <script>/* İlk boyamada doğru zemin: uygulama yüklenince applyTheme() kesin temayı uygular. */
+    try { var s = JSON.parse(localStorage.getItem('sayfa.v2') || '{}'), th = s.theme;
+      document.documentElement.dataset.theme = th === 'night' || th === 'paper' ? th : matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'paper'; } catch (e) { /* kâğıt */ }</script>
+  <div id="boot" role="status" aria-label="Sayfa"><span class="lbook" aria-hidden="true"><i></i><i></i><b></b></span></div>
   <div class="app" id="app">
     <main id="view" aria-live="polite"></main>
   </div>
   <nav class="nav" id="nav"></nav>
   <div class="scrim" id="scrim"></div>
   <section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
+  <div class="party" id="party" role="status"></div>
   <div class="toast" id="toast" role="status"></div>
   <script type="module" src="/src/main.js"></script>
 </body>

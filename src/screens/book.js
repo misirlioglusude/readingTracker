@@ -2,9 +2,9 @@
 import { S, save, uid, book, track } from '../store.js';
 import { t, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
-import { esc, coverHtml, openSheet, closeSheet, toast, icon, confirmSheet } from '../ui.js';
+import { esc, coverHtml, openSheet, closeSheet, toast, icon, confirmSheet, loaderHtml } from '../ui.js';
 import { etaDays } from '../lib/stats.js';
-import { setPage, finishBook, resetTimer } from './today.js';
+import { setPage, finishBook, openBookCard, resetTimer } from './today.js';
 import { scansLeft, recordScan } from '../premium.js';
 import { scanAvailable, scanPage, joinLines } from '../scan.js';
 import { canShow } from '../offers.js';
@@ -14,6 +14,7 @@ import { editQuote } from '../lib/quotes.js';
 import { timerMinutesFor, manualSession } from '../lib/sessions.js';
 import { checkPage, checkMinutes, checkDate } from '../lib/validate.js';
 import { removeBook, deleteBookNotes } from '../lib/library.js';
+import { markDeleted } from '../lib/sync.js';
 import { forgotHtml } from './today.js';
 
 let current = null;
@@ -34,7 +35,8 @@ function fieldError(id, r) {
   } else { p.textContent = ''; el.removeAttribute('aria-invalid'); }
 }
 
-export function sheetBook(id) {
+/** keepFields: yarım kalmış yazılar (alıntı, özet) yeniden çizimde silinmesin. */
+export function sheetBook(id, { keepFields = false } = {}) {
   const b = book(id);
   if (!b) return;
   if (current !== id) { editing = null; menuFor = null; delQ = null; }
@@ -52,7 +54,8 @@ export function sheetBook(id) {
   // İlerleme: bitmiş kitapta "Bitirdin · tarih", diğerlerinde sayfa güncelleme
   const progress = done
     ? `<div class="card" style="margin-top:12px"><p class="serif" style="font-size:22px">${esc(t('finishedOn', { d: b.finished ? fmtDate(b.finished) : '' }))}</p>
-        ${b.pages ? `<div class="prog" style="margin-top:10px"><i style="width:100%"></i></div><p class="mute small" style="margin-top:6px">${esc(t('pageOf', { p: b.page, t: b.pages }))}</p>` : ''}</div>`
+        ${b.pages ? `<div class="prog" style="margin-top:10px"><i style="width:100%"></i></div><p class="mute small" style="margin-top:6px">${esc(t('pageOf', { p: b.page, t: b.pages }))}</p>` : ''}
+        <button class="btn block" data-act="bookCard" style="margin-top:12px">${icon.share} ${esc(t('shareCard'))}</button></div>`
     : `<div class="card" style="margin-top:12px">${b.pages ? `<div class="between"><p class="serif" style="font-size:22px">${esc(t('pageOf', { p: b.page, t: b.pages }))}</p>
         <p class="mute small">${eta ? esc(t('eta', { d: eta })) : ''}</p></div>
         <div class="prog" style="margin:10px 0 12px"><i style="width:${pct}%"></i></div>` : ''}
@@ -109,7 +112,7 @@ export function sheetBook(id) {
 
     <div class="row" style="margin-top:22px;flex-wrap:nowrap"><button class="btn grow" data-act="closeSheet">${esc(t('close'))}</button>
       <button class="btn danger" data-act="delBook">${esc(t('delBook'))}</button></div>`,
-  { onClose: () => { editing = null; menuFor = null; delQ = null; } });
+  { key: 'book:' + id, keepFields, onClose: () => { editing = null; menuFor = null; delQ = null; } });
   if (editing) setTimeout(() => { const e = document.getElementById('eq'); if (e) { e.focus(); e.scrollIntoView({ block: 'center' }); } }, 50);
 }
 
@@ -136,22 +139,24 @@ register({
   setStatus(el) {
     const b = book(current);
     const s = el.dataset.s;
-    if (s === 'done' && b.status !== 'done') { closeSheet(); finishBook(b); app.render(); return; }
-    b.status = s;
-    if (s !== 'done') b.finished = null;
-    save(); sheetBook(b.id); app.render();
+    if (s === b.status) return;
+    if (s === 'done') finishBook(b, { card: false });
+    else { b.status = s; b.finished = null; save(); }
+    sheetBook(b.id, { keepFields: true }); app.render();
+    if (s === 'done') toast(t('congrats'));
   },
+  bookCard() { openBookCard(book(current)); },
   setPage() {
     const b = book(current);
     const v = checkPage(document.getElementById('pg').value, b.pages);
     if (v.error) { fieldError('pg', v); return; }
     const wasDone = b.status === 'done';
-    setPage(b, v.value);
+    setPage(b, v.value, { card: false });
     save();
-    if (!wasDone && b.status === 'done') { closeSheet(); app.render(); return; }
     sheetBook(b.id); app.render();
+    if (!wasDone && b.status === 'done') toast(t('congrats'));
   },
-  rate(el) { const b = book(current); const n = +el.dataset.n; b.rating = n === b.rating ? 0 : n; save(); sheetBook(b.id); },
+  rate(el) { const b = book(current); const n = +el.dataset.n; b.rating = n === b.rating ? 0 : n; save(); sheetBook(b.id, { keepFields: true }); },
   addQuote() {
     const b = book(current);
     const text = document.getElementById('qt').value.trim();
@@ -178,19 +183,27 @@ register({
     const b = book(current);
     if (delQ !== el.dataset.q) { delQ = el.dataset.q; sheetBook(b.id); return; }   // ikinci dokunuşta siler
     b.quotes = b.quotes.filter((q) => q.id !== el.dataset.q);
+    markDeleted(S, 'quote', el.dataset.q);
     delQ = null; menuFor = null; save(); sheetBook(b.id); toast(t('deleted'));
   },
   cardQuote(el) { app.openCard('quote', { bookId: current, quoteId: el.dataset.q }); },
   async scanQuote() {
     if (scansLeft() <= 0) { if (canShow('scan_limit')) app.offer('scan_limit'); return; }
     if (!scanAvailable()) { toast(t('scanNative')); document.getElementById('qt').focus(); return; }
+    const id = current;
+    let waiting = false, left = false;   // left: kullanıcı beklerken pencereyi kapattı; sonuç gelince yeniden açma
     try {
-      const lines = await scanPage();
-      if (!lines) return;
-      if (!lines.length) { toast(t('scanNoText')); return; }
+      const lines = await scanPage(() => {
+        waiting = true;
+        openSheet(`<h2>${esc(t('scanPage'))}</h2>${loaderHtml(t('scanReading'))}`, { onClose: () => { left = true; } });
+      });
+      if (!lines || left) return;
+      if (!lines.length) { sheetBook(id); toast(t('scanNoText')); return; }
       recordScan(); track('quote_scan');
       sheetScanResult(lines);
     } catch (e) {
+      if (left) return;
+      if (waiting) sheetBook(id);
       if (e && e.message === 'ocr') toast(t('scanNoText'));
       else if (!isCancel(e)) toast(t('camDenied'));   // izin reddi vb.; vazgeçince sessiz
     }
@@ -236,7 +249,7 @@ register({
       ok: t('delBook'), cancel: t('cancel'), danger: true,
       onCancel: () => sheetBook(b.id),
       onOk: () => {
-        removeBook(S, b.id);
+        removeBook(S, b.id); markDeleted(S, 'book', b.id);
         if (S.timer.bookId === b.id) resetTimer();
         if (S.current === b.id) S.current = null;
         track('book_deleted', { sessions: ns });

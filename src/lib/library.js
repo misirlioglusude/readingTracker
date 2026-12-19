@@ -21,6 +21,12 @@ export function searchLibrary(books, query) {
   });
 }
 
+/** Yeni kitap kaydı (elle, aramadan ya da öneriden); tek biçim. */
+export function newBook({ id, title, author = '', pages = 0, status = 'tbr', isbn = '', cover = '' }, now = Date.now()) {
+  const done = status === 'done';
+  return { id, title, author, pages, status, page: done ? pages : 0, isbn, cover, rating: 0, quotes: [], added: now, finished: done ? now : null };
+}
+
 export const SORTS = ['recent', 'title', 'author', 'progress'];
 
 /** Okuma ilerlemesi 0–1. Bitmiş kitap 1; sayfa sayısı bilinmeyen kitap -1 (en sona). */

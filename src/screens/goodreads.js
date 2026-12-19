@@ -1,5 +1,5 @@
 // Goodreads'ten taşıma (ÜCRETSİZ, geçişin kapısı): 3 adımlı rehber → dosya seç → özet.
-// Karşılama ve Ayarlar aynı akışı kullanır (data-act="goodreadsGuide").
+// Karşılama ve Kitaplık'taki "Kitap ekle" aynı akışı kullanır (data-act="goodreadsGuide").
 import { S, save, uid, track } from '../store.js';
 import { t } from '../i18n.js';
 import { app, register } from '../app.js';
@@ -34,7 +34,6 @@ export function runGoodreadsImport(txt) {
   if (kind !== 'goodreads') return t('grBadFile');
   const r = planGoodreadsImport(txt, S.books, uid);
   S.books.push(...r.books);
-  S.onboarded = true;   // karşılamadan geldiyse kitaplığı dolu olarak başlar
   track('goodreads_import', { n: r.added, existing: r.existing, skipped: r.skipped });
   save();
   app.render();
@@ -51,7 +50,11 @@ function showSummary(r) {
     ${r.skipped ? `<p class="err" style="text-align:center">${esc(t('grSkipped', { n: r.skipped }))}</p>` : ''}
     ${r.added ? `<div class="grid3" style="margin-top:16px">${stat(r.counts.done, t('grRead'))}${stat(r.counts.reading, t('reading'))}${stat(r.counts.tbr, t('tbr'))}</div>` : ''}
     <button class="btn pri block" data-act="goodreadsDone" style="margin-top:18px">${esc(t('ok'))}</button>`,
-  { onClose: () => app.render() });
+  { onClose: () => {
+    // Karşılamadan geldiyse (özet nasıl kapanırsa kapansın) sıradaki adım: hatırlatma.
+    if (!S.onboarded && S.books.length) { S.onbStep = 3; save(); }
+    app.render();
+  } });
 }
 
 register({
@@ -71,6 +74,7 @@ register({
   },
   goodreadsDone() {
     closeSheet();
+    if (!S.onboarded) return;   // karşılama sürüyor: yolculuk teklifi son adımdan sonra (welcome.js finish)
     app.go('library');
     // Birden fazla yıllık geçmiş: yolculuk teklifi (en güçlü satış anı), özet kapandıktan sonra.
     const o = afterImport();
