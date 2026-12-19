@@ -1,0 +1,68 @@
+# Sayfa sunucusu ve veritabanı (yerel)
+
+Veritabanı (PostgreSQL 18, Docker), giriş, eşitleme ve uygulamadaki hesap ekranları çalışıyor (yalnız bu Mac'te).
+Plan: `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`
+
+İlk kurulum: Docker Desktop açık olsun, `npm --prefix server install`, sonra `npm run db:up`.
+
+| Komut (proje klasöründe) | Ne yapar |
+|---|---|
+| `npm run db:up` | Şifreleri (yoksa) üretir, veritabanını başlatır, yeni tabloları kurar |
+| `npm run db:down` | Durdurur; veri kalır |
+| `npm run db:backup` | `backups/` altına yedek yazar |
+| `npm run server` | Giriş sunucusu, `http://127.0.0.1:8787` (Ctrl+C ile durur) |
+| `npm run e2e:sync` | İki tarayıcı penceresiyle uçtan uca eşitleme denemesi (geçici veritabanında) |
+| `npm run test:server` | Güvenlik testleri (ayrı, geçici `sayfa_test…` veritabanlarında) |
+
+## Uygulamayı yerel sunucuyla deneme
+- Tarayıcı: bir pencerede `npm run server`, ötekinde `npm run dev` (adres `.env.development`'tan gelir).
+- iPhone simülatörü: `VITE_API_URL=http://localhost:8787 npm run ios`. Deneme bitince `npm run cap:sync` çalıştır; yoksa yerel adres pakette kalır.
+- Şifre sıfırlama kodu e-postayla gelmez, sunucunun ekranında yazar.
+
+**Veriyi siler:** `docker compose down -v`. Önce yedek al.
+
+## Yollar
+İstek ve yanıt JSON; hata `{ "error": "kod" }`. Oturum gerekenlerde `Authorization: Bearer <token>`.
+
+| Yol | Gövde | Sonuç |
+|---|---|---|
+| `POST /v1/signup` | email, password | 201 `{token, user}` · `email_taken` `bad_email` `password_short` `password_long` |
+| `POST /v1/login` | email, password | 200 `{token, user}` · `bad_login` |
+| `GET /v1/me` (oturum) | | 200 `{user}` · `not_signed_in` |
+| `POST /v1/logout` (oturum) | | 204 |
+| `POST /v1/password/forgot` | email | hep 202; kod yerelde sunucu ekranına yazılır |
+| `POST /v1/password/reset` | email, code, password | 200 `{token, user}`, diğer oturumlar kapanır · `bad_code` |
+| `POST /v1/password/change` (oturum) | current, password | 204, diğer cihazlar çıkar · `bad_password` |
+| `POST /v1/account/delete` (oturum) | password | 204, bütün veri silinir · `bad_password` |
+| `POST /v1/sync` (oturum) | epoch, cursor, now, changes | aşağıda |
+
+### Eşitleme
+Telefon son gördüğü sıra numarasını (`cursor`) ve değişikliklerini gönderir (en çok 500). Yanıt üç türlüdür:
+- `applied: false` + `rows`: telefon geride; HİÇBİR ŞEY yazılmadı. Önce `rows` birleştirilir, sonra yeniden gönderilir.
+- `applied: true` + `rejected`: yazıldı (geçersiz satırlar hariç; onlar telefonda kalır).
+- `reset: true`: sunucu yedekten dönmüş; telefon baştan birleştirir.
+
+Çakışma kuralları sunucuda değil `src/lib/sync.js`'te. Silinen satırın içeriği veritabanından gerçekten silinir; `tombstones`'ta yalnız kimliği kalır.
+
+Çok denemede 429 `too_many` ve `Retry-After`. Sınırlar bellekte; sunucu yeniden başlayınca sıfırlanır.
+Dosyalar: `auth.mjs` (kurallar), `http.mjs` (yollar, izinli kaynaklar), `sync.mjs` (eşitleme), `password.mjs`, `limit.mjs`, `index.mjs` (başlatma).
+
+## Yedeği geri yükleme
+Mevcut verinin üstüne yazmaz; önce ayrı bir veritabanına açıp bak:
+
+    docker compose exec -T db createdb -U sayfa_admin sayfa_geri
+    docker compose exec -T db pg_restore -U sayfa_admin -d sayfa_geri --exit-on-error < backups/DOSYA.dump
+
+**Yedeği asıl veritabanına geri yüklersen** ardından şunu çalıştır; yoksa telefonlar aradaki farkı göremez:
+`update users set sync_epoch = gen_random_uuid();`
+
+## Kurallar
+- Bilinen sınır: kayıtta "bu e-posta alınmış" denir, yani kayıt ekranından bir e-postanın üye olup olmadığı anlaşılabilir (saatte 20 denemeyle
+  sınırlı). E-posta doğrulaması gelince kapatılabilir. E-postalar şu an doğrulanmıyor.
+- `NODE_ENV=production` ile açılmaz: önce `sendCode` gerçek bir e-posta servisine bağlanmalı.
+- Günlüğe istek gövdesi yazma (şifre içerir).
+- Tablo değişikliği: `migrations/` altına yeni numaralı dosya. Uygulanmış dosya değiştirilmez (kurulum hata verir).
+- Sunucu `sayfa_app` rolüyle bağlanır; `sayfa_admin` yalnız kurulum ve yedek içindir.
+- Her istekte işlem içinde `select set_config('app.user_id', <kullanıcı>, true)`. `user_id` taşıyan yeni tabloya satır güvenliği ekle (testi var).
+- `users`, `auth_sessions`, `reset_codes` tablolarında satır güvenliği yok (girişten önce kullanıcı bilinmez): sorguda kullanıcıyı kendin denetle.
+- `.env` şifreleri ilk kurulumda üretilir. Veri birimi varken `DB_ADMIN_PASSWORD` değiştirilirse bağlantı kopar.
