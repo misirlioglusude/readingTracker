@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Sayfa</string>
     <string name="title_activity_main">Sayfa</string>
-    <string name="package_name">com.sude.sayfa</string>
-    <string name="custom_url_scheme">com.sude.sayfa</string>
+    <string name="package_name">com.sayfadefteri.app</string>
+    <string name="custom_url_scheme">com.sayfadefteri.app</string>
 </resources>

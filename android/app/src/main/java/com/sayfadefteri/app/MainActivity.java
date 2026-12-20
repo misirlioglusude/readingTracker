@@ -1,4 +1,4 @@
-package com.sude.sayfa;
+package com.sayfadefteri.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

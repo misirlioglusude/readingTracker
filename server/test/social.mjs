@@ -12,7 +12,7 @@ import { createLimiter, createOnce } from '../limit.mjs';
 
 const DB = 'sayfa_test_social', PW = 'uzun-bir-şifre';
 const good = generateKeyPairSync('rsa', { modulusLength: 2048 }), evil = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const ISS = { google: 'https://accounts.google.com', apple: 'https://appleid.apple.com' }, AUD = { google: 'web.apps', apple: 'com.sude.sayfa' };
+const ISS = { google: 'https://accounts.google.com', apple: 'https://appleid.apple.com' }, AUD = { google: 'web.apps', apple: 'com.sayfadefteri.app' };
 let root, admin, pool, server, url, clock = 0, fetches = 0, down = false;
 const codes = [], logs = [], revoked = [];
 const now = () => Date.now() + clock, limiter = createLimiter(now);
@@ -37,7 +37,7 @@ before(async () => {
   await root.query(`drop database if exists ${DB} with (force)`); await root.query(`create database ${DB}`); await migrate(DB);
   admin = new pg.Client(connection('admin', DB)); await admin.connect(); pool = new pg.Pool(connection('app', DB));
   const log = (...a) => logs.push(a.join(' '));
-  const verifyIdentity = createVerifier({ audiences: { google: ['web.apps', 'ios.apps'], apple: ['com.sude.sayfa'] }, now, log,
+  const verifyIdentity = createVerifier({ audiences: { google: ['web.apps', 'ios.apps'], apple: ['com.sayfadefteri.app'] }, now, log,
     fetchJson: async () => { fetches++; if (down) throw new Error('kapalı'); return { keys: [{ ...good.publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256' }] }; } });
   server = createApp({ log, auth: createAuth({ pool, limiter, verifyIdentity, once: createOnce(now), log, revokeApple: async (c) => { revoked.push(c); }, sendCode: async (email, code) => { codes.push(code); } }) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); url = `http://127.0.0.1:${server.address().port}`;
@@ -159,7 +159,7 @@ test('anahtarlar saklanır; bilinmeyen anahtar servisi yormaz; servis kapalıyke
 
 test('Apple yetkisini geri alma isteği doğru imzalanır', async () => {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' }), sent = [];
-  const revoke = createAppleRevoker({ teamId: 'T', keyId: 'K', clientId: 'com.sude.sayfa', privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }).replaceAll('\n', '\\n'),
+  const revoke = createAppleRevoker({ teamId: 'T', keyId: 'K', clientId: 'com.sayfadefteri.app', privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }).replaceAll('\n', '\\n'),
     post: async (u, o) => { sent.push([u, Object.fromEntries(o.body)]); return { ok: true, json: async () => ({ refresh_token: 'rt' }) }; } });
   await revoke('kod');
   assert.deepEqual(sent.map((s) => s[0]), ['https://appleid.apple.com/auth/token', 'https://appleid.apple.com/auth/revoke']);

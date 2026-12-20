@@ -134,7 +134,7 @@ export function manageUrl() {
   const p = S.premium;
   if (!isPremium() || p.plan === PRODUCTS.lifetime || p.plan === 'lifetime') return null;
   if (/^https:\/\//.test(p.manage || '')) return p.manage;
-  return platform() === 'android' ? 'https://play.google.com/store/account/subscriptions?package=com.sude.sayfa' : 'https://apps.apple.com/account/subscriptions';
+  return platform() === 'android' ? 'https://play.google.com/store/account/subscriptions?package=com.sayfadefteri.app' : 'https://apps.apple.com/account/subscriptions';
 }
 
 function applyCustomerInfo(info) {

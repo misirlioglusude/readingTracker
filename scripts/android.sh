@@ -16,4 +16,4 @@ npx cap sync android
 (cd android && ./gradlew assembleDebug --console=plain -q)
 "$ADB" reverse tcp:8787 tcp:8787
 "$ADB" install -r android/app/build/outputs/apk/debug/app-debug.apk
-"$ADB" shell am start -n com.sude.sayfa/.MainActivity
+"$ADB" shell am start -n com.sayfadefteri.app/.MainActivity

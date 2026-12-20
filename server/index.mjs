@@ -22,7 +22,7 @@ try { await pool.query('select 1 from users limit 0'); } catch (e) {
 const sendCode = async (email, code) => console.log(`\n[yerel] ${email} için sıfırlama kodu: ${code}  (${CODE_MINUTES} dakika)\n`);
 const limiter = createLimiter();
 // İstemci kimlikleri gizli değildir; uygulamayla aynı .env satırlarından okunur. Boşsa o giriş kapalı.
-const APPLE_APP = 'com.sude.sayfa';
+const APPLE_APP = 'com.sayfadefteri.app';
 const verifyIdentity = createVerifier({ audiences: {
   google: [env.VITE_GOOGLE_WEB_CLIENT_ID, env.VITE_GOOGLE_IOS_CLIENT_ID].filter(Boolean),
   apple: env.VITE_APPLE_SIGN_IN === '1' ? [APPLE_APP] : []
