@@ -45,7 +45,7 @@ export async function showPaywall(src = source) {
 
 function render() {
   const feats = ['f_freeze', 'f_themes', 'f_scans', 'f_noMark', 'f_journey'];
-  const plans = [['yearly', t('perYear'), true], ['monthly', t('perMonth'), false], ['lifetime', t('once'), false]];
+  const plans = [['monthly', t('perMonth'), false], ['yearly', t('perYear'), true], ['lifetime', t('once'), false]];
   openSheet(`<div class="sheetbar"><button class="iconbtn" data-act="closePlus" aria-label="${esc(t('close'))}" data-autofocus>${icon.close}</button></div>
     <div style="display:flex;justify-content:center;margin-top:-30px">${ribbonSvg(44, 58)}</div>
     <h2 style="text-align:center;font-size:32px;margin-top:10px">${esc(t('plus'))}</h2>
