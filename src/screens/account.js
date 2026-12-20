@@ -42,9 +42,9 @@ export function accountCard() {
       <p class="mute small" id="accState" role="status" data-signed="${signed}" style="margin:4px 0 12px">${esc(stateText(i))}</p>
       <div class="stack">${signed ? `<button class="btn block" data-act="accSync">${esc(t('accSyncNow'))}</button>
         ${hasPassword() ? `<button class="btn block" data-act="accOpen" data-mode="change">${esc(t('accChange'))}</button>` : ''}
-        <button class="btn block" data-act="accLogout">${esc(t('accLogout'))}</button>
-        <button class="btn block danger" data-act="accOpen" data-mode="delete">${esc(t('accDelete'))}</button>`
-    : `<button class="btn ink block" data-act="accOpen" data-mode="login">${esc(t('accLogin'))}</button>`}</div></section>`;
+        <button class="btn block" data-act="accLogout">${esc(t('accLogout'))}</button>`
+    : `<button class="btn ink block" data-act="accOpen" data-mode="login">${esc(t('accLogin'))}</button>`}</div>
+      ${signed ? `<button class="btn ghost sm accdel" data-act="accOpen" data-mode="delete">${esc(t('accDelete'))}</button>` : ''}</section>`;
 }
 
 /* ---------- Google / Apple ---------- */

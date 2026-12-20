@@ -299,6 +299,7 @@ a.btn { display: flex; align-items: center; justify-content: center; color: inhe
 .iconbtn.sm { width: 36px; height: 36px; font-size: 18px; line-height: 1; font-weight: 700; letter-spacing: 1px; }
 .qmenu { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .btn.danger { color: var(--accent); }
+.btn.accdel { display: block; min-height: 44px; margin: 12px auto -8px; color: var(--mute); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }   /* bulunabilir ama öne çıkmaz (App Store: hesap silme kolay bulunmalı) */
 /* Google / Apple düğmeleri: renkler servislerin marka kuralı, temaya göre yalnız açık/koyu hâli değişir */
 .btn.social { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .social.google { background: #fff; border-color: #747775; color: #1f1f1f; }

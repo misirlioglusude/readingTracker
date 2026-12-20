@@ -24,7 +24,6 @@ export function view() {
     </${plus ? 'div' : 'button'}>
     ${manage ? `<a class="btn block" href="${esc(manage)}" target="_blank" rel="noopener">${esc(t('manage'))}</a>` : ''}
 
-    ${accountCard()}
     <section class="card">
       <div class="between" style="align-items:center"><b>${esc(t('lang'))}</b>
         <div class="chips" role="group" aria-label="${esc(t('lang'))}">${[['tr', 'Türkçe'], ['en', 'English']].map(([k, l]) => `<button class="chip" data-act="lang" data-l="${k}" lang="${k}" aria-pressed="${S.lang === k}">${l}</button>`).join('')}</div></div>
@@ -48,6 +47,7 @@ export function view() {
         <i style="background:linear-gradient(135deg, ${th.swatch[0]} 55%, ${th.swatch[1]} 55%)"></i><span>${esc(theme(th.id))}</span>${!th.free && !plus ? `<span class="lock">${icon.lock} ${esc(t('locked'))}</span>` : ''}</button>`).join('')}</div>
     </section>
 
+    ${accountCard()}
     ${legalLinks()}
     <div class="row" style="justify-content:center"><button class="btn ghost sm" data-act="restore">${esc(t('restore'))}</button></div>
     ${import.meta.env.DEV ? `<div class="row" style="justify-content:center"><button class="btn ghost sm" data-act="devPlus">${esc(t('devPlus'))}</button></div>` : ''}
