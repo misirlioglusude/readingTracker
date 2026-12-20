@@ -9,6 +9,8 @@ Sahibi: Sude. Arayüz dili Türkçe; kod yorumları Türkçe.
 - `npm run build` → `dist/`
 - `npm run db:up` / `db:down` / `db:backup`, `npm run server` (hesap sunucusu, 8787), `npm run test:server`, `npm run e2e:sync` (iki telefon) → yerel PostgreSQL (Docker); kurallar `server/README.md`
 - `npm run ios` / `npm run android` → derle + `cap sync` + Xcode/Android Studio
+- `npm run android:run` → sanal telefonu (`Sayfa_Pixel`, Android 16, Play Store'lu) açar, derler, kurar, başlatır; Android Studio gerekmez
+  (Java 21 + `~/Library/Android/sdk`). Denenirken kullanıcının telefonuna dokunma, gerekirse geçici ikinci AVD kullan.
 
 ## Betikler (Playwright, yalnız Chromium)
 İlk kurulumda bir kez: `npx playwright install chromium` (tarayıcı kullanıcı önbelleğine iner, repoya girmez).
@@ -148,6 +150,12 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - iOS'ta klavye sayfayı küçültmez: alttan açılan sayfa `--kb` kadar yukarıda durur, iOS görünümü kaydırdıysa `--vt` kadar
   kısalır (yoksa başlık çentiğin altına girer); kapanınca sayfa eski kaydırma yerine döner (`lib/keyboard.js`, main.js `onViewport`, ui.js).
   Ekranın altına sabitlenen ve içinde yazı alanı olan yeni bir öğe eklersen `bottom: var(--kb, 0px)` kullan.
+- Android geri tuşu: kural `src/lib/back.js` (saf), uygulaması `src/back.js`. Sıra: açık pencere → akışta önceki sayfa → Bugün →
+  arka plana al (uygulamayı kapatma). Yeni akış/tam ekran sayfa eklersen kuralı da ekle. Proje iOS ve Android'de birlikte çalışmalı.
+- Android'e özel: saat/gezinme çubuğunun zemini `BackdropPlugin.java` ile temaya boyanır (`themes.js`); hatırlatma kesin alarm izni
+  istemez (birkaç dakika oynar); barkod ve metin tanıma modelleri Google Play'den iner (manifest `barcode_ui,ocr`), Play'siz telefonda
+  çalışmaz. Düz http yalnız debug derlemesinde. İkon `res/drawable/ic_launcher_*.xml`, bildirim ikonu `ic_stat_sayfa`. iOS ikonu aynı çizimin 1024 px PNG'si
+  (`AppIcon.appiconset`, saydamlık yok); ikon değişirse ikisi birlikte değişir.
 - Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.
 - Teklif sayfası `showOffer` sayaç çalışırken hiçbir yoldan açılmaz (`offerAllowedNow`, testli). Henüz olmayan
   özellikler Sayfa+ ekranında avantaj gibi değil 'Yakında' etiketiyle.
@@ -169,7 +177,8 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   link uzarsa QR sıklaşır, kısa tut). Goodreads linki uygulama içinden sistem tarayıcısında açılıyor mu.
 - Sayaç: ekran kilidi, arka plan, uygulamayı kaydırıp kapatma, telefonu yeniden başlatma; gece yarısını geçen oturum.
 - Preferences + localStorage zaman damgası: kapatıp açınca hep son durum mu (özellikle Başlat'tan hemen sonra kapatma).
-- Kamera/OCR/barkod: ilk izin, izni reddetme (mesaj çıkmalı), vazgeçme (sessiz). Android'de Google barkod modülü.
+- Kamera/OCR/barkod: ilk izin, izni reddetme (mesaj çıkmalı), vazgeçme (sessiz). Android 16 sanal telefonda (20.12.2026) açılan: Google barkod ekranı, metin tanıma (Türkçe), bildirim, paylaşım
+  penceresi, geri tuşu, uygulama öldürülünce sayaç. Gerçek barkod/sayfa fotoğrafı ve satın alma denenmedi.
 - Bildirim: izin, reddetme, hedef/dil değişince metnin güncellenmesi, çıkışta defter silinince bildirimin gelmemesi.
 - Büyük Goodreads kitaplığı (binlerce kitap) sonrası açılış hızı ve Preferences boyutu.
 

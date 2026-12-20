@@ -1,6 +1,7 @@
 // Temalar. "auto" sistem ayarına göre paper/night seçer. Kâğıt ve gece ÜCRETSİZ (erişilebilirlik),
 // diğerleri Sayfa+.
 import { S } from './store.js';
+import { plugin } from './native.js';
 
 export const THEMES = [
   { id: 'auto', free: true, swatch: ['#f4ede1', '#17130f'] },
@@ -21,11 +22,20 @@ export function resolvedTheme(premium) {
   return id;
 }
 
+const DARK = ['night', 'ink'];
+let barsFor = null;
 export function applyTheme(premium) {
   const id = resolvedTheme(premium);
   document.documentElement.dataset.theme = id;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#f4ede1';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#f4ede1';
+  if (meta) meta.content = bg;
+  if (id === barsFor) return;
+  barsFor = id;
+  // Saat ve pil simgeleri uygulamanın temasına uysun (telefon açık, uygulama gece temasında olabilir).
+  const bars = plugin('SystemBars'), back = plugin('Backdrop');   // Backdrop yalnız Android
+  if (bars) Promise.resolve(bars.setStyle({ style: DARK.includes(id) ? 'DARK' : 'LIGHT' })).catch(() => {});
+  if (back) Promise.resolve(back.setColor({ color: bg })).catch(() => {});
 }
 
 export function watchSystemTheme(cb) { if (mq && mq.addEventListener) mq.addEventListener('change', cb); }

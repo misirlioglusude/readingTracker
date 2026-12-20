@@ -1,0 +1,12 @@
+// Android geri tuşu/hareketi: şu anki ekranda ne yapmalı? Saf: tests/back.test.js. Uygulaması: src/back.js
+/**
+ * Sıra: açık pencere → akışta bir önceki sayfa → Bugün → uygulamayı arka plana al (kapatma yok: sayaç ve defter durur).
+ * @returns {'sheet'|'introPrev'|'authLogin'|'toIntro'|'toAuth'|'setupPrev'|'today'|'minimize'}
+ */
+export function backStep({ sheet, stage, introPage = 0, authMode = 'login', onboarded, guest, accounts, onbStep = 1, tab = 'today' }) {
+  if (sheet) return 'sheet';
+  if (stage === 'intro') return introPage > 0 ? 'introPrev' : 'minimize';
+  if (stage === 'auth') return authMode === 'forgot' || authMode === 'reset' ? 'authLogin' : onboarded ? 'minimize' : 'toIntro';
+  if (stage === 'setup') return onbStep > 1 ? 'setupPrev' : accounts && guest ? 'toAuth' : 'minimize';
+  return tab === 'today' ? 'minimize' : 'today';
+}

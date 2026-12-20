@@ -22,6 +22,7 @@ import * as settings from './screens/settings.js';
 import * as welcome from './screens/welcome.js';
 import { paintState, authView, authKey } from './screens/account.js';
 import { stage } from './access.js';
+import { watchBack } from './back.js';
 import './screens/recommend.js';
 import { sheetBook } from './screens/book.js';
 import { showOffer, showPaywall, showJourney } from './screens/paywall.js';
@@ -132,6 +133,7 @@ async function boot() {
     changed: () => { app.render(); if (S.remind.on) settings.scheduleReminder({ quiet: true }); },
     state: paintState
   });
+  watchBack();
   watchSystemTheme(() => applyTheme(isPremium()));
   // Sayfa kapanırken son durumu yaz (sayaç başlangıç zamanı zaten kayıtlı).
   window.addEventListener('pagehide', save);

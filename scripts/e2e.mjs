@@ -46,6 +46,11 @@ async function run() {
   check('tanıtım: geri kaydırılır', (await dot()) === 2);
   await appCall(page, 'app.render()');
   check('tanıtım: ekran tazelenince sayfa korunur', (await left()) === 2);
+  // Android geri tuşu: gerçek olay telefonda eklentiden gelir; burada aynı işlev çağrılır
+  const back = async () => { const r = await page.evaluate(async () => (await import('/src/back.js')).goBack()); await page.waitForTimeout(900); return r; };
+  await back(); check('geri tuşu: tanıtımda önceki sayfa', (await dot()) === 1 && (await left()) === 1);
+  check('geri tuşu: ilk sayfada uygulama arka plana', (await back()) === 'minimize' && (await dot()) === 1);
+  await page.click('#introBtn'); await page.waitForTimeout(900);
   for (let i = 0; i < 3; i++) { await page.click('#introBtn'); await page.waitForTimeout(900); }
   check('tanıtım: son sayfada Başla var, Atla yok', (await dot()) === 5 && (await page.innerText('#introBtn')) === 'Başla' && !(await page.isVisible('#introSkip')));
   await tap('#introBtn');
@@ -56,6 +61,10 @@ async function run() {
   check('giriş sekmesi: yazılan e-posta taşınır, seçili sekme doğru', (await page.inputValue('#accE')) === 'yarim@exa' && (await page.getAttribute('#authPage [data-mode=login]', 'aria-pressed')) === 'true');
   await page.reload(); await page.waitForSelector('#authPage');
   check('kapatıp açınca tanıtım yinelenmez', true);
+  await tap('#authPage [data-mode=login]'); await tap('[data-mode=forgot]'); await back();
+  check('geri tuşu: şifremi unuttumdan girişe', (await page.getAttribute('#authPage [data-mode=login]', 'aria-pressed')) === 'true');
+  await tap('[data-act=accGuest]'); await back();
+  check('geri tuşu: kurulumun ilk adımından Hesap oluştur sayfasına', (await page.getAttribute('#authPage [data-mode=signup]', 'aria-pressed')) === 'true');
   await tap('[data-act=accGuest]');
   await tap('[data-act=pickGoal][data-v="30"]');
   await tap('[data-act=onbNext]');
@@ -148,6 +157,13 @@ async function run() {
   check('"Bitti": aynı sayfada bitiş tarihi ve kart düğmesi', (await page.locator('#sheet [data-act=bookCard]').count()) === 1 && (await S(page)).books[0].status === 'done');
   await tap('[data-act=setStatus][data-s=reading]');
   await tap('#sheet [data-act=closeSheet]');
+
+  // Geri tuşu: önce pencere, sonra Bugün; onay penceresinde Vazgeç gibi davranır
+  await appCall(page, 'app.go("library"); app.openBook(st.S.books[0].id);'); await page.waitForTimeout(300);
+  await page.click('#sheet [data-act=delBook]'); await page.waitForTimeout(400); const nb = (await S(page)).books.length;
+  await back(); check('geri tuşu: silme onayında vazgeçer, kitap sayfasına döner', (await page.locator('#sheet.on #qt').count()) === 1 && (await S(page)).books.length === nb);
+  await back(); check('geri tuşu: pencere kapanır, Kitaplık kalır', !(await page.locator('#sheet.on').count()) && (await page.locator('.fab').count()) === 1);
+  await back(); check('geri tuşu: Bugün sekmesine döner', (await page.locator('#dig').count()) === 1);
 
   // Hesapsız: İstatistik ve öneri kapalı, yolu gösterir; hesapla açılır
   await tap('#nav [data-tab=stats]');

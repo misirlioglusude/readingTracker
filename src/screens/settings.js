@@ -64,7 +64,8 @@ export async function scheduleReminder({ quiet = false } = {}) {
     const p = await LN.requestPermissions();
     if (p.display !== 'granted') { S.remind.on = false; save(); app.render(); if (!quiet) toast(t('remDenied')); return; }
     const [hour, minute] = (S.remind.time || '21:30').split(':').map(Number);
-    await LN.schedule({ notifications: [{ id: 1, title: 'Sayfa', body: t('remBody', { g: S.goalMin }), schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true } }] });
+    await LN.schedule({ notifications: [{ id: 1, title: 'Sayfa', body: t('remBody', { g: S.goalMin }), schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true },
+      isExactNotification: false }] });   // Android: kesin alarm izni sorulmaz; birkaç dakika oynayabilir
     if (!quiet) toast(t('remSet'));
   } catch (e) {
     S.remind.on = false; save(); app.render();

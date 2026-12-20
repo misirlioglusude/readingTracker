@@ -66,6 +66,7 @@ const FORMS = {
 };
 
 /* ---------- giriş / kayıt sayfası (tanıtımdan sonra, çıkıştan sonra) ---------- */
+export const authMode = () => mode;
 export function setAuthMode(m) { mode = m; note = ''; }
 /** Aynı sayfa açıkken yeniden çizilmez: yazılmış e-posta ve şifre, uygulama öne gelince silinmesin. */
 export const authKey = () => `${S.lang}|${mode}|${note}`;

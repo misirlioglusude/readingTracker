@@ -114,6 +114,21 @@ function move(to, ev) {
   save(); app.render(); toTop();
 }
 
+export const introPage = () => introAt;
+/** Tanıtımda sayfaya kayarak git ("Devam" ileri, Android geri tuşu geri). */
+export function introTo(n) {
+  if (justMoved()) return;
+  movedAt = Date.now();
+  const box = $('.slides'), to = Math.max(0, Math.min(LAST, n));
+  heading = to; paintIntro(to);
+  const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.scrollTo({ left: to * box.clientWidth, behavior: calm ? 'auto' : 'smooth' });
+  const h = $('.slide[aria-hidden=false] h1', box);
+  if (h) h.focus({ preventScroll: true });
+  // Kayma bitince (ya da parmakla kesilince) gerçek konum esas alınır.
+  setTimeout(() => { if (heading === to) { heading = null; if (box.isConnected) introScrolled(box); } }, 700);
+}
+
 let finishing = false;
 async function finish(remind) {
   if (finishing || justMoved()) return;   // izin penceresi açıkken ikinci dokunuş
@@ -132,18 +147,7 @@ async function finish(remind) {
 }
 
 register({
-  introGo() {
-    if (justMoved()) return;
-    movedAt = Date.now();
-    const box = $('.slides'), to = Math.min(LAST, introAt + 1);
-    heading = to; paintIntro(to);
-    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({ left: to * box.clientWidth, behavior: calm ? 'auto' : 'smooth' });
-    const h = $('.slide[aria-hidden=false] h1', box);
-    if (h) h.focus({ preventScroll: true });
-    // Kayma bitince (ya da parmakla kesilince) gerçek konum esas alınır.
-    setTimeout(() => { if (heading === to) { heading = null; if (box.isConnected) introScrolled(box); } }, 700);
-  },
+  introGo() { introTo(introAt + 1); },
   introNext(el) {
     if (justMoved()) return;
     movedAt = Date.now();
