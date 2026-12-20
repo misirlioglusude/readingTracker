@@ -3,7 +3,7 @@
 import { S, save, reset, track } from '../store.js';
 import { t, fmtDate, locale } from '../i18n.js';
 import { app, register } from '../app.js';
-import { $, esc, icon, toast, openSheet, closeSheet, confirmSheet, whileBusy, loaderHtml } from '../ui.js';
+import { $, esc, icon, ribbonSvg, toast, openSheet, closeSheet, confirmSheet, whileBusy, loaderHtml } from '../ui.js';
 import { syncAvailable, syncInfo, syncNow, signIn, signUp, signOut, forgotPassword, resetPassword, changePassword, deleteAccount, socialSignIn, finishSocial, deleteAccountSocial } from '../sync.js';
 import { providers } from '../social.js';
 import { scheduleReminder } from './settings.js';
@@ -55,7 +55,10 @@ const LOGO = {
 };
 const NAME = { google: 'Google', apple: 'Apple' };
 const socialBtn = (p, act, label) => `<button type="button" class="btn block social ${p}" data-act="${act}" data-p="${p}">${LOGO[p]}<span>${esc(t(label, { p: NAME[p] }))}</span></button>`;
-const socialHtml = () => { const l = providers(); return l.length ? `<div class="stack socials">${l.map((p) => socialBtn(p, 'accSocial', 'socialGo')).join('')}</div><p class="err" id="socErr" role="alert"></p><p class="orline"><span>${esc(t('socialOr'))}</span></p>` : ''; };
+/** E-posta formunun ALTINDA durur: önce Sayfa hesabı, sonra diğer yollar. */
+const socialHtml = () => { const l = providers(); return l.length ? `<p class="orline"><span>${esc(t('or'))}</span></p><div class="stack socials">${l.map((p) => socialBtn(p, 'accSocial', 'socialGo')).join('')}</div><p class="err" id="socErr" role="alert"></p>` : ''; };
+/** Koşullar her kayıt yolu için geçerli: e-posta düğmesinin de Google/Apple düğmelerinin de altında. */
+const legalHtml = () => `<div class="authlegal"><p class="mute small">${esc(t('accLegal'))}</p>${legalLinks(false)}</div>`;
 /** Eski sürümden kalan oturumda bilgi yoktur: o zaman yalnız şifre vardı. */
 const methods = () => (S.sync && S.sync.methods) || ['password'];
 const hasPassword = () => methods().includes('password');
@@ -71,8 +74,8 @@ const passField = (id, label, auto, hint = '') => `<label class="f" for="${id}">
 const link = (m, label) => `<button type="button" class="btn ghost block" data-act="accOpen" data-mode="${m}">${esc(t(label))}</button>`;
 
 const FORMS = {
-  signup: () => ['accSignup', 'accSignupLead', emailField() + passField('accP', 'password', 'new-password', 'passHint') + `<p class="mute small" style="margin-top:12px">${esc(t('accLegal'))}</p>${legalLinks(false)}`, 'accSignup', link('login', 'accHave')],
-  login: () => ['accLogin', 'accLoginLead', emailField() + passField('accP', 'password', 'current-password'), 'accLogin', link('forgot', 'accForgot') + link('signup', 'accNone')],
+  signup: () => ['accSignup', 'accSignupLead', emailField() + passField('accP', 'password', 'new-password', 'passHint'), 'accSignup', link('login', 'accHave')],
+  login: () => ['accLogin', 'accLoginLead', emailField() + passField('accP', 'password', 'current-password') + `<button type="button" class="btn ghost sm forgot" data-act="accOpen" data-mode="forgot">${esc(t('accForgot'))}</button>`, 'accLogin', link('signup', 'accNone')],
   forgot: () => ['accForgotT', 'accForgotLead', emailField(), 'accSendCode', link('reset', 'accHaveCode')],
   reset: () => ['accResetT', 'accResetLead', emailField() + `<label class="f" for="accC">${esc(t('code'))}</label><input id="accC" name="code" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="ABCD-EFGH-JKMN">`
     + passField('accP', 'newPass', 'new-password', 'passHint'), 'accResetOk', link('forgot', 'accResend')],
@@ -98,16 +101,17 @@ export function authView() {
   if (!email && S.sync) email = S.sync.email;
   const [title, lead, fields, ok, links] = FORMS[mode]();
   const main = mode === 'signup' || mode === 'login';
+  const form = `<form id="accForm" novalidate>${fields}<p class="err" id="accErr" role="alert"></p>
+      ${submitBtn(ok, 'pri')}</form>`;
+  const leadHtml = `<p class="mute">${esc(note || t(S.books.length || !main ? lead : mode === 'signup' ? 'authSignupLead' : 'authLoginLead'))}</p>`;
   return `<div class="onb" id="authPage" data-k="${esc(authKey())}">
-    ${main ? `<h1 class="h1" tabindex="-1">${esc(t(mode === 'signup' ? 'authT' : 'authLoginT'))}</h1>
-      <div class="chips seg two" role="group" aria-label="${esc(t('account'))}">${[['signup', 'accSignup'], ['login', 'accLogin']].map(([m, k]) => `<button class="chip" data-act="accOpen" data-mode="${m}" aria-pressed="${mode === m}">${esc(t(k))}</button>`).join('')}</div>`
-    : `<div class="onbtop"><button class="iconbtn" data-act="accOpen" data-mode="login" aria-label="${esc(t('onbBack'))}">${icon.back}</button></div><h1 class="h1" tabindex="-1">${esc(t(title))}</h1>`}
-    <p class="mute">${esc(note || t(S.books.length || !main ? lead : mode === 'signup' ? 'authSignupLead' : 'authLoginLead'))}</p>
-    ${main ? socialHtml() : ''}
-    <form id="accForm" novalidate>${fields}<p class="err" id="accErr" role="alert"></p>
-      ${submitBtn(ok, 'pri')}</form>
-    ${main ? (mode === 'login' ? link('forgot', 'accForgot') : '') : links}
-    <div class="onbend authfree"><button class="btn block" data-act="accGuest">${esc(t('authGuest'))}</button>
+    ${main ? `<div class="authbrand" aria-hidden="true">${ribbonSvg(18, 24)}<span class="serif">Sayfa</span></div>
+      <div class="authhead"><h1 class="h1" tabindex="-1">${esc(t(mode === 'signup' ? 'authT' : 'authLoginT'))}</h1>${leadHtml}</div>
+      <section class="card authcard"><div class="chips seg two" role="group" aria-label="${esc(t('account'))}">${[['signup', 'accSignup'], ['login', 'accLogin']].map(([m, k]) => `<button class="chip" data-act="accOpen" data-mode="${m}" aria-pressed="${mode === m}">${esc(t(k))}</button>`).join('')}</div>
+        ${form}</section>
+      <div>${socialHtml()}${mode === 'signup' ? legalHtml() : ''}</div>`
+    : `<div class="onbtop"><button class="iconbtn" data-act="accOpen" data-mode="login" aria-label="${esc(t('onbBack'))}">${icon.back}</button></div><h1 class="h1" tabindex="-1">${esc(t(title))}</h1>${leadHtml}${form}${links}`}
+    <div class="onbend authfree"><button class="btn ghost block" data-act="accGuest">${esc(t('authGuest'))}</button>
       <p class="mute small">${esc(t('authGuestNote'))}</p></div></div>`;
 }
 
@@ -128,9 +132,8 @@ function sheet(m, note = '') {
   const [title, lead, fields, ok, links] = FORMS[m]();
   openSheet(`<div class="between" style="align-items:center"><h2>${esc(t(title))}</h2><button type="button" class="iconbtn" data-act="accClose" aria-label="${esc(t('close'))}">${icon.close}</button></div>
     <p class="mute">${esc(note || t(lead))}</p>
-    ${m === 'signup' || m === 'login' ? socialHtml() : ''}
     <form id="accForm" novalidate>${fields}<p class="err" id="accErr" role="alert"></p>
-      ${submitBtn(ok, m === 'delete' ? 'danger' : 'pri')}</form>${links}`, { key: 'account' });
+      ${submitBtn(ok, m === 'delete' ? 'danger' : 'pri')}</form>${m === 'signup' || m === 'login' ? socialHtml() : ''}${m === 'signup' ? legalHtml() : ''}${links}`, { key: 'account' });
 }
 
 const val = (id) => (document.getElementById(id) || { value: '' }).value;

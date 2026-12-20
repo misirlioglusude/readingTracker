@@ -358,7 +358,18 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--line2); transition: width .25s, background .25s; }
 .dots i.on { width: 24px; background: var(--accent); }
 .slides ~ .onbend { margin-top: 0; padding-top: 6px; }
-.authfree { text-align: center; }
+.authfree { text-align: center; border-top: 1px solid var(--line); }
+.onbend.authfree { padding-top: 10px; }
+.authfree .btn { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.authbrand { display: flex; align-items: center; gap: 8px; font-size: 22px; }
+.authhead { display: grid; gap: 8px; }
+.authcard { box-shadow: var(--shadow); }
+.authcard .chips.seg { background: var(--track); border-radius: 999px; padding: 4px; gap: 4px; }
+.authcard .chip { font-size: 14px; }
+.authcard .chip[aria-pressed="false"] { border-color: transparent; }
+.authcard input { background: var(--bg); }   /* kart zemininde alan belli olsun */
+.btn.forgot { display: block; margin: 4px -14px -8px auto; color: var(--mute); }
+.authlegal { margin-top: 14px; text-align: center; }
 .chips.seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .onbend { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; gap: 6px; }
 .tbtn { min-height: 58px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
