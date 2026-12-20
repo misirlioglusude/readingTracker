@@ -42,9 +42,10 @@ export function view() {
   const st = streak(m, S.freezes);
   const best = Math.max(bestStreak(m, S.freezes), st);
   const busy = timerBusy(S.timer);
-  const date = new Date().toLocaleDateString(S.lang === 'tr' ? 'tr-TR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+  const datePart = (o) => esc(new Date().toLocaleDateString(S.lang === 'tr' ? 'tr-TR' : 'en-US', o));
 
-  let h = `<header><p class="mute small">${esc(date)}</p><h1 class="h1">${esc(greeting())}</h1></header>`;
+  let h = `<header class="dayhead"><h1 class="h1">${esc(greeting())}</h1>
+    <p class="small"><b>${datePart({ day: 'numeric', month: 'long' })}</b><span class="mute">${datePart({ weekday: 'long' })}</span></p></header>`;
 
   // Hiç kitap yok: tek adım (kitap ekle). Seri ve hafta henüz anlamsız; gösterilmez.
   if (!b && !S.sessions.length) {
