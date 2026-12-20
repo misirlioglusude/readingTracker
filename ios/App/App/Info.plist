@@ -33,6 +33,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Kitap barkodunu ve alıntı sayfalarını taramak için</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Paylaştığın kitap kartlarını fotoğraflarına kaydetmek için</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Alıntı sayfasının fotoğrafını seçebilmen için</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -59,5 +63,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
