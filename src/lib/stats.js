@@ -180,7 +180,7 @@ export function daySessions(state, key) {
 }
 
 /**
- * Takvimde dokunulan günün haftası: 18 haftalık takvimin sütunuyla aynı (Pazar başlar, Cumartesi biter).
+ * Takvimde dokunulan günün haftası: takvimin sütunuyla aynı (Pazar başlar, Cumartesi biter).
  * Her gün: anahtar, dakika, o gün okunan kitaplar (tekrarsız, okuma sırasıyla; silinen kitap deleted:true),
  * gelecekteki günler future:true (takvimde kare yok, listede dokunulmaz).
  * @returns {{ key, min, books: {title, deleted}[], future }[]} 7 gün

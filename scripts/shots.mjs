@@ -73,7 +73,17 @@ const SC = {
   book_done: { state: (l) => seed({}, l), act: openBook('b2'), sheet: true },
   book_errors: { state: (l) => seed({}, l), act: async (p) => {
     await openBook('b1')(p); await p.fill('#pg', '999'); await p.click('[data-act=setPage]'); await wait(p, 100);
-    await p.fill('#sm', '-5'); await p.click('[data-act=addSession]'); await wait(p); }, sheet: true },
+    await p.click('#tab-sessions'); await p.fill('#sm', '-5'); await p.click('[data-act=addSession]'); await wait(p); }, sheet: true },
+  book_sessions: { state: (l) => seed({}, l), act: async (p) => { await openBook('b1')(p); await p.click('#tab-sessions'); await wait(p); }, sheet: true },
+  book_review: { state: (l) => seed({}, l), act: async (p) => { await openBook('b2')(p); await p.click('#tab-review'); await wait(p); }, sheet: true },
+  book_edit: { state: (l) => seed({}, l), act: async (p) => { await openBook('b1')(p); await p.click('[data-act=editBookInfo]'); await p.fill('#bp', '1'); await p.click('#bi .pri'); await wait(p); }, sheet: true },
+  session_edit: { state: (l) => seed({}, l), act: async (p) => { await openBook('b1')(p); await p.click('#tab-sessions'); await p.locator('[data-act=openSession]').first().click(); await p.fill('#et', '0'); await p.click('[data-act=saveEditSession]'); await wait(p); }, sheet: true },
+  quick_quote: { state: (l) => seed({}, l), act: async (p) => { await p.click('[data-act=quickQuote]'); await wait(p, 400); }, sheet: true },
+  discard: { state: (l) => seed({ timer: timer({ accum: 1525e3 }) }, l), act: async (p) => { await p.click('[data-act=stop]'); await wait(p, 400); await p.click('[data-act=discardSession]'); await wait(p, 300); } },
+  privacy: { state: (l) => seed({}, l), fixedH: 800, act: async (p) => { await go('settings')(p); await p.locator('[data-act=legal]').first().click(); await wait(p); } },
+  settings_goal: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); const i = p.locator('[data-change=goal]'); await i.fill('5000'); await i.blur(); await wait(p); } },
+  settings_plus: { state: (l) => seed({ premium: { active: true, plan: 'sayfa_plus_yearly', until: null, dev: true } }, l), act: go('settings') },
+  add_same: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, 'app.openAdd()'); await p.fill('#ft', await p.evaluate(async () => (await import('/src/store.js')).S.books[0].title)); await p.click('#addOk'); await wait(p); }, sheet: true },
   book_delete: { state: (l) => seed({}, l), act: async (p) => { await openBook('b1')(p); await p.click('[data-act=delBook]'); await wait(p); }, sheet: true },
   book_delete_done: { state: (l) => seed({}, l), act: async (p) => { await openBook('b2')(p); await p.click('[data-act=delBook]'); await wait(p); }, sheet: true },
   stats: { state: (l) => seed({}, l), act: go('stats') },
@@ -106,7 +116,7 @@ const SC = {
     await p.route('https://openlibrary.org/**', (r) => r.fulfill({ json: { docs: T.map((title, i) => ({ title, author_name: ['Yazar ' + i], number_of_pages_median: 300, cover_i: i + 1, editions: { docs: [{ title, language: [code] }] } })) } }));
     await go('library')(p); await p.click('[data-act=openRecs]'); await p.waitForSelector('.recs, .empty'); await wait(p); }, sheet: true },
   recs_loading: { state: (l) => seed({}, l), act: async (p) => {
-    await p.route('https://openlibrary.org/**', () => { /* yanıt yok: bekleme görünümü */ });
+    await p.route('https://openlibrary.org/**', (r) => new Promise((ok) => { setTimeout(ok, 1500); }).then(() => r.abort()).catch(() => { /* sekme kapandı */ }));
     await go('library')(p); await p.click('[data-act=openRecs]'); await wait(p, 700); }, sheet: true },
   recs_off: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openRecs]'); await p.waitForSelector('#sheet .empty'); await wait(p); }, sheet: true },
   add: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, 'app.openAdd()'); await wait(p); }, sheet: true },

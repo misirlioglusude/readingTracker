@@ -5,6 +5,7 @@ import { t, locale } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, openSheet, closeSheet, toast, icon, ribbonSvg, bookColor, whileBusy } from '../ui.js';
 import { isPremium, loadPrices, priceInfo, purchase, restore } from '../premium.js';
+import { legalLinks } from './legal.js';
 import { markShown, markDismissed, offerAllowedNow } from '../offers.js';
 import { finishedByYear, byDay, streak } from '../lib/stats.js';
 
@@ -25,12 +26,13 @@ export function showOffer(id, vars = {}) {
   if (id === 'month_recap') v.m = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString(locale(), { month: 'long' });
   if (id === 'journey' && !v.n) v.n = Object.keys(finishedByYear(S.books)).length;
   markShown(id);
+  let counted = false;   // perdeye dokunarak / çekerek kapatmak da "Şimdi değil" sayılır (3 kez kapatılan teklif bir daha çıkmaz)
   openSheet(`<div style="display:flex;justify-content:center;margin:6px 0 10px">${ribbonSvg(36, 48)}</div>
     <h2 style="text-align:center">${esc(t('o_' + id + '_t', v))}</h2>
     <p class="mute" style="text-align:center;margin-top:6px">${esc(t('o_' + id + '_b', v))}</p>
     <button class="btn pri block" data-act="openPlus" style="margin-top:20px;min-height:54px">${esc(t('trial'))}</button>
     <button class="btn ghost block" data-act="dismissOffer" style="margin-top:6px">${esc(t('notNow'))}</button>`,
-  { onClose: () => {} });
+  { onClose: () => { if (!counted) { counted = true; markDismissed(id); } } });
 }
 
 export async function showPaywall(src = source) {
@@ -59,6 +61,7 @@ function render() {
     }).join('')}</div>
     <button class="btn pri block" data-act="buy" style="margin-top:16px;min-height:56px;font-size:17px">${esc(plan === 'yearly' ? t('trial') : t(plan))}</button>
     <p class="mute small" style="text-align:center;margin-top:10px">${esc(t('trialNote'))}</p>
+    ${legalLinks()}
     <div class="row" style="justify-content:center;margin-top:6px"><button class="btn ghost sm" data-act="restorePlus">${esc(t('restore'))}</button></div>`,
   { full: true, key: 'plus' });
 }
@@ -80,7 +83,7 @@ export function showJourney() {
 
 register({
   openPlus() { showPaywall(source); },
-  dismissOffer() { markDismissed(source); closeSheet(); },
+  dismissOffer() { closeSheet(); },
   closePlus() { track('paywall_close', { source }); closeSheet(); },
   pickPlan(el) { plan = el.dataset.p; render(); },
   async buy(el) {

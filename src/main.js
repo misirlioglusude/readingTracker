@@ -6,7 +6,7 @@ import './styles.css';
 import { S, load, save } from './store.js';
 import { t } from './i18n.js';
 import { app, actions } from './app.js';
-import { $, icon, closeSheet, sheetOpen, toast } from './ui.js';
+import { $, icon, closeSheet, sheetOpen, toast, setDraftNote, watchSheetDrag } from './ui.js';
 import { applyTheme, watchSystemTheme } from './themes.js';
 import { isPremium, autoFreeze, refreshEntitlement } from './premium.js';
 import { evaluatePassive, canShow } from './offers.js';
@@ -23,8 +23,9 @@ import * as welcome from './screens/welcome.js';
 import { paintState, authView, authKey } from './screens/account.js';
 import { stage } from './access.js';
 import { watchBack } from './back.js';
+import { readerOpen, closeReader } from './screens/legal.js';
 import './screens/recommend.js';
-import { sheetBook } from './screens/book.js';
+import { sheetBook, refreshBook } from './screens/book.js';
 import { showOffer, showPaywall, showJourney } from './screens/paywall.js';
 import { openCard } from './screens/cards.js';
 
@@ -57,6 +58,7 @@ app.render = () => {
 };
 app.go = (tab) => { app.tab = tab; closeSheet(); app.render(); window.scrollTo(0, 0); };
 app.openBook = (id) => sheetBook(id);
+app.refreshSheet = refreshBook;
 app.openAdd = () => library.sheetAdd();
 app.openPaywall = (src) => showPaywall(src);
 app.offer = (id, vars) => showOffer(id, vars);
@@ -67,10 +69,13 @@ app.openJourney = () => showJourney();
 // Çift dokunmanın ikincisi: kullanıcının dokunuşu bir sayfayı kapattıysa, hemen ardından (350 ms) gelen dokunuş
 // alttaki sekmeye/düğmeye geçmez (ör. "Kaydet"e çift dokunma Kitaplık sekmesini açmasın). Kodla kapatma etkilemez.
 let ghostUntil = 0;
+function dismissSheet() { closeSheet(); app.render(); ghostUntil = Date.now() + 350; }
+watchSheetDrag(dismissSheet);
+setDraftNote(() => t('draftKept'));
 document.addEventListener('click', (e) => {
   if (Date.now() < ghostUntil && !e.target.closest('#sheet.on')) { e.preventDefault(); e.stopPropagation(); return; }
   const wasOpen = sheetOpen();
-  if (e.target.id === 'scrim') { closeSheet(); app.render(); ghostUntil = Date.now() + 350; return; }
+  if (e.target.id === 'scrim') { dismissSheet(); return; }
   const tab = e.target.closest('[data-tab]');
   if (tab) { app.go(tab.dataset.tab); return; }
   const el = e.target.closest('[data-act]');
@@ -106,7 +111,7 @@ function onViewport() {
 }
 if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, onViewport);
 
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen()) { closeSheet(); app.render(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && readerOpen()) closeReader(); else if (e.key === 'Escape' && sheetOpen()) { closeSheet(); app.render(); } });
 
 /* ---------- sayaç: yalnız Bugün ekranında ve çalışırken saniyede bir ---------- */
 setInterval(() => { if (S.timer.running && app.tab === 'today' && stage() === 'app') today.tick(); }, 1000);
@@ -114,6 +119,7 @@ setInterval(() => { if (S.timer.running && app.tab === 'today' && stage() === 'a
 /* ---------- açılış ve öne gelme kontrolleri ---------- */
 function checks() {
   if (stage() !== 'app') return;
+  if (S.remind.on) settings.scheduleReminder({ quiet: true });   // 30 günlük hatırlatmalar ileri taşınır
   const saved = autoFreeze(byDay(S.sessions));
   if (saved) toast(t('freezeSaved', { n: saved }));
   if (sheetOpen()) return;

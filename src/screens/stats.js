@@ -1,4 +1,4 @@
-// İstatistik: yıllık raf (hedef), sayılar, 18 haftalık takvim, aylık sayfalar, ay özeti kartı,
+// İstatistik: yıllık raf (hedef), sayılar, 13 haftalık takvim, aylık sayfalar, ay özeti kartı,
 // geçmiş yıllar yolculuğu (Sayfa+; Goodreads geçmişi varsa en güçlü satış anı).
 import { S } from '../store.js';
 import { t, locale, fmtDate } from '../i18n.js';
@@ -9,6 +9,7 @@ import { dkey, addDays, dayStart, fromKey } from '../lib/dates.js';
 import { isPremium } from '../premium.js';
 import { limited } from '../access.js';
 import { lockedHtml } from './account.js';
+import { sheetSession } from './session.js';
 
 export function view() {
   if (limited()) return `<h1 class="h1">${esc(t('stats'))}</h1>
@@ -42,8 +43,8 @@ export function view() {
       <div class="mrows" aria-hidden="true">${monthParts(cmp, UL, locale()).map((x) => `<p><b>${esc(x.value)}</b>${x.delta ? `<span class="mute small">${esc(x.delta)}</span>` : ''}</p>`).join('')}</div>
     </section>`;
 
-  // 18 haftalık takvim
-  const end = dayStart(now), start = addDays(end, -(17 * 7 + end.getDay()));
+  // 13 haftalık takvim (üç ay): kareler 24 px, parmakla seçilebilsin
+  const end = dayStart(now), start = addDays(end, -(12 * 7 + end.getDay()));
   let cells = '';
   for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
     const k = dkey(d), v = (m[k] || { min: 0 }).min;
@@ -76,7 +77,7 @@ export function view() {
     </section>
     <div class="grid3 first">
       <div class="stat"><b class="dur">${esc(fmtDuration(minY, UL, locale()))}</b><span>${esc(t('hoursYear'))}</span></div>
-      <div class="stat"><b>${sp ? fmtNum(sp, S.lang) : '–'}</b><span>${esc(t('speed'))}</span></div>
+      <div class="stat"><b>${sp ? fmtNum(Math.round(sp * 60), S.lang) : '–'}</b><span>${esc(t('speed'))}</span></div>
       <div class="stat"><b>${Math.max(bestStreak(m, S.freezes), streak(m, S.freezes))}</b><span>${esc(t('best'))}</span></div>
     </div>
     ${cmpHtml}
@@ -146,8 +147,8 @@ function sheetDay(k) {
   const range = (x) => (x.to > x.from ? t('pageRange', { a: x.from, b: x.to }) : '');
   openSheet(`<h2>${esc(fmtDate(day))} <span class="mute" style="font-size:17px;font-weight:500">· ${esc(wd)}</span></h2>
     ${d.items.length ? `<p class="mute">${esc(t('dayTotal', { n: d.total }))}</p>
-      <ul class="daylist">${d.items.map((x) => `<li><span class="t">${!x.deleted ? esc(x.title) : x.title ? `${esc(x.title)} <span class="mute deltag">${esc(t('deletedTag'))}</span>` : esc(t('deletedBook'))}</span>
-        <span class="mute small">${esc([`${x.min} ${t('min')}`, range(x)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>`
+      <ul class="daylist">${d.items.map((x) => `<li><button data-act="daySession" data-s="${esc(x.id)}" data-k="${k}"><span class="t">${!x.deleted ? esc(x.title) : x.title ? `${esc(x.title)} <span class="mute deltag">${esc(t('deletedTag'))}</span>` : esc(t('deletedBook'))}</span>
+        <span class="mute small">${esc([`${x.min} ${t('min')}`, range(x)].filter(Boolean).join(' · '))} · ${esc(t('editQuote'))}</span></button></li>`).join('')}</ul>`
       : `<p style="margin-top:6px">${esc(t('dayEmpty'))}</p>`}
     ${d.frozen ? `<p class="mute small" style="margin-top:8px">${esc(t('dayFrozen'))}</p>` : ''}
     <div class="row" style="margin-top:16px;flex-wrap:nowrap">
@@ -173,6 +174,7 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', (e) =>
 register({
   weekDetail(el) { sheetWeek(el.dataset.k); },
   dayDetail(el) { sheetDay(el.dataset.k); },
+  daySession(el) { const { k } = el.dataset; sheetSession(el.dataset.s, () => sheetDay(k)); },
   backToWeek(el) { sheetWeek(weekKey || el.dataset.k, el.dataset.k); },
   monthCard() {
     const now = new Date();

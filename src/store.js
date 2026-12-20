@@ -155,6 +155,7 @@ export function reset(keepLang = true) {
   S.premium = p;
   save();
   lsDel(OLD_COPY_KEY);
+  lsDel('sayfa.drafts');   // yarım kalan yazılar (ui.js)
   const P = Preferences();
   if (P) P.remove({ key: OLD_COPY_KEY }).catch(() => {});
 }

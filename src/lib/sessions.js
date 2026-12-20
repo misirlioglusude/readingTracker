@@ -24,3 +24,16 @@ export function manualSession({ bookId, min, dateKey, page, id, now = Date.now()
   else start = day.getTime();
   return { id, bookId, start, end: start + mn * 6e4, min: mn, from: page, to: page };
 }
+
+/**
+ * Kayıtlı oturumu düzeltir (denetlenmiş değerler). Gün değişirse saat aynı kalır; bitiş geleceğe taşmaz.
+ * @param {{min:number, dateKey:string, from:number, to:number}} v
+ */
+export function editSession(s, { min, dateKey, from, to }, now = Date.now()) {
+  if (dateKey !== dkey(s.start)) {
+    const o = new Date(s.start), [y, m, d] = dateKey.split('-').map(Number);
+    s.start = new Date(y, m - 1, d, o.getHours(), o.getMinutes()).getTime();
+    if (s.start > now) s.start = Math.max(new Date(y, m - 1, d).getTime(), now - min * 6e4);
+  }
+  return Object.assign(s, { min, end: s.start + min * 6e4, from, to });
+}

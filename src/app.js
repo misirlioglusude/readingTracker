@@ -4,6 +4,7 @@ export const app = {
   render: () => {},
   go: (_tab) => {},
   openBook: (_id) => {},
+  refreshSheet: () => {},   // açık kitap sayfasını yeni veriyle yerinde çizer
   openAdd: () => {},
   openPaywall: (_source) => {},
   offer: (_id, _vars) => {},

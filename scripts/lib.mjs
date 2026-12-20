@@ -8,6 +8,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /** Vite geliştirme sunucusunu (boş bir portta) başlatır. */
 export async function startServer() {
+  // Yerel hesap sunucusu açıksa sahte oturumu reddedip ekranları değiştirmesin: hesap açık, adres ölü.
+  process.env.VITE_API_URL ||= 'http://localhost:9';
   const server = await createServer({ root: ROOT, logLevel: 'silent', server: { port: 0, strictPort: false } });
   await server.listen();
   const url = server.resolvedUrls.local[0];
