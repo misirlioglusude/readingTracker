@@ -8,12 +8,20 @@ import { createApp } from '../server/http.mjs';
 import { createLimiter } from '../server/limit.mjs';
 import { createSync } from '../server/sync.mjs';
 import { startServer, launch, openApp, seed } from './lib.mjs';
+import { createVerifier } from '../server/identity.mjs';
+import { generateKeyPairSync, sign } from 'node:crypto';
+
+// Google/Apple penceresi yerine kendi anahtarımızla imzalanmış kimlik; sunucudaki doğrulama gerçek.
+const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 }), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const ISS = { google: 'https://accounts.google.com', apple: 'https://appleid.apple.com' };
+const signed = (provider, who, nonce) => { const x = `${b64({ alg: 'RS256', kid: 'k' })}.${b64({ iss: ISS[provider], aud: 'test', exp: Date.now() / 1000 + 600, email_verified: true, nonce, ...who })}`; return `${x}.${sign('sha256', Buffer.from(x), rsa.privateKey).toString('base64url')}`; };
+const verifyIdentity = createVerifier({ audiences: { google: ['test'], apple: ['test'] }, fetchJson: async () => ({ keys: [{ ...rsa.publicKey.export({ format: 'jwk' }), kid: 'k' }] }) });
 
 const DB = 'sayfa_test_e2e', origins = new Set(), codes = [];
 const root = new pg.Client(connection('admin')); await root.connect();
 await root.query(`drop database if exists ${DB} with (force)`); await root.query(`create database ${DB}`); await migrate(DB);
 const pool = new pg.Pool(connection('app', DB)), limiter = createLimiter();
-const api = createApp({ auth: createAuth({ pool, limiter, sendCode: async (e, c) => { codes.push(c); } }), sync: createSync({ pool, limiter }), origins });
+const api = createApp({ auth: createAuth({ pool, limiter, sendCode: async (e, c) => { codes.push(c); }, verifyIdentity }), sync: createSync({ pool, limiter }), origins });
 await new Promise((r) => api.listen(0, '127.0.0.1', r));
 process.env.VITE_API_URL = `http://localhost:${api.address().port}`;
 const web = await startServer(); origins.add(new URL(web.url).origin);
@@ -83,7 +91,7 @@ try {
   const tap = async (p, sel) => { await p.page.waitForTimeout(360); await p.page.locator(sel).first().click(); };
   const open = async (p, mode) => { await p.page.evaluate(async () => (await import('/src/app.js')).app.go('settings')); await tap(p, `#accCard [data-mode="${mode}"]`); };
   const fill = async (p, o) => { for (const [id, v] of Object.entries(o)) await p.page.fill('#' + id, v); await tap(p, '#accForm [type=submit]'); };
-  const err = (p) => p.page.locator('#accErr:not(:empty)').innerText({ timeout: 5000 });
+  const err = (p) => p.page.locator('#accErr:not(:empty)').first().innerText({ timeout: 5000 });
   const toastIs = (p, s) => p.page.waitForFunction((x) => document.querySelector('#toast').textContent.includes(x), s, { timeout: 8000 }).then(() => true, async () => p.page.locator('#toast').innerText());
   const is = (name, r) => ok(name, r === true, r);
   const P1 = 'birinci sifre', P2 = 'ikinci uzun sifre';
@@ -132,6 +140,44 @@ try {
   ok('İstatistik yerinde açılır', await D.page.locator('.heat').count() === 1);
   await tap(D, '#nav [data-tab=settings]'); await tap(D, '[data-act=accLogout]'); await tap(D, '[data-act=confirmExtra]'); is('defteri de sil', await toastIs(D, 'hesabında duruyor'));
   ok('telefon tanıtıma döner', await D.page.locator('#introPage').count() === 1 && (await state(D)).books.length === 0);
+
+  /* ---------- Google / Apple ---------- */
+  const person = { google: { sub: 'g1', email: 'gul@example.com' }, apple: { sub: 'a1', email: 'elma@example.com' } };
+  const fresh = (o = {}) => seed({ books: [], sessions: [], current: null, guest: false, ...o });
+  const G = await openApp(browser, web.url, { state: fresh() });
+  await G.page.exposeFunction('__sign', (p, n) => (person[p] ? signed(p, person[p], n) : null));
+  const fake = async (list) => { await G.page.evaluate(async (l) => {
+    window.__social = { providers: l, ask: async (p, n) => { const token = await window.__sign(p, n); return token && { token }; } };
+    (await import('/src/store.js')).S.lang = 'tr'; document.querySelector('#view').innerHTML = ''; (await import('/src/app.js')).app.render();
+  }, list); };
+  ok('kimlik ayarı yokken düğme yok', await G.page.locator('.social').count() === 0);
+  await fake(['apple', 'google']); ok('giriş sayfasında iki düğme', await G.page.locator('#authPage .social').count() === 2);
+  const keep = person.google; person.google = null; await tap(G, '.social.google'); await G.page.waitForTimeout(400);
+  ok('pencereden vazgeçince sayfa olduğu gibi, hata yok', await G.page.locator('#authPage').count() === 1 && await G.page.locator('#accErr').innerText() === '' && !(await G.page.locator('.social.google').isDisabled()));
+  person.google = keep; await tap(G, '.social.google'); is('Google ile hesap açılır', await toastIs(G, 'Hesabın hazır'));
+  await tap(G, '#nav [data-tab=settings]'); ok('şifresiz hesapta "Şifreyi değiştir" yok', await G.page.locator('#accCard [data-mode=change]').count() === 0 && /gul@example/.test(await G.page.locator('#accCard').innerText()));
+  await tap(G, '[data-act=accLogout]'); await tap(G, '[data-act=confirmYes]'); await toastIs(G, 'bu telefonda duruyor');
+  await tap(G, '.social.google'); is('aynı kişi yeniden girer', await toastIs(G, 'Tekrar hoş geldin'));
+
+  await tap(G, '#nav [data-tab=settings]'); await tap(G, '[data-act=accLogout]'); await tap(G, '[data-act=confirmYes]'); await G.page.waitForSelector('#authPage');
+  const count = async (e) => (await pool.query('select count(*)::int as n from users where email = $1', [e])).rows[0].n;
+  await tap(G, '.social.apple'); await G.page.waitForSelector('[data-act=confirmExtra]');
+  ok('başka hesabın defteri varken sorulur, seçmeden hesap açılmaz', (await G.page.locator('#sheet').innerText()).includes('gul@example.com') && await count('elma@example.com') === 0);
+  await tap(G, '[data-act=confirmYes]'); is('seçince Apple ile hesap açılır', await toastIs(G, 'Hesabın hazır')); ok('yeni hesap sunucuda', await count('elma@example.com') === 1);
+  await G.page.evaluate(async () => (await import('/src/app.js')).app.go('settings')); await tap(G, '#accCard [data-mode=delete]');
+  ok('şifresiz silmede şifre alanı yok, yalnız Apple', await G.page.locator('#sheet #accP').count() === 0 && await G.page.locator('#sheet .social').count() === 1);
+  person.apple = { sub: 'baska', email: 'baska2@example.com' }; await tap(G, '#sheet .social.apple'); ok('başka kişi silemez', (await err(G)).includes('bağlı değil') && await count('elma@example.com') === 1);
+  person.apple = { sub: 'a1' }; await tap(G, '#sheet .social.apple'); is('Apple ile onaylayıp siler', await toastIs(G, 'Hesabın silindi')); ok('sunucudan gitti', await count('elma@example.com') === 0);
+
+  await run(G, "await sy.signUp('sifreli@example.com', 'uzun-bir-sifre'); await sy.signOut()"); person.google = { sub: 'g2', email: 'sifreli@example.com' };
+  await fake(['google']); await tap(G, '.social.google'); await G.page.waitForFunction(() => /Bu sen misin/.test(document.querySelector('#authPage')?.innerText || ''), null, { timeout: 8000 }).catch(() => {});
+  ok('şifreli hesap: sessizce girmez, şifre sorar', /Bu sen misin/.test(await G.page.locator('#authPage').innerText()) && !(await state(G)).books.length && (await run(G, 'return sy.syncInfo().state')) === 'signin');
+  await fill(G, { accP: 'yanlis sifre 1' }); await G.page.waitForTimeout(800); { const all = await G.page.locator('.err').allInnerTexts(); ok('yanlış şifre söylenir', (await G.page.locator('#authPage .err').innerText()) === 'Şifre yanlış.', all); }
+  await fill(G, { accP: 'uzun-bir-sifre' }); is('doğru şifreyle bağlanır', await toastIs(G, 'Tekrar hoş geldin'));
+  await G.page.evaluate(async () => (await import('/src/app.js')).app.go('settings')); await tap(G, '#accCard [data-mode=delete]');
+  ok('iki yollu hesap: şifreyle ya da Google ile silinebilir', await G.page.locator('#sheet #accP').count() === 1 && await G.page.locator('#sheet .social.google').count() === 1);
+  A.errors.push(...G.errors);
+
   A.errors.push(...D.errors);
   ok('JS hatası yok', !A.errors.length && !C.errors.length, [...A.errors, ...C.errors]);
 } catch (e) { console.error(e); bad++; } finally {

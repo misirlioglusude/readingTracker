@@ -47,7 +47,7 @@ export function rowsOf(S) {
   return m;
 }
 
-export const newSync = ({ token, user }) => ({ userId: user.id, email: user.email, token, epoch: null, cursor: 0, rows: {}, dirty: {}, del: {}, parked: {}, lastAt: 0 });
+export const newSync = ({ token, user }) => ({ userId: user.id, email: user.email, methods: user.methods || ['password'], token, epoch: null, cursor: 0, rows: {}, dirty: {}, del: {}, parked: {}, lastAt: 0 });
 
 /** Her kayıtta çağrılır: ortak noktadan farklı satırları, ilk fark edildikleri / son değiştikleri zamanla işaretler. */
 export function noteChanges(S, now = Date.now()) {

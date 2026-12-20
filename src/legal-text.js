@@ -12,6 +12,7 @@ export const LEGAL = {
         'Uygulamanın nasıl kullanıldığına dair kısa bir liste (ör. “alıntı eklendi”) yalnız telefonunda tutulur, kimseye gönderilmez.']],
       ['Hesap oluşturursan', [
         'E-posta adresin, şifrenin geri çevrilemeyen özeti ve defterin (kitaplar, oturumlar, alıntılar, notlar, hedefler, hatırlatma saati, tema, dil) sunucumuzda saklanır. Bunu defterini yedeklemek ve telefonların arasında eşitlemek için yaparız. Şifrenin kendisi saklanmaz.',
+        'Google ya da Apple ile girersen o servisten yalnız e-posta adresini ve seni tanıyan bir numarayı alıp saklarız. Servis, adını ve profil resmini de telefonuna gönderebilir; bunları kullanmayız ve saklamayız. Şifreni görmeyiz; Google’daki ya da Apple’daki başka verilerine erişmeyiz. Giriş yaptığını o servis bilir. Apple’da “E-postamı gizle”yi seçebilirsin.',
         'Kötüye kullanımı önlemek için bağlandığın IP adresi deneme sınırlarında kısa süre kullanılır; defterinle birlikte saklanmaz.']],
       ['Başka servislere gidenler', [
         'Kitap ararken yazdığın sözcükler ya da ISBN, önerilerde sevdiğin yazar ve konu adları Google Books ve Open Library’ye gönderilir. Kapak resimleri de bu servislerden gelir; bu servisler IP adresini görebilir. Alıntıların ve oturumların gönderilmez.',
@@ -44,6 +45,7 @@ export const LEGAL = {
         'A short list of how the app is used (such as “quote added”) is kept on your phone only and is not sent to anyone.']],
       ['If you create an account', [
         'Your email address, a one-way hash of your password and your notebook (books, sessions, quotes, notes, goals, reminder time, theme, language) are stored on our server. We do this to back up your notebook and sync it between your phones. The password itself is not stored.',
+        'If you sign in with Google or Apple, we receive and store only your email address and a number that identifies you. The service may also send your name and profile picture to your phone; we do not use or store them. We never see your password and do not access your other Google or Apple data. The service knows that you signed in. With Apple you can choose “Hide My Email”.',
         'To prevent abuse, the IP address you connect from is used briefly for attempt limits; it is not stored with your notebook.']],
       ['What goes to other services', [
         'When you search for a book, the words or ISBN you enter, and for suggestions the authors and subjects you like, are sent to Google Books and Open Library. Covers also come from them; these services can see your IP address. Your quotes and sessions are not sent.',

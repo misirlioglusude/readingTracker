@@ -28,12 +28,15 @@ Plan: `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`
 |---|---|---|
 | `POST /v1/signup` | email, password | 201 `{token, user}` · `email_taken` `bad_email` `password_short` `password_long` `password_weak` |
 | `POST /v1/login` | email, password | 200 `{token, user}` · `bad_login` |
+| `POST /v1/social/challenge` | | 200 `{nonce}`; tek kullanımlık, 10 dakika |
+| `POST /v1/social` | provider, token, create? | 200 `{token, user, created?}` · 409 `link_password` `new_account` (`ticket`, `email`) · 409 `link_other` · `bad_identity` `no_email` `provider_off` `provider_down` |
+| `POST /v1/social/finish` | ticket, password? | 200 `{token, user}` · `bad_login` `ticket_old` `link_other` |
 | `GET /v1/me` (oturum) | | 200 `{user}` · `not_signed_in` |
 | `POST /v1/logout` (oturum) | | 204 |
 | `POST /v1/password/forgot` | email | hep 202; kod yerelde sunucu ekranına yazılır |
 | `POST /v1/password/reset` | email, code, password | 200 `{token, user}`, diğer oturumlar kapanır · `bad_code` |
 | `POST /v1/password/change` (oturum) | current, password | 204, diğer cihazlar çıkar · `bad_password` |
-| `POST /v1/account/delete` (oturum) | password | 204, bütün veri silinir · `bad_password` |
+| `POST /v1/account/delete` (oturum) | password ya da provider, token, code? | 204, bütün veri silinir · `bad_password` `wrong_identity` |
 | `POST /v1/sync` (oturum) | epoch, cursor, now, changes | aşağıda |
 
 ### Eşitleme
@@ -65,5 +68,7 @@ Mevcut verinin üstüne yazmaz; önce ayrı bir veritabanına açıp bak:
 - Tablo değişikliği: `migrations/` altına yeni numaralı dosya. Uygulanmış dosya değiştirilmez (kurulum hata verir).
 - Sunucu `sayfa_app` rolüyle bağlanır; `sayfa_admin` yalnız kurulum ve yedek içindir.
 - Her istekte işlem içinde `select set_config('app.user_id', <kullanıcı>, true)`. `user_id` taşıyan yeni tabloya satır güvenliği ekle (testi var).
-- `users`, `auth_sessions`, `reset_codes` tablolarında satır güvenliği yok (girişten önce kullanıcı bilinmez): sorguda kullanıcıyı kendin denetle.
+- Google/Apple (`identity.mjs`, kurulum `docs/google-apple-kurulum.md`): kişi `sub` ile tanınır. Şifreli hesaba e-posta eşleşmesiyle sessizce BAĞLAMA
+  (e-postalar doğrulanmıyor; hesap ele geçirilebilir). `users.password_hash` boş olabilir. Nonce ve biletler bellekte: birden çok sunucuya geçilirse ortak yere taşınmalı.
+- `users`, `auth_sessions`, `reset_codes`, `user_identities` tablolarında satır güvenliği yok (girişten önce kullanıcı bilinmez): sorguda kullanıcıyı kendin denetle.
 - `.env` şifreleri ilk kurulumda üretilir. Veri birimi varken `DB_ADMIN_PASSWORD` değiştirilirse bağlantı kopar.

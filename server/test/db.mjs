@@ -26,7 +26,7 @@ before(async () => {
   root = new pg.Client(connection('admin')); await root.connect();
   await root.query(`drop database if exists ${DB} with (force)`);
   await root.query(`create database ${DB}`);
-  assert.deepEqual(await migrate(DB), ['001_baslangic.sql', '002_esitleme.sql']);
+  assert.deepEqual(await migrate(DB), ['001_baslangic.sql', '002_esitleme.sql', '003_google_apple.sql']);
   admin = new pg.Client(connection('admin', DB)); await admin.connect();
   app = new pg.Client(connection('app', DB)); await app.connect();
   const add = async (e) => (await app.query('insert into users (email, password_hash) values ($1, $2) returning id', [e, 'x'])).rows[0].id;
@@ -59,7 +59,7 @@ test('user_id taşıyan her tabloda satır güvenliği açık (hesap tabloları 
   const { rows } = await admin.query(`select c.relname, c.relrowsecurity and c.relforcerowsecurity as ok from pg_class c
     join pg_attribute a on a.attrelid = c.oid and a.attname = 'user_id' where c.relkind = 'r' and c.relnamespace = 'public'::regnamespace`);
   const open = rows.filter((r) => !r.ok).map((r) => r.relname).sort();
-  assert.deepEqual(open, ['auth_sessions', 'reset_codes']);
+  assert.deepEqual(open, ['auth_sessions', 'reset_codes', 'user_identities']);
   assert.deepEqual(rows.filter((r) => r.ok).map((r) => r.relname).sort(), [...DATA].sort());
 });
 

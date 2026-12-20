@@ -1,12 +1,13 @@
 // Hesap işlemleri. HTTP bilmez; hatalar ApiError (durum + kod), metni uygulama kendi dilinde yazar.
+import { createOnce } from './limit.mjs';
 import { cleanCode, hashPassword, newCode, newToken, sha256, verifyPassword } from './password.mjs';
 
 export class ApiError extends Error {
-  constructor(status, code, retryAfter = 0) { super(code); this.status = status; this.code = code; this.retryAfter = retryAfter; }
+  constructor(status, code, retryAfter = 0, data = null) { super(code); this.status = status; this.code = code; this.retryAfter = retryAfter; this.data = data; }
 }
 
 const MIN = 60e3, HOUR = 60 * MIN;
-export const SESSION_DAYS = 90, CODE_MINUTES = 30, PASSWORD_MIN = 10, PASSWORD_MAX = 200;
+export const SESSION_DAYS = 90, CODE_MINUTES = 30, SOCIAL_MS = 10 * MIN, PASSWORD_MIN = 10, PASSWORD_MAX = 200;
 
 const cleanEmail = (v) => {
   const e = typeof v === 'string' ? v.trim().toLowerCase() : '';
@@ -32,8 +33,10 @@ const givenPassword = (v) => (typeof v === 'string' && v.length <= PASSWORD_MAX 
  * @param pool pg.Pool ('app' rolü)
  * @param limiter createLimiter()
  * @param sendCode async (email, kod) — yerelde ekrana yazar, yayında e-posta servisi
+ * @param verifyIdentity createVerifier() (Google/Apple); yoksa bu girişler kapalı
+ * @param revokeApple createAppleRevoker() ya da null
  */
-export function createAuth({ pool, limiter, sendCode }) {
+export function createAuth({ pool, limiter, sendCode, verifyIdentity, revokeApple = null, once = createOnce(), log = console.error }) {
   // Kayıtlı olmayan e-postada da aynı süre şifre hesaplanır; süreden "bu kişi kayıtlı mı" anlaşılmasın.
   const dummy = hashPassword(newToken());
   const limit = (key, max, ms) => { const s = limiter.hit(key, max, ms); if (s) throw new ApiError(429, 'too_many', s); };
@@ -50,16 +53,45 @@ export function createAuth({ pool, limiter, sendCode }) {
   async function openSession(db, user, hash) {
     const token = newToken();
     const r = await db.query(`insert into auth_sessions (token_hash, user_id, expires_at)
-      select $1, id, now() + make_interval(days => $2) from (select id from users where id = $3 and password_hash = $4 for share) u`, [sha256(token), SESSION_DAYS, user.id, hash]);
+      select $1, id, now() + make_interval(days => $2) from (select id from users where id = $3 and password_hash is not distinct from $4 for share) u`, [sha256(token), SESSION_DAYS, user.id, hash]);
     if (!r.rowCount) throw new ApiError(401, 'bad_login');
-    return { token, user: { id: user.id, email: user.email } };
+    return { token, user: await describe(db, user) };
   }
+
+  /** Uygulamanın bildiği hesap: hangi yollarla girilebildiği de (şifresiz hesapta "şifre değiştir" gösterilmesin). */
+  async function describe(db, { id, email }) {
+    const { rows: [u] } = await db.query(`select password_hash is not null as password,
+      array(select provider from user_identities where user_id = users.id order by provider) as providers from users where id = $1`, [id]);
+    return { id, email, methods: [...(u.password ? ['password'] : []), ...u.providers] };
+  }
+
+  /** E-posta + şifre denetimi; deneme sınırlarıyla. @returns kullanıcı satırı */
+  async function checkPassword(e, password, ip) {
+    limit('login-ip:' + ip, 60, 15 * MIN);
+    limit(`login:${ip}:${e}`, 10, 15 * MIN);
+    limit('login-user:' + e, 100, HOUR);   // çok adresten tek hesaba deneme
+    const { rows: [u] } = await pool.query('select id, email, password_hash from users where lower(email) = $1', [e]);
+    // Şifresiz (Google/Apple) hesapta da aynı süre ve aynı yanıt.
+    const ok = await verifyPassword(givenPassword(password), u && u.password_hash ? u.password_hash : await dummy);
+    if (!u || !u.password_hash || !ok) throw new ApiError(401, 'bad_login');
+    limiter.clear(`login:${ip}:${e}`); limiter.clear('login-user:' + e);
+    await pool.query('delete from auth_sessions where user_id = $1 and expires_at < now()', [u.id]);
+    return u;
+  }
+
+  /** Telefonun gönderdiği Google/Apple kimliği. Nonce tek kullanımlık: çalınmış bir kimlik ikinci kez geçmez. */
+  async function identity({ provider, token }, ip) {
+    if (!verifyIdentity) throw new ApiError(400, 'provider_off');
+    limit('social:' + ip, 60, 15 * MIN);
+    return verifyIdentity(provider, token, (n) => once.take('nonce:' + n) === true);
+  }
+  const addIdentity = (db, who, userId) => db.query('insert into user_identities (provider, sub, user_id) values ($1, $2, $3)', [who.provider, who.sub, userId]);
 
   /** Girişli kullanıcının şifresini doğrular (şifre değiştirme, hesap silme). */
   async function confirm(user, password) {
     limit('confirm:' + user.id, 10, 15 * MIN);
     const { rows: [u] } = await pool.query('select password_hash from users where id = $1', [user.id]);
-    if (!u || !(await verifyPassword(givenPassword(password), u.password_hash))) throw new ApiError(403, 'bad_password');
+    if (!u || !(await verifyPassword(givenPassword(password), u.password_hash || await dummy)) || !u.password_hash) throw new ApiError(403, 'bad_password');
     limiter.clear('confirm:' + user.id);
     return u.password_hash;
   }
@@ -77,16 +109,61 @@ export function createAuth({ pool, limiter, sendCode }) {
     },
 
     async login({ email, password }, ip) {
-      limit('login-ip:' + ip, 60, 15 * MIN);
-      let e; try { e = cleanEmail(email); } catch { throw new ApiError(401, 'bad_login'); }
-      limit(`login:${ip}:${e}`, 10, 15 * MIN);
-      limit('login-user:' + e, 100, HOUR);   // çok adresten tek hesaba deneme
-      const { rows: [u] } = await pool.query('select id, email, password_hash from users where lower(email) = $1', [e]);
-      const ok = await verifyPassword(givenPassword(password), u ? u.password_hash : await dummy);
-      if (!u || !ok) throw new ApiError(401, 'bad_login');
-      limiter.clear(`login:${ip}:${e}`); limiter.clear('login-user:' + e);
-      await pool.query('delete from auth_sessions where user_id = $1 and expires_at < now()', [u.id]);
+      let e; try { e = cleanEmail(email); } catch { limit('login-ip:' + ip, 60, 15 * MIN); throw new ApiError(401, 'bad_login'); }
+      const u = await checkPassword(e, password, ip);
       return openSession(pool, u, u.password_hash);
+    },
+
+    /** Google/Apple girişinden önce: kimliğin içine yazılacak tek kullanımlık değer. */
+    challenge(ip) {
+      limit('challenge:' + ip, 60, 15 * MIN);
+      const nonce = newToken(); once.put('nonce:' + nonce, true, SOCIAL_MS);
+      return { nonce };
+    },
+
+    /**
+     * Google/Apple ile giriş. Hesap sub ile bulunur. Bulunamazsa:
+     *  - aynı e-postayla şifreli hesap var → link_password (bilet; finishSocial şifreyle bağlar). Sessizce BAĞLAMA: e-postalar doğrulanmıyor.
+     *  - o hesap şifresiz → link_other (açıldığı servisle girilmeli)
+     *  - hesap yok → açılır; create: false ise new_account (bilet): telefonda başka defter var, önce kullanıcı seçsin
+     */
+    async social(body, ip) {
+      const who = await identity(body, ip);
+      const { rows: [u] } = await pool.query('select u.id, u.email, u.password_hash from user_identities i join users u on u.id = i.user_id where i.provider = $1 and i.sub = $2', [who.provider, who.sub]);
+      if (u) {
+        await pool.query('delete from auth_sessions where user_id = $1 and expires_at < now()', [u.id]);
+        return openSession(pool, u, u.password_hash);
+      }
+      if (!who.email) throw new ApiError(400, 'no_email');
+      who.email = cleanEmail(who.email);
+      const { rows: [same] } = await pool.query('select id, password_hash from users where lower(email) = $1', [who.email]);
+      if (same && !same.password_hash) throw new ApiError(409, 'link_other');
+      if (!same && body.create !== false) return this.createSocial(who, ip);
+      const ticket = newToken(); once.put('ticket:' + ticket, { ...who, link: !!same }, SOCIAL_MS);
+      throw new ApiError(409, same ? 'link_password' : 'new_account', 0, { ticket, email: who.email });
+    },
+
+    async createSocial(who, ip) {
+      limit('signup:' + ip, 20, HOUR);
+      try {
+        return await tx(async (c) => {
+          const { rows: [u] } = await c.query('insert into users (email) values ($1) returning id, email', [who.email]);
+          await addIdentity(c, who, u.id);
+          return { ...await openSession(c, u, null), created: true };
+        });
+      } catch (x) { if (x.code === '23505') throw new ApiError(409, 'email_taken'); throw x; }   // aynı anda iki istek
+    },
+
+    /** Biletle biten giriş: şifreyle bağlama ya da (kullanıcı onayından sonra) yeni hesap. */
+    async finishSocial({ ticket, password }, ip) {
+      const key = 'ticket:' + (typeof ticket === 'string' ? ticket : ''), who = once.get(key);
+      if (!who) throw new ApiError(410, 'ticket_old');
+      if (!who.link) { once.take(key); return this.createSocial(who, ip); }
+      const u = await checkPassword(who.email, password, ip);   // yanlış şifrede bilet durur, yeniden denenir
+      once.take(key);
+      try {
+        return await tx(async (c) => { await addIdentity(c, who, u.id); return openSession(c, u, u.password_hash); });
+      } catch (x) { if (x.code === '23505') throw new ApiError(409, 'link_other'); throw x; }   // hesapta aynı servisten başka kişi bağlı
     },
 
     /** Anahtardan kullanıcı; geçersizse 401. Kullanıldıkça süre uzar (günde en çok bir yazma). */
@@ -99,6 +176,8 @@ export function createAuth({ pool, limiter, sendCode }) {
       if (u.extend) await pool.query('update auth_sessions set expires_at = now() + make_interval(days => $2) where token_hash = $1', [h, SESSION_DAYS]);
       return { id: u.id, email: u.email, tokenHash: h };
     },
+
+    me: (user) => describe(pool, user),
 
     logout: (user) => pool.query('delete from auth_sessions where token_hash = $1', [user.tokenHash]),
 
@@ -147,8 +226,21 @@ export function createAuth({ pool, limiter, sendCode }) {
       });
     },
 
-    /** Hesap ve sunucudaki bütün okuma verisi silinir (on delete cascade). */
-    async deleteAccount(user, { password }) {
+    /**
+     * Hesap ve sunucudaki bütün okuma verisi silinir (on delete cascade). Onay: şifre ya da hesaba bağlı Google/Apple ile yeniden giriş.
+     * code: Apple'ın tek kullanımlık yetki kodu; verilen yetki Apple tarafında da kapatılır.
+     */
+    async deleteAccount(user, { password, provider, token, code }, ip) {
+      if (provider) {
+        const who = await identity({ provider, token }, ip);
+        const r = await pool.query('delete from users u using user_identities i where u.id = $1 and i.user_id = u.id and i.provider = $2 and i.sub = $3', [user.id, who.provider, who.sub]);
+        if (!r.rowCount) throw new ApiError(403, 'wrong_identity');
+        if (provider !== 'apple') return;
+        // Hesap her durumda silindi; Apple'a ulaşılamaması kullanıcıyı bekletmesin ya da hata gibi görünmesin.
+        if (revokeApple && typeof code === 'string' && code && code.length < 2000) revokeApple(code).catch((e) => log('Apple yetkisi geri alınamadı:', e.message));
+        else log('Apple yetkisi geri alınmadı (anahtar ya da kod yok)');
+        return;
+      }
       const hash = await confirm(user, password);
       const r = await pool.query('delete from users where id = $1 and password_hash = $2', [user.id, hash]);
       if (!r.rowCount) throw new ApiError(403, 'bad_password');

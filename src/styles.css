@@ -299,6 +299,15 @@ a.btn { display: flex; align-items: center; justify-content: center; color: inhe
 .iconbtn.sm { width: 36px; height: 36px; font-size: 18px; line-height: 1; font-weight: 700; letter-spacing: 1px; }
 .qmenu { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .btn.danger { color: var(--accent); }
+/* Google / Apple düğmeleri: renkler servislerin marka kuralı, temaya göre yalnız açık/koyu hâli değişir */
+.btn.social { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.social.google { background: #fff; border-color: #747775; color: #1f1f1f; }
+.social.apple { background: #000; border-color: #000; color: #fff; }
+[data-theme="night"] .social.google, [data-theme="ink"] .social.google { background: #131314; border-color: #8e918f; color: #e3e3e3; }
+[data-theme="night"] .social.apple, [data-theme="ink"] .social.apple { background: #fff; border-color: #fff; color: #000; }
+.socials { margin-top: 14px; }
+.orline { display: flex; align-items: center; gap: 12px; margin: 14px 0 2px; color: var(--mute); font-size: 14px; }
+.orline::before, .orline::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
 /* Eşit genişlikte bölümlü seçim (kitap durumu): dar ekranda tek satırda kalır */
 .chips.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; }
 .chips.seg .chip { padding: 6px 4px; font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
