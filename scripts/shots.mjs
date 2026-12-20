@@ -106,6 +106,7 @@ const SC = {
   account_login_error: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.fill('#accE', 'yanlis'); await p.click('#accForm [type=submit]'); await wait(p); }, sheet: true },
   account_reset: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.click('[data-mode=forgot]'); await p.click('[data-mode=reset]'); await wait(p); }, sheet: true },
   auth_social: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { await social(p); } },
+  auth_social_login: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { await social(p); await p.click('[data-mode=login]'); await wait(p); } },
   auth_social_error: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { await social(p); await p.click('.social.apple'); await wait(p, 400); } },
   account_social: { state: (l) => seed({}, l), act: async (p) => { await social(p); await go('settings')(p); await p.click('[data-mode=login]'); await wait(p); }, sheet: true },
   account_delete_social: { state: (l) => seed({ sync: { ...SYNCED(), methods: ['apple'] } }, l), act: async (p) => { await social(p); await go('settings')(p); await p.click('[data-mode=delete]'); await wait(p); }, sheet: true },

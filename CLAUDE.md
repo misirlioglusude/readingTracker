@@ -45,6 +45,7 @@ kaldırıldı (karar 20.12.2026): yedek hesapla olur, hesapsız defter yalnız t
 
 ## Açılış akışı ve hesapsız kullanım — KARAR VERİLDİ (20.12.2026)
 Tanıtım → Giriş/Kayıt sayfası → kurulum (hedef, kitap, hatırlatma) → uygulama. Sıra ve sınır `src/lib/access.js` (saf, testli), `src/access.js`.
+- Giriş sayfasında ve penceresinde sıra: önce e-posta formu, altında "ya da" ile Apple/Google (karar 20.12.2026).
 - Giriş sayfasında "Hesapsız devam et" her zaman görünür. Hesapsız açık: sayaç, seri, hedef, kitaplık, alıntılar, kartlar, Goodreads.
   Ücretsiz hesapla açılan: **İstatistik sekmesi ve "Sana göre"** (`limited()` + `lockedHtml`). Çekirdeği (sayaç, seri, kitaplık) kilitleme:
   App Store hesap gerektirmeyen işlev için girişi zorunlu tutmaya izin vermiyor (5.1.1).
