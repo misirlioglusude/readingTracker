@@ -260,6 +260,7 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .switch { flex: none; position: relative; width: 52px; height: 32px; border-radius: 999px; border: 0; padding: 0; background: var(--line2); }
 .switch[aria-checked="true"] { background: var(--accent); }
 .switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--on-accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s; }
+[data-theme="night"] .switch i, [data-theme="ink"] .switch i { background: var(--ink); }   /* koyu topuz kapalıyken görünmüyordu */
 .switch[aria-checked="true"] i { transform: translateX(20px); }
 .switch.locked { opacity: .55; }
 
