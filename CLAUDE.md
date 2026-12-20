@@ -137,6 +137,10 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   Aynı kitapta farklı alanlar birleşir, aynı alanda son değişen geçer. Açık pencere/yazılan alan varken defter değişmez (`calm`).
 - Dil: düğmelerde "Hesap oluştur" ("Hesap aç" yazma). Hesap ekranları `src/screens/account.js`: giriş sayfası (`authView`), Ayarlar kartı, pencereler; aynı formlar (`FORMS`). `VITE_API_URL` boşsa hesap hiç görünmez; `.env.development` yalnız `npm run dev` içindir, mağaza derlemesine girmez.
   Telefonda başka hesabın defteri varsa sessizce birleştirme, kullanıcıya sor. Çıkış ve hesap silme telefondaki defteri silmez (çıkışta ayrı seçenek).
+- **Google / Apple ile giriş:** kurallar `src/lib/social.js` (hangi telefonda hangi düğme; iPhone'da Google, Apple kapalıyken ASLA görünmez: App Store 4.8),
+  pencere `src/social.js`, sunucu `server/identity.mjs`. Kimlikler `.env`'de boşsa düğme yok; kurulum `docs/google-apple-kurulum.md`. Aynı e-postalı şifreli
+  hesaba sessizce bağlama, şifre sorulur (`link`). Şifresiz hesap olabilir: `S.sync.methods`. Düğme renkleri marka kuralıdır, temaya boyama.
+  Eklentinin Facebook/Twitter parçaları `capacitor.config.json`'da kapalı; açma (gizlilik metni).
 - İnternet yalnız hesap eşitleme (açıksa), kitap arama/kapak/öneri (Google Books, Open Library) ve satın alma için. Yazı tipleri pakette (`@fontsource-variable`).
 - Tasarım: "Defter" dili (`src/styles.css` başı). Renkler tema değişkenleriyle; yeni renk sabit yazma.
   Köşe: `--r-box` (kart/kutu) ve `--r-ctl` (buton/alan), başka ölçü ekleme. Seçili öğe ve koyu buton `--sel/--on-sel`

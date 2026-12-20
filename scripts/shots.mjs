@@ -31,6 +31,8 @@ const coversState = (lang) => {
 const heatCells = (page) => page.locator('.heat button');
 
 /** Senaryolar: state(lang) → veri, act(page) → ekrana getiren adımlar, sheet: alttan açılan sayfa görüntülenir. */
+/** Google/Apple düğmeleri yalnız telefonda çıkar; burada gösterilmiş sayılır. */
+const social = (p) => p.evaluate(async () => { window.__social = { providers: ['apple', 'google'], ask: async () => null }; document.querySelector('#view').innerHTML = ''; (await import('/src/app.js')).app.render(); });
 const SYNCED = () => ({ userId: 'u', email: 'uzun.bir.eposta.adresi.ornegi@example.com', token: 'x'.repeat(43), epoch: null, cursor: 0, rows: {}, dirty: {}, del: {}, parked: {}, lastAt: 0 });
 const SC = {
   intro: { state: (l) => seed({ onboarded: false, introSeen: false, guest: false, books: [], sessions: [] }, l) },
@@ -103,6 +105,10 @@ const SC = {
   account_signup: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=signup]'); await wait(p); }, sheet: true },
   account_login_error: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.fill('#accE', 'yanlis'); await p.click('#accForm [type=submit]'); await wait(p); }, sheet: true },
   account_reset: { state: (l) => seed({}, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=login]'); await p.click('[data-mode=forgot]'); await p.click('[data-mode=reset]'); await wait(p); }, sheet: true },
+  auth_social: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { await social(p); } },
+  auth_social_error: { state: (l) => seed({ onboarded: false, guest: false, books: [], sessions: [] }, l), act: async (p) => { await social(p); await p.click('.social.apple'); await wait(p, 400); } },
+  account_social: { state: (l) => seed({}, l), act: async (p) => { await social(p); await go('settings')(p); await p.click('[data-mode=login]'); await wait(p); }, sheet: true },
+  account_delete_social: { state: (l) => seed({ sync: { ...SYNCED(), methods: ['apple'] } }, l), act: async (p) => { await social(p); await go('settings')(p); await p.click('[data-mode=delete]'); await wait(p); }, sheet: true },
   account_signed: { state: (l) => seed({ sync: SYNCED() }, l), act: go('settings') },
   account_delete: { state: (l) => seed({ sync: SYNCED() }, l), act: async (p) => { await go('settings')(p); await p.click('[data-mode=delete]'); await wait(p); }, sheet: true },
   account_logout: { state: (l) => seed({ sync: SYNCED() }, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=accLogout]'); await wait(p); }, sheet: true },

@@ -23,13 +23,16 @@ export function createApp({ auth, sync, log = console.error, origins = ORIGINS }
     'GET /health': [false, false, async () => [200, { ok: true }]],
     'POST /v1/signup': [false, true, async ({ body, ip }) => [201, await auth.signup(body, ip)]],
     'POST /v1/login': [false, true, async ({ body, ip }) => [200, await auth.login(body, ip)]],
+    'POST /v1/social/challenge': [false, false, async ({ ip }) => [200, auth.challenge(ip)]],
+    'POST /v1/social': [false, true, async ({ body, ip }) => [200, await auth.social(body, ip)]],
+    'POST /v1/social/finish': [false, true, async ({ body, ip }) => [200, await auth.finishSocial(body, ip)]],
     'POST /v1/password/forgot': [false, true, async ({ body, ip }) => { background(auth.forgot(body, ip)); return [202, { ok: true }]; }],
     'POST /v1/password/reset': [false, true, async ({ body, ip }) => [200, await auth.reset(body, ip)]],
-    'GET /v1/me': [true, false, async ({ user }) => [200, { user: { id: user.id, email: user.email } }]],
+    'GET /v1/me': [true, false, async ({ user }) => [200, { user: await auth.me(user) }]],
     'POST /v1/logout': [true, false, async ({ user }) => { await auth.logout(user); return [204]; }],
     'POST /v1/password/change': [true, true, async ({ user, body }) => { await auth.changePassword(user, body); return [204]; }],
     'POST /v1/sync': [true, true, async ({ user, body }) => [200, await sync(user, body)], MAX_SYNC],
-    'POST /v1/account/delete': [true, true, async ({ user, body }) => { await auth.deleteAccount(user, body); return [204]; }]
+    'POST /v1/account/delete': [true, true, async ({ user, body, ip }) => { await auth.deleteAccount(user, body, ip); return [204]; }]
   };
 
   const server = createServer(async (req, res) => {
@@ -54,7 +57,7 @@ export function createApp({ auth, sync, log = console.error, origins = ORIGINS }
       send(...await run({ user, body, ip: ipKey(req.socket.remoteAddress) }));
     } catch (e) {
       if (res.headersSent || res.destroyed) return;
-      if (e instanceof ApiError) return send(e.status, { error: e.code }, e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {});
+      if (e instanceof ApiError) return send(e.status, { error: e.code, ...e.data }, e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {});
       log('sunucu hatası:', req.method, req.url.split('?')[0], e.code || '', e.message);   // gövde (şifre) asla yazılmaz
       send(500, { error: 'server' });
     }

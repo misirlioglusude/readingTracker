@@ -48,7 +48,7 @@ Sunucunun geri kalanı Node'un kendi parçalarıyla yazılır. Veritabanı 5432,
   denmez; tek ortak mesaj verilir. Kayıtta ise "bu e-posta alınmış" denir (e-posta doğrulaması olmadan kaçınılmaz).
 - Şifre sıfırlama: tek kullanımlık, 30 dakikalık kod. Yerelde e-posta gönderilmez, kod sunucu ekranına yazılır. **Yayından önce bir e-posta
   servisi gerekir.**
-- Apple/Google ile giriş ilk sürümde yok.
+- Apple/Google ile giriş sonradan eklendi (20.12.2026): `2026-12-20-google-apple-giris-design.md`.
 
 ## Nasıl çalışacak
 - **Hesap isteğe bağlı** (karar verildi). Tanıtımdan sonra giriş/kayıt sayfası çıkar, "Hesapsız devam et" ile geçilir. Hesapsızken

@@ -7,7 +7,7 @@ export function backStep({ reader, sheet, stage, introPage = 0, authMode = 'logi
   if (reader) return 'reader';   // gizlilik / koşullar metni, pencerenin de üstünde
   if (sheet) return 'sheet';
   if (stage === 'intro') return introPage > 0 ? 'introPrev' : 'minimize';
-  if (stage === 'auth') return authMode === 'forgot' || authMode === 'reset' ? 'authLogin' : onboarded ? 'minimize' : 'toIntro';
+  if (stage === 'auth') return ['forgot', 'reset', 'link'].includes(authMode) ? 'authLogin' : onboarded ? 'minimize' : 'toIntro';
   if (stage === 'setup') return onbStep > 1 ? 'setupPrev' : accounts && guest ? 'toAuth' : 'minimize';
   return tab === 'today' ? 'minimize' : 'today';
 }

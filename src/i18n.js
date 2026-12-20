@@ -150,6 +150,13 @@ const tr = {
   acc_bad_email: 'E-posta adresini kontrol et.', acc_email_taken: 'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.', acc_password_weak: 'Bu şifre çok kolay tahmin edilir. Birkaç kelimelik bir cümle dene.', acc_password_short: 'Şifre en az 10 karakter olmalı.', acc_password_long: 'Şifre en çok 200 karakter olabilir.',
   acc_bad_login: 'E-posta ya da şifre yanlış.', acc_bad_password: 'Şifre yanlış.', acc_bad_code: 'Kod yanlış ya da süresi geçmiş. Yeni kod isteyebilirsin.', acc_too_many: 'Çok fazla deneme oldu. Biraz sonra tekrar dene.',
   acc_offline: 'Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.', acc_not_signed_in: 'Oturumun kapanmış. Yeniden giriş yap.', acc_server: 'Bir sorun oldu. Biraz sonra tekrar dene.',
+  socialGo: '{p} ile devam et', socialConfirm: '{p} ile onayla ve sil', socialOr: 'ya da e-postayla', or: 'ya da',
+  linkT: 'Bu sen misin?', linkLead: 'Bu e-postayla şifreli bir Sayfa hesabı var. Şifreni bir kez yaz; sonra iki yolla da girebilirsin.', linkPass: 'Sayfa şifren', linkOk: 'Hesabımı bağla',
+  accDeleteSocialLead: 'Hesabın ve sunucudaki defterin kalıcı olarak silinir. Bu telefondaki defter kalır. Onaylamak için yeniden giriş yap.',
+  accDeleteNoWay: 'Hesabının şifresi yok ve açtığın servis bu telefonda kullanılamıyor. Önce e-postana gelen kodla bir şifre belirle, sonra hesabını silebilirsin.', accSetPass: 'Şifre belirle',
+  acc_social: 'Giriş tamamlanamadı. Tekrar dene ya da e-postanla gir.', acc_bad_identity: 'Giriş doğrulanamadı. Tekrar dene.', acc_provider_down: 'Giriş servisine şu an ulaşılamıyor. Biraz sonra tekrar dene.',
+  acc_no_email: 'Bu hesap doğrulanmış bir e-posta paylaşmadı. E-postanla hesap oluşturabilirsin.', acc_link_other: 'Bu e-postayla açılmış bir hesap var. Hesabı ilk açtığın yolla gir.',
+  acc_ticket_old: 'Süre doldu. Yeniden giriş yap.', acc_wrong_identity: 'Seçtiğin kişi bu hesaba bağlı değil. Hesabı açarken kullandığını seç.',
 
 };
 
@@ -302,6 +309,13 @@ const en = {
   acc_bad_email: 'Check the email address.', acc_email_taken: 'There’s already an account with this email. Try signing in.', acc_password_weak: 'This password is too easy to guess. Try a short sentence.', acc_password_short: 'Password must be at least 10 characters.', acc_password_long: 'Password can be at most 200 characters.',
   acc_bad_login: 'Wrong email or password.', acc_bad_password: 'Wrong password.', acc_bad_code: 'The code is wrong or has expired. You can get a new one.', acc_too_many: 'Too many attempts. Try again in a little while.',
   acc_offline: 'Couldn’t reach the server. Check your connection and try again.', acc_not_signed_in: 'You’ve been signed out. Sign in again.', acc_server: 'Something went wrong. Try again in a little while.',
+  socialGo: 'Continue with {p}', socialConfirm: 'Confirm with {p} and delete', socialOr: 'or with email', or: 'or',
+  linkT: 'Is this you?', linkLead: 'There’s a Sayfa account with a password for this email. Enter the password once; after that you can sign in either way.', linkPass: 'Your Sayfa password', linkOk: 'Link my account',
+  accDeleteSocialLead: 'Your account and the notebook on our server are deleted permanently. The notebook on this phone stays. Sign in again to confirm.',
+  accDeleteNoWay: 'Your account has no password, and the service you used isn’t available on this phone. First set a password with a code sent to your email, then you can delete your account.', accSetPass: 'Set a password',
+  acc_social: 'Sign-in didn’t finish. Try again or use your email.', acc_bad_identity: 'We couldn’t verify the sign-in. Try again.', acc_provider_down: 'The sign-in service can’t be reached right now. Try again in a little while.',
+  acc_no_email: 'This account didn’t share a verified email. You can create an account with your email instead.', acc_link_other: 'There’s already an account with this email. Sign in the way you first created it.',
+  acc_ticket_old: 'That took too long. Sign in again.', acc_wrong_identity: 'That one isn’t linked to this account. Choose the one you used to create it.',
 
 };
 

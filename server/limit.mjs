@@ -23,3 +23,18 @@ export function createLimiter(now = Date.now) {
     clear(key) { m.delete(key); }
   };
 }
+
+/** Tek kullanımlık, süreli kayıtlar (nonce, yarım kalan Google/Apple girişi). Bellekte; sunucu yeniden başlarsa kullanıcı yeniden dener. */
+export function createOnce(now = Date.now, max = 10000) {
+  const m = new Map();
+  const get = (k) => { const e = m.get(k); return e && e.until > now() ? e.value : undefined; };
+  return {
+    put(key, value, ms) {
+      if (m.size >= max) for (const [k, e] of m) if (e.until <= now()) m.delete(k);
+      if (m.size >= max) m.delete(m.keys().next().value);
+      m.set(key, { value, until: now() + ms });
+    },
+    get,
+    take(key) { const v = get(key); m.delete(key); return v; }
+  };
+}

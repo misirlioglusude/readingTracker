@@ -27,3 +27,11 @@ export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
  * Boşken "Destek" satırı çıkmaz, metinlerde iletişim bölümü görünmez. Kişisel e-posta yerine uygulamaya ait bir adres kullan.
  */
 export const PUBLISHER = { name: '', email: '' };
+
+/**
+ * Google / Apple ile giriş (docs/google-apple-kurulum.md). İstemci kimlikleri gizli değildir. Boşsa düğmeler görünmez.
+ * iPhone'da Google, APPLE_SIGN_IN açık değilse görünmez (App Store 4.8).
+ */
+export const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || '';
+export const GOOGLE_IOS_CLIENT_ID = import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID || '';
+export const APPLE_SIGN_IN = import.meta.env.VITE_APPLE_SIGN_IN === '1';
