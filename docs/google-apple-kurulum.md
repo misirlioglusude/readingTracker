@@ -12,14 +12,14 @@ Kod hazır; düğmeler aşağıdaki değerler `.env` dosyasına yazılana kadar 
 | Tür | Gireceğin | Nereye |
 |---|---|---|
 | Web uygulaması | Yalnız ad: `Sayfa sunucu` (adres ekleme) | `VITE_GOOGLE_WEB_CLIENT_ID` |
-| iOS | Paket kimliği: `com.sude.sayfa` | `VITE_GOOGLE_IOS_CLIENT_ID` |
-| Android | Paket adı: `com.sude.sayfa` · SHA-1: `97:5B:C5:DD:F8:47:4B:70:F7:AD:29:DC:27:64:CE:C9:2B:0B:E5:3A` | Hiçbir yere; açılması yeter |
+| iOS | Paket kimliği: `com.sayfadefteri.app` | `VITE_GOOGLE_IOS_CLIENT_ID` |
+| Android | Paket adı: `com.sayfadefteri.app` · SHA-1: `97:5B:C5:DD:F8:47:4B:70:F7:AD:29:DC:27:64:CE:C9:2B:0B:E5:3A` | Hiçbir yere; açılması yeter |
 
 Bu SHA-1 yalnız bu Mac'teki deneme derlemesi içindir. Play Store için ikinci bir Android istemcisi aç:
 SHA-1'i Play Console → Uygulama bütünlüğü → "Uygulama imzalama anahtarı"ndan al.
 
 ## 2. Apple (ücretli Apple Developer üyeliği gerekir)
-1. https://developer.apple.com → Identifiers → `com.sude.sayfa` → **Sign in with Apple**'ı işaretle.
+1. https://developer.apple.com → Identifiers → `com.sayfadefteri.app` → **Sign in with Apple**'ı işaretle.
 2. Xcode → App hedefi → Signing & Capabilities → takımını seç. (Yetki dosyası `App.entitlements` projede hazır. Ücretsiz Apple hesabı bu yetkiyi
    vermez: üyelik yokken gerçek iPhone'a kurmak için bu yetkiyi geçici olarak kaldır. Simülatör etkilenmez.)
 3. `.env` → `VITE_APPLE_SIGN_IN=1`. iPhone'da Google düğmesi de ancak bundan sonra görünür (App Store 4.8).
