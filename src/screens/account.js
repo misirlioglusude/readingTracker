@@ -111,9 +111,9 @@ function sheet(m, note = '') {
 }
 
 const val = (id) => (document.getElementById(id) || { value: '' }).value;
-const FIELD = { bad_email: 'accE', email_taken: 'accE', password_short: 'accP', password_long: 'accP', bad_code: 'accC', bad_login: 'accP', bad_password: null };
+const FIELD = { bad_email: 'accE', email_taken: 'accE', password_weak: 'accP', password_short: 'accP', password_long: 'accP', bad_code: 'accC', bad_login: 'accP', bad_password: null };
 function showError(code) {
-  const known = ['bad_email', 'email_taken', 'password_short', 'password_long', 'bad_code', 'bad_login', 'bad_password', 'too_many', 'offline', 'not_signed_in'];
+  const known = ['bad_email', 'email_taken', 'password_short', 'password_long', 'password_weak', 'bad_code', 'bad_login', 'bad_password', 'too_many', 'offline', 'not_signed_in'];
   const p = document.getElementById('accErr');
   if (!p) { toast(t('acc_' + (known.includes(code) ? code : 'server'))); return; }
   for (const e of document.querySelectorAll('#accForm input')) e.removeAttribute('aria-invalid');

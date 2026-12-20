@@ -26,7 +26,7 @@ export function listHtml(arr) {
     } else if (b.status === 'done') {
       meta = (b.rating ? '★'.repeat(b.rating) + ' · ' : '') + (b.finished ? fmtDate(b.finished) : '');
     } else meta = t(b.status) + (b.pages ? ' · ' + b.pages + ' ' + t('p') : '');
-    return `<li><button class="bitem" data-act="openBook" data-id="${b.id}">${coverHtml(b)}
+    return `<li><button class="bitem" data-act="openBook" data-id="${esc(b.id)}">${coverHtml(b)}
       <div class="grow" style="display:flex;flex-direction:column"><span class="t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span>
       ${b.status === 'reading' ? `<div class="prog" style="margin-top:auto"><i style="width:${pct}%"></i></div>` : ''}
       <span class="meta">${esc(meta)}</span></div></button></li>`;

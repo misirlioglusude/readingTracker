@@ -68,6 +68,9 @@ app.openJourney = () => showJourney();
 /* ---------- olay yönlendirme: data-act (tıklama), data-change (değişiklik), form id (gönderme) ---------- */
 // Çift dokunmanın ikincisi: kullanıcının dokunuşu bir sayfayı kapattıysa, hemen ardından (350 ms) gelen dokunuş
 // alttaki sekmeye/düğmeye geçmez (ör. "Kaydet"e çift dokunma Kitaplık sekmesini açmasın). Kodla kapatma etkilemez.
+// Yüklenemeyen kapak resmi kalkar, altındaki kâğıt kapak görünür (satır içi onerror CSP'ye takılır; load/error balonlanmaz: capture)
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG' && e.target.closest('.cover')) e.target.remove(); }, true);
+
 let ghostUntil = 0;
 function dismissSheet() { closeSheet(); app.render(); ghostUntil = Date.now() + 350; }
 watchSheetDrag(dismissSheet);

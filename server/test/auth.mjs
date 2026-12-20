@@ -7,7 +7,7 @@ import { connection } from '../env.mjs';
 import { migrate } from '../migrate.mjs';
 import { createAuth } from '../auth.mjs';
 import { createApp } from '../http.mjs';
-import { createLimiter } from '../limit.mjs';
+import { createLimiter, ipKey } from '../limit.mjs';
 import { cleanCode, hashPassword, newCode, verifyPassword } from '../password.mjs';
 
 const DB = 'sayfa_test_auth', PW = 'uzun-bir-şifre', PW2 = 'bambaşka-şifre-2';
@@ -177,4 +177,33 @@ test('yarıda kesilen istek sunucuyu düşürmez', async () => {
 test('beklenmeyen hata yok; günlükte şifre yok', () => {
   assert.deepEqual(logs.filter((l) => !/aborted|ECONNRESET/.test(l)), []);
   assert.ok(!logs.join().includes(PW));
+});
+
+test('kolay tahmin edilen şifre kabul edilmez', async () => {
+  nextHour();
+  for (const password of ['aaaaaaaaaaaa', '1234567890', 'password123', 'galatasaray1905', 'ayselkaya12', 'AYSELKAYA@example.com'])
+    assert.equal((await post('/v1/signup', { email: 'ayselkaya@example.com', password })).error, 'password_weak', password);
+  const a = await newUser('kolay@example.com');
+  assert.equal((await post('/v1/password/change', { current: PW, password: '1111111111' }, a.token)).error, 'password_weak');
+  assert.equal((await post('/v1/signup', { email: 'ayselkaya@example.com', password: 'mavi defter kırmızı ayraç' })).status, 201);
+});
+
+test('sıfırlamayı başkası yanlış kodlarla kilitleyemez; çok adresten tek hesaba deneme sınırlı', async () => {
+  nextHour();
+  const auth = createAuth({ pool, limiter, sendCode: async (email, code) => { codes.push({ email, code }); } });
+  await newUser('hedef@example.com');
+  const code = await askCode('hedef@example.com');
+  for (let i = 0; i < 12; i++) await auth.reset({ email: 'hedef@example.com', code: 'YANLIS', password: PW2 }, '10.0.0.1').catch(() => {});
+  await assert.rejects(auth.reset({ email: 'hedef@example.com', code, password: PW2 }, '10.0.0.1'), { code: 'too_many' });
+  assert.ok((await auth.reset({ email: 'hedef@example.com', code, password: PW2 }, '10.0.0.2')).token);
+  for (let i = 0; i < 100; i++) limiter.hit('login-user:hedef@example.com', 100, 36e5);
+  await assert.rejects(auth.login({ email: 'hedef@example.com', password: PW2 }, '10.0.0.3'), { code: 'too_many' });
+});
+
+test('sınır anahtarı: IPv4 tek adres, IPv6 /64 ağ', () => {
+  assert.equal(ipKey('::ffff:127.0.0.1'), '127.0.0.1');
+  assert.equal(ipKey('2001:db8:1:2:aaaa::1'), ipKey('2001:db8:1:2:bbbb:cccc:dddd:eeee'));
+  assert.notEqual(ipKey('2001:db8:1:2::1'), ipKey('2001:db8:1:3::1'));
+  assert.equal(ipKey('::1'), '0:0:0:0::/64');
+  assert.equal(ipKey(undefined), '::/64');
 });

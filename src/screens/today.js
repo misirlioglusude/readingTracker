@@ -68,9 +68,9 @@ export function view() {
     h += `<section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
       <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>`;
   } else {
-    const opts = cand.map((c) => `<option value="${c.id}"${c.id === b.id ? ' selected' : ''}>${esc(c.title)}</option>`).join('');
+    const opts = cand.map((c) => `<option value="${esc(c.id)}"${c.id === b.id ? ' selected' : ''}>${esc(c.title)}</option>`).join('');
     h += `<section class="card" style="position:relative;box-shadow:var(--shadow)"><div class="ribbon"></div>
-      <div class="row" style="flex-wrap:nowrap;padding-right:36px"><button class="coverbtn" data-act="openBook" data-id="${b.id}" aria-label="${esc(t('openBookAria', { b: b.title }))}">${coverHtml(b)}</button>
+      <div class="row" style="flex-wrap:nowrap;padding-right:36px"><button class="coverbtn" data-act="openBook" data-id="${esc(b.id)}" aria-label="${esc(t('openBookAria', { b: b.title }))}">${coverHtml(b)}</button>
         <div class="grow"><label class="mute small" for="cur">${esc(t('pickBook'))}</label>
         <select id="cur" data-change="pickBook" ${busy ? 'disabled' : ''} style="min-height:40px;margin-top:2px">${opts}</select>
         <p class="mute small one" style="margin-top:4px">${esc(b.author)}</p>
@@ -84,7 +84,7 @@ export function view() {
         ${S.timer.running ? `<button class="btn ink" data-act="pause">${esc(t('pause'))}</button>` : `<button class="btn pri" data-act="start">${esc(S.timer.accum ? t('resume') : t('start'))}</button>`}
         <button class="btn" data-act="stop" ${busy ? '' : 'disabled'}>${esc(t('finish'))}</button>
       </div>
-      <button class="btn ghost block" data-act="quickQuote" data-id="${b.id}" style="margin-top:8px">${icon.pen} ${esc(t('addQuote'))}</button>
+      <button class="btn ghost block" data-act="quickQuote" data-id="${esc(b.id)}" style="margin-top:8px">${icon.pen} ${esc(t('addQuote'))}</button>
       <p class="mute small" style="margin-top:6px">${esc(t('timerNote'))}</p>
     </section>`;
   }
@@ -108,7 +108,7 @@ export function view() {
   }
   if (qd) {
     h += `<section class="card"><div class="between"><p class="mute small" style="font-weight:600">${esc(t('quoteOfDay'))}</p>
-      <button class="iconbtn" style="width:36px;height:36px" data-act="shareQuote" data-book="${qd.b.id}" data-q="${qd.q.id}" aria-label="${esc(t('shareCard'))}">${icon.share}</button></div>
+      <button class="iconbtn" style="width:36px;height:36px" data-act="shareQuote" data-book="${esc(qd.b.id)}" data-q="${esc(qd.q.id)}" aria-label="${esc(t('shareCard'))}">${icon.share}</button></div>
       <p class="quote" style="margin-top:6px"><span class="hl">${esc(qd.q.text)}</span></p>
       <p class="mute small" style="margin-top:6px">${esc(qd.b.title)}${qd.q.page ? ' · ' + esc(t('p')) + ' ' + esc(qd.q.page) : ''}</p></section>`;
   }

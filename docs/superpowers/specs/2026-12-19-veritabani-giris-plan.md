@@ -94,7 +94,9 @@ Bu beş adımda uygulamanın mağaza sürümü değişmez: sunucu adresi ayarlan
 - Oturum anahtarı telefonda Keychain/Keystore'a taşınmalı (şu an uygulama deposunda).
 - İnternette sunucu, alan adı, HTTPS, otomatik yedek, e-posta servisi, e-posta doğrulaması.
 - Uygulama içinden hesap silme (App Store kuralı; 2. ve 4. adımda yapılıyor) ve veriyi indirme (elle yedek 20.12.2026'da kaldırıldı; KVKK veri taşınabilirliği için bir yol gerekebilir).
-- KVKK aydınlatma metni ve gizlilik politikası; sunucunun ülkesi için bir hukukçuya danışılmalı.
+- Sunucu bir ara sunucunun (proxy) arkasına konursa deneme sınırı HERKESİ tek adres sanır: gerçek adres yalnız güvenilen ara sunucunun başlığından alınmalı (`http.mjs` `ip`).
+- Android yedeği (`allowBackup`) defterle birlikte oturum anahtarını da taşır; anahtar Keystore'a geçince sorun kalmaz. Hesapsızların defteri için yedek bilerek açık.
+- KVKK aydınlatma metni (gizlilik ve koşullar metni uygulamada: `src/legal-text.js`, `PUBLISHER` boş); sunucunun ülkesi için bir hukukçuya danışılmalı.
 - "Hesap yok, defterin sadece sende" metinleri (karşılama, Ayarlar) ve App Store gizlilik etiketi aynı sürümde değişir.
 
 ## Cevaplanan sorular

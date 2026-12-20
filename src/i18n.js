@@ -147,7 +147,7 @@ const tr = {
   accError: 'Eşitlenemedi; birazdan yeniden denenecek. Defterin telefonda güvende.', accOut: 'Oturum kapalı. Defterin bu telefonda; eşitlemek için giriş yap.', accParked: '{n} kayıt hesaba yazılamadı; telefonda duruyor.',
   accOtherT: 'Bu telefonda başka bir defter var', accOtherB: 'Buradaki defter {e} hesabına ait. Temizlersen yalnız bu telefondan silinir, o hesapta kalır.', accOtherPending: '{n} değişiklik o hesaba henüz ulaşmadı; temizlersen kaybolur.',
   accOtherClean: 'Temizle ve gir', accOtherMerge: 'Buradaki defteri yeni hesaba ekle',
-  acc_bad_email: 'E-posta adresini kontrol et.', acc_email_taken: 'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.', acc_password_short: 'Şifre en az 10 karakter olmalı.', acc_password_long: 'Şifre en çok 200 karakter olabilir.',
+  acc_bad_email: 'E-posta adresini kontrol et.', acc_email_taken: 'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.', acc_password_weak: 'Bu şifre çok kolay tahmin edilir. Birkaç kelimelik bir cümle dene.', acc_password_short: 'Şifre en az 10 karakter olmalı.', acc_password_long: 'Şifre en çok 200 karakter olabilir.',
   acc_bad_login: 'E-posta ya da şifre yanlış.', acc_bad_password: 'Şifre yanlış.', acc_bad_code: 'Kod yanlış ya da süresi geçmiş. Yeni kod isteyebilirsin.', acc_too_many: 'Çok fazla deneme oldu. Biraz sonra tekrar dene.',
   acc_offline: 'Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.', acc_not_signed_in: 'Oturumun kapanmış. Yeniden giriş yap.', acc_server: 'Bir sorun oldu. Biraz sonra tekrar dene.',
 
@@ -299,7 +299,7 @@ const en = {
   accError: 'Couldn’t sync; it will try again shortly. Your notebook is safe on this phone.', accOut: 'Signed out. Your notebook is on this phone; sign in to sync it.', accParked: '{n} {n:item|items} couldn’t be saved to your account; still on this phone.',
   accOtherT: 'This phone has another notebook', accOtherB: 'The notebook here belongs to {e}. Clearing removes it from this phone only; it stays in that account.', accOtherPending: '{n} {n:change|changes} haven’t reached that account yet and would be lost.',
   accOtherClean: 'Clear and sign in', accOtherMerge: 'Add this notebook to the new account',
-  acc_bad_email: 'Check the email address.', acc_email_taken: 'There’s already an account with this email. Try signing in.', acc_password_short: 'Password must be at least 10 characters.', acc_password_long: 'Password can be at most 200 characters.',
+  acc_bad_email: 'Check the email address.', acc_email_taken: 'There’s already an account with this email. Try signing in.', acc_password_weak: 'This password is too easy to guess. Try a short sentence.', acc_password_short: 'Password must be at least 10 characters.', acc_password_long: 'Password can be at most 200 characters.',
   acc_bad_login: 'Wrong email or password.', acc_bad_password: 'Wrong password.', acc_bad_code: 'The code is wrong or has expired. You can get a new one.', acc_too_many: 'Too many attempts. Try again in a little while.',
   acc_offline: 'Couldn’t reach the server. Check your connection and try again.', acc_not_signed_in: 'You’ve been signed out. Sign in again.', acc_server: 'Something went wrong. Try again in a little while.',
 

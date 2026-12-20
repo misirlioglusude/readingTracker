@@ -26,7 +26,7 @@ Plan: `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`
 
 | Yol | Gövde | Sonuç |
 |---|---|---|
-| `POST /v1/signup` | email, password | 201 `{token, user}` · `email_taken` `bad_email` `password_short` `password_long` |
+| `POST /v1/signup` | email, password | 201 `{token, user}` · `email_taken` `bad_email` `password_short` `password_long` `password_weak` |
 | `POST /v1/login` | email, password | 200 `{token, user}` · `bad_login` |
 | `GET /v1/me` (oturum) | | 200 `{user}` · `not_signed_in` |
 | `POST /v1/logout` (oturum) | | 204 |
@@ -45,6 +45,7 @@ Telefon son gördüğü sıra numarasını (`cursor`) ve değişikliklerini gön
 Çakışma kuralları sunucuda değil `src/lib/sync.js`'te. Silinen satırın içeriği veritabanından gerçekten silinir; `tombstones`'ta yalnız kimliği kalır.
 
 Çok denemede 429 `too_many` ve `Retry-After`. Sınırlar bellekte; sunucu yeniden başlayınca sıfırlanır.
+Hesap başına en çok 50.000 satır (`full` ile reddedilir) ve günde 64 MB yazma. IPv6'da sınır /64 ağ başınadır.
 Dosyalar: `auth.mjs` (kurallar), `http.mjs` (yollar, izinli kaynaklar), `sync.mjs` (eşitleme), `password.mjs`, `limit.mjs`, `index.mjs` (başlatma).
 
 ## Yedeği geri yükleme

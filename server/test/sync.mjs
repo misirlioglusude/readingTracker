@@ -126,3 +126,27 @@ test('büyük defter: 3.000 kitap, 6.000 oturum', async () => {
 });
 
 test('beklenmeyen sunucu hatası yok', () => assert.deepEqual(logs, []));
+
+test('oturum düzeltme ve silme öteki telefona geçer', async () => {
+  const acc = await account(), A = phone(acc), B = phone(acc);
+  A.sessions.push({ id: 's1', bookId: 'b', start: 1.7e12, end: 1.7e12 + 6e5, min: 10, from: 0, to: 5 }, { id: 's2', bookId: 'b', start: 1.7e12, end: 1.7e12 + 6e5, min: 10, from: 0, to: 5 });
+  await sync(A); await sync(B); assert.equal(B.sessions.length, 2);
+  Object.assign(A.sessions[0], { min: 25, to: 9 }); A.sessions.splice(1, 1); markDeleted(A, 'session', 's2');
+  await sync(A); await sync(B);
+  assert.deepEqual(B.sessions.map((s) => [s.id, s.min, s.to]), [['s1', 25, 9]]);
+  same(A, B);
+});
+
+test('bir hesap sunucuyu dolduramaz: satır ve günlük bayt sınırı; silme yine çalışır', async () => {
+  const acc = await account(), limiter = createLimiter(), user = { id: acc.user.id };
+  const put = (id) => ({ k: 'session', id, at: Date.now(), data: { bookId: 'b', start: 1.7e12, min: 5, from: 0, to: 0 } });
+  const go = createSync({ pool, limiter, maxRows: 3, maxBytes: 5000 });
+  const r1 = await go(user, { epoch: null, cursor: 0, now: Date.now(), changes: ['a', 'b', 'c'].map(put) });
+  assert.deepEqual(r1.rejected, []);
+  const r2 = await go(user, { epoch: r1.epoch, cursor: r1.cursor, now: Date.now(), changes: [put('d')] });
+  assert.deepEqual(r2.rejected, [{ k: 'session', id: 'd', why: 'full' }]);
+  const r3 = await go(user, { epoch: r1.epoch, cursor: r2.cursor, now: Date.now(), changes: [{ k: 'session', id: 'a', at: Date.now(), del: true }] });
+  assert.deepEqual(r3.rejected, []);
+  const big = { ...put('e'), data: { ...put('e').data, extra: { x: 'x'.repeat(5000) } } };
+  await assert.rejects(go(user, { epoch: r1.epoch, cursor: r3.cursor, now: Date.now(), changes: [big] }), { code: 'too_many' });
+});

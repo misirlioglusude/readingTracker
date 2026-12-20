@@ -125,7 +125,7 @@ export function bookColor(b) {
  */
 export function coverHtml(b, lg = false) {
   const f = coverFit(b.title, lg ? 'lg' : 'sm');   // en uzun kelime sığsın diye yazı boyu
-  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct${f.brk ? ' brk' : ''}" style="font-size:${f.fs}px">${esc(f.brk ? coverTitle(b.title, lg ? 'lg' : 'sm') : b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}" onerror="this.remove()">` : ''}</span>`;
+  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct${f.brk ? ' brk' : ''}" style="font-size:${f.fs}px">${esc(f.brk ? coverTitle(b.title, lg ? 'lg' : 'sm') : b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}">` : ''}</span>`;
 }
 
 const svg = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

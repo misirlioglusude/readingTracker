@@ -13,11 +13,19 @@ const cleanEmail = (v) => {
   if (e.length > 254 || !/^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+\.[^\s@\p{Cc}]+$/u.test(e)) throw new ApiError(400, 'bad_email');
   return e;
 };
-const newPassword = (v) => {
+const newPassword = (v, email = '') => {
   if (typeof v !== 'string' || [...v].length < PASSWORD_MIN) throw new ApiError(400, 'password_short');
   if (v.length > PASSWORD_MAX) throw new ApiError(400, 'password_long');
+  if (isWeak(v, email)) throw new ApiError(400, 'password_weak');
   return v;
 };
+/** İlk denenecek şifreler: tek/iki/üç harfin tekrarı, düz sıra, çok bilinenler, e-postanın kendisi. */
+const COMMON = ['password', 'passw0rd', 'qwerty', 'qwertyuiop', 'asdfghjkl', 'iloveyou', 'letmein', 'welcome', 'admin', 'sifre', 'şifre', 'parola', 'sayfa', 'galatasaray', 'fenerbahce', 'fenerbahçe', 'besiktas', 'beşiktaş', 'trabzonspor', 'istanbul', 'türkiye', 'turkiye', 'seniseviyorum'];
+function isWeak(v, email) {
+  const p = v.toLowerCase(), word = p.replace(/[\d\s!.,?*_-]+$/, '');
+  return new Set(p).size <= 3 || '01234567890123456789'.includes(p) || '98765432109876543210'.includes(p)
+    || COMMON.includes(p) || COMMON.includes(word) || (email && (p === email || word === email.split('@')[0]));
+}
 const givenPassword = (v) => (typeof v === 'string' && v.length <= PASSWORD_MAX ? v : '');
 
 /**
@@ -59,7 +67,7 @@ export function createAuth({ pool, limiter, sendCode }) {
   return {
     async signup({ email, password }, ip) {
       limit('signup:' + ip, 20, HOUR);
-      const e = cleanEmail(email), hash = await hashPassword(newPassword(password));
+      const e = cleanEmail(email), hash = await hashPassword(newPassword(password, e));
       try {
         return await tx(async (c) => {
           const { rows: [u] } = await c.query('insert into users (email, password_hash) values ($1, $2) returning id, email', [e, hash]);
@@ -72,10 +80,11 @@ export function createAuth({ pool, limiter, sendCode }) {
       limit('login-ip:' + ip, 60, 15 * MIN);
       let e; try { e = cleanEmail(email); } catch { throw new ApiError(401, 'bad_login'); }
       limit(`login:${ip}:${e}`, 10, 15 * MIN);
+      limit('login-user:' + e, 100, HOUR);   // çok adresten tek hesaba deneme
       const { rows: [u] } = await pool.query('select id, email, password_hash from users where lower(email) = $1', [e]);
       const ok = await verifyPassword(givenPassword(password), u ? u.password_hash : await dummy);
       if (!u || !ok) throw new ApiError(401, 'bad_login');
-      limiter.clear(`login:${ip}:${e}`);
+      limiter.clear(`login:${ip}:${e}`); limiter.clear('login-user:' + e);
       await pool.query('delete from auth_sessions where user_id = $1 and expires_at < now()', [u.id]);
       return openSession(pool, u, u.password_hash);
     },
@@ -95,7 +104,7 @@ export function createAuth({ pool, limiter, sendCode }) {
 
     /** Diğer cihazlardaki oturumlar kapanır, bu cihaz açık kalır. */
     async changePassword(user, { current, password }) {
-      newPassword(password);
+      newPassword(password, user.email);
       const old = await confirm(user, current), hash = await hashPassword(password);
       await tx(async (c) => {
         const r = await c.query('update users set password_hash = $2 where id = $1 and password_hash = $3', [user.id, hash, old]);
@@ -125,8 +134,8 @@ export function createAuth({ pool, limiter, sendCode }) {
     /** Tek kullanımlık kodla yeni şifre; bütün cihazlardaki oturumlar kapanır. */
     async reset({ email, code, password }, ip) {
       const e = cleanEmail(email);
-      limit('reset-ip:' + ip, 60, HOUR); limit('reset:' + e, 10, HOUR);
-      const hash = await hashPassword(newPassword(password));
+      limit('reset-ip:' + ip, 60, HOUR); limit(`reset:${ip}:${e}`, 10, HOUR);   // adrese bağlı: başkası yanlış kod deneyerek sıfırlamanı kilitleyemesin
+      const hash = await hashPassword(newPassword(password, e));
       return tx(async (c) => {
         const { rows: [r] } = await c.query(`update reset_codes r set used_at = now() from users u
           where u.id = r.user_id and lower(u.email) = $1 and r.code_hash = $2 and r.used_at is null and r.expires_at > now()

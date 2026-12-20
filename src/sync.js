@@ -14,7 +14,8 @@ export class ApiFail extends Error { constructor(code, status = 0) { super(code)
 async function api(method, path, body, token) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
   try {
-    const r = await fetch(API_URL + path, { method, signal: stop.signal, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body && JSON.stringify(body) });
+    const r = await fetch(API_URL + path, { method, signal: stop.signal, credentials: 'omit', redirect: 'error',   // anahtar başka bir adrese taşınmasın
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body && JSON.stringify(body) });
     const text = await r.text();
     let j = {}; try { j = text ? JSON.parse(text) : {}; } catch (e) { /* JSON olmayan hata sayfası */ }
     if (!r.ok) throw new ApiFail(j.error || 'server', r.status);
