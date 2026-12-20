@@ -115,7 +115,12 @@ async function run() {
   check('hedef sayaçta dolunca kutlama', (await page.innerText('#party')).includes('hedef tamam'));
   await page.waitForTimeout(4500); check('hedef kutlaması yinelenmez', !(await page.isVisible('#party')));
   await tap('[data-act=stop]'); await tap('[data-act=discardSession]');
-  check('Kaydetme: bildirim', (await page.textContent('#toast')).includes('kaydedilmedi'));
+  check('süreyi sil: bildirimde Geri al', (await page.textContent('#toast')).includes('Süre silindi') && (await page.locator('#toast button').count()) === 1);
+  await tap('#toast button');
+  check('Geri al: silinen süre sayaca döner', (await S(page)).timer.accum > 15 * 6e4);
+  await tap('[data-act=start]'); await tap('[data-act=stop]'); await page.mouse.click(195, 20); await page.waitForTimeout(400);
+  check('Bitir yanlışlıkla: pencere kapanınca sayaç sürer', (await S(page)).timer.running && (await page.textContent('#toast')).includes('devam ediyor'));
+  await tap('[data-act=stop]'); await tap('[data-act=discardSession]');
   await appCall(page, 'st.S.goalMin = window.__g; st.save(); app.render();');
 
   // Unutulan sayaç: 5 saat → Bugün'de ve Bitir'de uyarı; süre silinmez
@@ -138,8 +143,66 @@ async function run() {
   await page.fill('#eq', 'İnsan ne garip'); await page.fill('#eqp', '12'); await tap('[data-act=saveQuote]');
   const q = (await S(page)).books[0].quotes[0];
   check('alıntı düzenlendi, id/tarih aynı', q.text === 'İnsan ne garip' && q.page === '12' && !!q.id && !!q.at);
-  check('oturum tarihi TR biçiminde', /^\d\d\.\d\d\.\d{4}$/.test((await page.locator('#sheet .between.small > span:first-child').first().textContent()).trim()));
-  await tap('#sheet [data-act=closeSheet]');
+  await tap('#tab-sessions');
+  check('oturum tarihi TR biçiminde', /^\d\d\.\d\d\.\d{4}$/.test((await page.locator('.slist button > span:first-child').first().textContent()).trim()));
+
+  // Oturumu düzelt, sil, geri al
+  await tap('[data-act=openSession]'); await page.fill('#em', '0'); await tap('[data-act=saveEditSession]');
+  check('oturum düzeltme: geçersiz dakika kaydedilmez', (await page.textContent('#eErr')).length > 5 && (await S(page)).sessions[0].min === 35);
+  await page.fill('#em', '42'); await tap('[data-act=saveEditSession]');
+  check('oturum düzeltildi, kitap sayfasına dönüldü', (await S(page)).sessions[0].min === 42 && (await page.locator('.slist').count()) === 1);
+  await tap('[data-act=openSession]'); await tap('[data-act=delSession]');
+  check('oturum silindi', (await S(page)).sessions.length === 0);
+  await tap('#toast button');
+  check('oturum silme geri alındı, liste yenilendi', (await S(page)).sessions.length === 1 && (await page.locator('.slist li').count()) === 1);
+
+  // Kitap bilgisi düzeltme
+  await tap('[data-act=editBookInfo]'); await page.fill('#bt', ''); await tap('#bi .pri');
+  check('kitap adı boş kaydedilmez', (await page.textContent('#btErr')).length > 5);
+  await page.fill('#bt', 'Şeker Portakalı 2'); await page.fill('#bp', '210'); await tap('#bi .pri');
+  check('kitap adı ve sayfa sayısı düzeldi', (await S(page)).books[0].title === 'Şeker Portakalı 2' && (await S(page)).books[0].pages === 210);
+  await tap('[data-act=editBookInfo]'); await page.fill('#bt', 'Şeker Portakalı'); await page.fill('#bp', '200'); await tap('#bi .pri');
+
+  // "Bitti"ye yanlış dokunuş sayfayı bozmaz
+  await page.fill('#pg', '131'); await tap('[data-act=setPage]');
+  await tap('[data-act=setStatus][data-s=done]'); await tap('[data-act=setStatus][data-s=reading]');
+  check('Bitti geri alınınca 131. sayfada', (await S(page)).books[0].page === 131 && (await page.inputValue('#pg')) === '131', String((await S(page)).books[0].page));
+
+  // Yarım alıntı: pencere boşluğa dokununca kapanır, yazı durur
+  await tap('#tab-quotes'); await page.fill('#qt', 'yarım kalan cümle'); await page.mouse.click(195, 10); await page.waitForTimeout(400);
+  check('yarım yazı: saklandı bildirimi', (await page.textContent('#toast')).includes('saklandı'));
+  await page.reload(); await page.waitForSelector('#dig');
+  await page.click('[data-act=quickQuote]'); await page.waitForTimeout(400);
+  check('yarım alıntı uygulama kapanıp açılınca da geri gelir', (await page.inputValue('#qt')) === 'yarım kalan cümle');
+  await tap('[data-act=addQuote]');
+  check("Bugün'den alıntı eklendi, pencere kapandı, taslak silindi", (await S(page)).books[0].quotes[0].text === 'yarım kalan cümle' && !(await page.locator('#sheet.on').count()) && (await page.evaluate(() => localStorage.getItem('sayfa.drafts'))) === '{}');
+
+  // Kapak kitap sayfasını açar; pencere aşağı çekilince kapanır
+  await page.click('.coverbtn'); await page.waitForTimeout(400);
+  check('kapağa dokununca kitap sayfası', (await page.locator('#sheet.on #bookPanel').count()) === 1);
+  const cdp = await page.context().newCDPSession(page);
+  const drag = async (dy) => { const y = await page.evaluate(() => document.getElementById('sheet').getBoundingClientRect().top + 14);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y }] });
+    for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y: y + dy * i / 6 }] }); await page.waitForTimeout(40); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450); };
+  await drag(30); check('az çekilince pencere yerine döner', (await page.locator('#sheet.on').count()) === 1);
+  await drag(220); check('aşağı çekince pencere kapanır', (await page.locator('#sheet.on').count()) === 0);
+
+  // Aynı kitap ikinci kez: uyarı, ikinci dokunuşta eklenir
+  await appCall(page, 'app.go("library")'); await tap('.fab'); await page.fill('#ft', 'şeker portakalı'); await tap('#addOk');
+  check('aynı kitap: uyarı, eklenmedi', (await page.locator('#same .warn').count()) === 1 && (await S(page)).books.length === 1);
+  await tap('[data-act=cancelAdd]');
+
+  // Hedef alanı: geçersiz sayı kaydedilmez
+  await appCall(page, 'app.go("settings")');
+  const goal = page.locator('[data-change=goal]'), g0 = (await S(page)).goalMin;
+  for (const v of ['', '5000']) { await goal.fill(v); await goal.blur(); }
+  check('hedef: boş ve 5000 kaydedilmez, hata yazar', (await S(page)).goalMin === g0 && (await page.textContent('#' + (await goal.getAttribute('id')) + 'Err')).includes('600'));
+
+  // Gizlilik metni: geri tuşu yalnız onu kapatır
+  await page.locator('[data-act=legal]').first().click(); await page.waitForTimeout(300);
+  check('gizlilik metni açılır', (await page.innerText('#reader')).includes('Reklam yok'));
+  await back(); check('geri tuşu: metin kapanır, Ayarlar kalır', !(await page.isVisible('#reader')) && (await goal.count()) === 1);
 
   // Durum değişince pencere kapanıp açılmaz, kaydırma ve yarım yazılar durur; "Bitti" aynı sayfada kalır
   await appCall(page, 'app.go("library"); app.openBook(st.S.books[0].id);');
@@ -148,12 +211,12 @@ async function run() {
     const sh = document.getElementById('sheet'); window.__closed = 0; window.__anim = 0;
     new MutationObserver(() => { if (!sh.classList.contains('on')) window.__closed++; }).observe(sh, { attributes: true });
     sh.addEventListener('animationstart', () => { window.__anim++; });
-    document.getElementById('qt').value = 'yarım alıntı'; sh.scrollTop = 40;
+    document.getElementById('qt').value = 'yarım alıntı'; sh.scrollTop = 20;
   });
   for (const st of ['tbr', 'dnf', 'reading', 'done']) await tap(`[data-act=setStatus][data-s=${st}]`);
   await page.waitForTimeout(600);
   const still = await page.evaluate(() => ({ c: window.__closed, a: window.__anim, top: document.getElementById('sheet').scrollTop, qt: document.getElementById('qt').value }));
-  check('durum düğmeleri: pencere kapanmaz, kaydırma ve yarım yazı durur', still.c === 0 && still.a === 0 && still.top === 40 && still.qt === 'yarım alıntı', JSON.stringify(still));
+  check('durum düğmeleri: pencere kapanmaz, kaydırma ve yarım yazı durur', still.c === 0 && still.a === 0 && still.top === 20 && still.qt === 'yarım alıntı', JSON.stringify(still));
   check('"Bitti": aynı sayfada bitiş tarihi ve kart düğmesi', (await page.locator('#sheet [data-act=bookCard]').count()) === 1 && (await S(page)).books[0].status === 'done');
   await tap('[data-act=setStatus][data-s=reading]');
   await tap('#sheet [data-act=closeSheet]');

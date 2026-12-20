@@ -16,7 +16,7 @@
 [data-theme="night"], [data-theme="ink"] { --sel: var(--ink); --on-sel: var(--bg); }
 [data-theme="night"] {
   --bg: #17130f; --card: #221c17; --line: #352c24; --line2: #4a3e33; --track: #3a3028;
-  --ink: #efe6d8; --mute: #a8988a; --accent: #e05a45; --on-accent: #fff;
+  --ink: #efe6d8; --mute: #a8988a; --accent: #e05a45; --on-accent: #1b0d09;
   --hl: #e8c75a; --hl-ink: #2a211b; --dark: #0d0a08; --on-dark: #efe6d8; --on-dark-mute: #a8988a;
   --shelf: #4a3e33; --shadow: 0 12px 30px rgba(0, 0, 0, .35);
   color-scheme: dark;
@@ -176,7 +176,7 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
   border: 0; background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 22px rgba(0,0,0,.22); display: grid; place-items: center; z-index: 4; }
 
 /* İstatistik */
-.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 15px); gap: 3px; }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 24px); gap: 3px; }
 .heat button { border-radius: 3px; background: var(--track); border: 0; padding: 0; min-width: 0; cursor: pointer; }
 .heat button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .heat .l1 { background: color-mix(in srgb, var(--hl) 45%, var(--track)); }
@@ -248,10 +248,10 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .plan .tag { font-size: 11px; font-weight: 700; background: var(--accent); color: var(--on-accent); padding: 3px 8px; border-radius: 99px; }
 .feat { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin: 8px 0; }
 .feat svg { flex: none; margin-top: 2px; color: var(--accent); }
-.themes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.themes button { aspect-ratio: 1; border-radius: var(--r-ctl); border: 2px solid var(--line); position: relative; padding: 0; }
+.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.themes button { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--r-ctl); border: 2px solid var(--line); background: none; padding: 6px 4px 8px; font-size: 13px; font-weight: 600; }
+.themes button i { width: 100%; height: 40px; border-radius: 9px; border: 1px solid var(--line2); }
 .themes button[aria-pressed="true"] { border-color: var(--accent); }
-.themes button .lock { position: absolute; bottom: 4px; left: 0; right: 0; justify-content: center; }
 .cardprev { width: 100%; border-radius: 14px; box-shadow: var(--shadow); display: block; }
 .scanlines button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 6px; border-radius: 8px; color: var(--ink); font-family: "Newsreader Variable", Newsreader, Georgia, serif; font-size: 16px; }
 .scanlines button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); }
@@ -260,6 +260,7 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .switch { flex: none; position: relative; width: 52px; height: 32px; border-radius: 999px; border: 0; padding: 0; background: var(--line2); }
 .switch[aria-checked="true"] { background: var(--accent); }
 .switch i { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--on-accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s; }
+[data-theme="night"] .switch i, [data-theme="ink"] .switch i { background: var(--ink); }   /* koyu topuz kapalıyken görünmüyordu */
 .switch[aria-checked="true"] i { transform: translateX(20px); }
 .switch.locked { opacity: .55; }
 
@@ -271,6 +272,24 @@ input[aria-invalid="true"] { border-color: var(--accent); border-width: 2px; }
 .steps a { color: var(--accent); font-weight: 600; }
 .err { color: var(--accent); font-weight: 600; margin-top: 10px; }
 .err:empty { display: none; }
+
+/* Kitap detayının bölümleri ve oturum satırları */
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; border-bottom: 1px solid var(--line2); }
+.tabs button { min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; padding: 8px 2px; font-weight: 600; font-size: 15px; color: var(--mute); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--accent); }
+.slist { list-style: none; margin: 4px 0 0; padding: 0; }
+.slist button { display: grid; grid-template-columns: auto minmax(0, 1fr) 18px; gap: 10px; align-items: center; width: 100%; min-height: 44px; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 8px 0; text-align: left; font-size: 14px; color: var(--ink); }
+.slist button span + span { text-align: right; color: var(--mute); }
+.slist svg { color: var(--mute); }
+.coverbtn { flex: none; display: flex; border: 0; background: none; padding: 0; text-align: left; border-radius: 5px; }
+.toast button { border: 0; background: none; color: var(--hl); font-weight: 700; min-height: 44px; padding: 0 4px 0 14px; margin: -10px 0; text-decoration: underline; text-underline-offset: 3px; }
+a.btn { display: flex; align-items: center; justify-content: center; color: inherit; text-decoration: none; }
+.legal { gap: 0 4px; font-size: 14px; }
+/* Gizlilik / koşullar: her şeyin üstünde tam ekran okuma sayfası */
+.reader { position: fixed; inset: 0; z-index: 15; overflow-y: auto; background: var(--bg); padding: calc(env(safe-area-inset-top) + 14px) max(20px, calc(50% - 260px)) calc(env(safe-area-inset-bottom) + 40px); }
+.reader:focus { outline: none; }
+.reader h2 { font-size: 21px; margin: 22px 0 6px; }
+.reader p + p { margin-top: 10px; }
 
 /* Kitap detayı: bölümler aynı başlık ve aralıkla; alıntı kartı altı: solda sayfa, sağda tek "…" menüsü */
 .bsec { margin-top: 22px; margin-bottom: 8px; }
@@ -295,7 +314,8 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Takvimde gün: oturum listesi */
 .daylist { list-style: none; margin: 12px 0 0; padding: 0; }
-.daylist li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.daylist li { border-bottom: 1px solid var(--line); }
+.daylist button { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 0; border: 0; background: none; text-align: left; color: var(--ink); }
 .daylist .t { font-family: "Newsreader Variable", Newsreader, Georgia, serif; font-weight: 700; font-size: 17px; line-height: 1.25; padding-top: .1em; }
 .deltag { font-family: "Inter Variable", Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; white-space: nowrap; }
 /* Takvimde dokunulan hafta: 7 gün satırı (gün · kitap · dakika) */

@@ -85,7 +85,9 @@ describe('bitiş', () => {
   it('izin verilir: seçilen saate kurulur, Bugün açılır', async () => {
     S.onbStep = 3; tap('onbTime', { v: '08:00' });
     await tap('onbRemind');
-    expect(LN.schedule.mock.calls[0][0].notifications[0].schedule.on).toEqual({ hour: 8, minute: 0 });
+    const ns = LN.schedule.mock.calls[0][0].notifications;
+    expect([ns.length, ns[0].schedule.at.getHours(), ns[0].schedule.at.getMinutes()]).toEqual([30, 8, 0]);
+    expect(new Set(ns.map((n) => n.id)).size).toBe(30);
     expect([S.onboarded, S.remind.on, app.tab]).toEqual([true, true, 'today']);
     expect(ev()).toMatchObject({ goal: 20, book: false, reminder: true });
   });

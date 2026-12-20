@@ -21,3 +21,9 @@ export const GOODREADS_EXPORT_URL = 'https://www.goodreads.com/review/import';
 
 /** Hesap sunucusu (server/README.md). Boşsa hesap ve eşitleme tamamen kapalı: uygulama ağa hiç istek atmaz. */
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+/**
+ * Gizlilik metninde ve Ayarlar'da görünen yayıncı bilgisi. BOŞ: yayından ÖNCE doldurulmalı (mağazalar ister).
+ * Boşken "Destek" satırı çıkmaz, metinlerde iletişim bölümü görünmez. Kişisel e-posta yerine uygulamaya ait bir adres kullan.
+ */
+export const PUBLISHER = { name: '', email: '' };

@@ -40,3 +40,15 @@ export function checkDate(raw, now = Date.now()) {
   if (s > dkey(now)) return { error: 'errFuture' };
   return { value: s };
 }
+
+/** Ayarlardaki hedefler ve kitabın sayfa sayısı: 1–max arası tam sayı. allowEmpty: boş = bilinmiyor (0). */
+export function checkCount(raw, max, { allowEmpty = false } = {}) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s && allowEmpty) return { value: 0 };
+  const n = INT.test(s) ? parseInt(s, 10) : 0;
+  if (allowEmpty && s === '0') return { value: 0 };
+  return n >= 1 && n <= max ? { value: n } : { error: 'errCount', vars: { max } };
+}
+
+/** Oturumun sayfa aralığı: bitiş başlangıçtan küçük olamaz. */
+export const checkRange = (from, to) => (to < from ? { error: 'errRange' } : { value: to });

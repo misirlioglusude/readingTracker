@@ -79,3 +79,45 @@ export function deleteBookNotes(book, nSessions) {
   if (book.status === 'done') lead.push(['delBookFinished', {}]);
   return { lead, keep: [['delBookKeep', {}], ['delBookKeepSub', { n: nSessions }]] };
 }
+
+/* ---------- bitirme ve geri alma ----------
+ * b.back, "Bitti"den önceki (ya da "Bitti"den çıkarkenki) hâli tutar; yanlış dokunuş sayfayı ve bitiş tarihini bozmasın.
+ * Alan silinmez, üstüne yazılır: eşitleme bilinmeyen alanların silinmesini taşımaz.
+ */
+const UNDO_MS = 24 * 36e5;
+
+/** Kitabı bitmiş yapar. Az önce "Bitti"den çıkılmışsa ve arada okunmamışsa eski bitiş tarihi geri gelir. */
+export function markFinished(b, sessions = [], now = Date.now()) {
+  const k = b.back || {};
+  const again = k.finished && b.page === k.page && !sessions.some((s) => s.bookId === b.id && s.start >= k.at);
+  b.finished = again ? k.finished : now;
+  b.back = { page: b.page, at: now };
+  b.status = 'done';
+  b.page = b.pages || b.page;
+  return b;
+}
+
+/** Durumu değiştirir. "Bitti"den çıkınca: bir gün içindeyse önceki sayfaya döner; daha eskiyse yeniden okumadır, baştan başlar. */
+export function changeStatus(b, status, now = Date.now()) {
+  if (b.status === 'done') {
+    const k = b.back || {};
+    if (k.at && !k.finished && now - k.at < UNDO_MS) b.page = k.page;
+    else if (status !== 'dnf') b.page = 0;
+    b.back = { page: b.page, at: now, finished: b.finished };
+  }
+  b.status = status;
+  b.finished = null;
+  return b;
+}
+
+/**
+ * Kitap bilgisini düzeltir (ad, yazar, sayfa sayısı; denetlenmiş değerler).
+ * @returns hata anahtarı ya da null. Sayfa sayısı okunan sayfadan küçük olamaz (bitmiş kitapta okunan sayfa ona uyar).
+ */
+export function editBook(b, { title, author, pages }) {
+  if (!title) return 'errTitle';
+  if (pages && b.status !== 'done' && pages < b.page) return 'errPagesLow';
+  Object.assign(b, { title, author, pages });
+  if (b.status === 'done' && pages) b.page = pages;
+  return null;
+}

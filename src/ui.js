@@ -4,6 +4,30 @@ import { coverFit, coverTitle } from './lib/cover.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
 
+/* ---------- yarım kalan yazılar ----------
+ * data-draft="anahtar" olan alana yazılan, kaydedilene kadar telefonda saklanır: pencere yanlışlıkla kapanırsa ya da
+ * uygulama kapatılırsa yazı geri gelir. Kaydeden / vazgeçen eylem clearDraft() çağırır. Hesaba gönderilmez.
+ */
+const DRAFTS = 'sayfa.drafts';   // store.js reset() de temizler
+const drafts = () => { try { return JSON.parse(localStorage.getItem(DRAFTS)) || {}; } catch (e) { return {}; } };
+const putDrafts = (d) => { try { localStorage.setItem(DRAFTS, JSON.stringify(d)); } catch (e) { /* yer yok: yalnız bu pencerede durur */ } };
+/** Adı bu önekle başlayan taslakları siler. */
+export function clearDraft(prefix) { const d = drafts(); for (const k in d) if (k.startsWith(prefix)) delete d[k]; putDrafts(d); }
+if (typeof document !== 'undefined') document.addEventListener('input', (e) => {
+  const k = e.target.dataset && e.target.dataset.draft;
+  if (!k) return;
+  draftTouched = true;
+  const d = drafts();
+  if (e.target.value === e.target.defaultValue) delete d[k]; else d[k] = e.target.value;
+  putDrafts(d);
+});
+/** Çizilen pencerede taslağı olan alanları doldurur. */
+function fillDrafts(root) { const d = drafts(); for (const e of root.querySelectorAll('[data-draft]')) if (d[e.dataset.draft] !== undefined) e.value = d[e.dataset.draft]; }
+const hasDraft = (root) => { const d = drafts(); return [...root.querySelectorAll('[data-draft]')].some((e) => (d[e.dataset.draft] || '').trim()); };
+let draftTouched = false;   // bu pencerede yazıldı mı (eski taslak her kapanışta yeniden duyurulmasın)
+let draftNote = null;   // pencere taslakla kapanınca gösterilecek bildirim (main.js verir: ui.js metin bilmez)
+export const setDraftNote = (fn) => { draftNote = fn; };
+
 /** Kullanıcıdan/ağdan gelen her metin HTML'e girmeden önce buradan geçer. */
 export const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -26,6 +50,8 @@ export function openSheet(html, { full = false, onClose = null, key = null, keep
   if (!wasOpen) { returnFocus = document.activeElement; pageY = window.scrollY; }
   sh.classList.toggle('full', full);
   sh.innerHTML = (full ? '' : '<div class="grab" aria-hidden="true"></div>') + html;
+  fillDrafts(sh);
+  sh.style.transform = '';
   sh.classList.add('on');
   // Açık bildirim (toast) sayfanın üstünde kalıp metni örtmesin
   const tst = $('#toast'); if (tst) { tst.classList.remove('on'); clearTimeout(toastTimer); }
@@ -60,9 +86,13 @@ function restoreInto(sh, old) {
 export function closeSheet() {
   sheetKey = null;
   if (sheetOpen() && window.scrollY !== pageY) window.scrollTo(0, pageY);
+  const kept = sheetOpen() && draftTouched && hasDraft($('#sheet'));
   $('#sheet').classList.remove('on', 'full');
   $('#scrim').classList.remove('on');
+  $('#sheet').style.transform = '';
   const cb = sheetClose; sheetClose = null;
+  draftTouched = false;
+  if (kept && draftNote) toast(draftNote());
   if (cb) cb();
   const rf = returnFocus; returnFocus = null;
   if (rf && rf.isConnected && rf.focus) try { rf.focus({ preventScroll: true }); } catch (e) { /* */ }
@@ -70,12 +100,16 @@ export function closeSheet() {
 export const sheetOpen = () => $('#sheet').classList.contains('on');
 
 let toastTimer;
-export function toast(msg) {
+let toastRun = null;
+/** @param action { label, run } bildirimde düğme (ör. "Geri al"); o zaman daha uzun durur */
+export function toast(msg, action = null) {
   const e = $('#toast');
   e.textContent = msg;
+  toastRun = action ? action.run : null;
+  if (action) { const b = document.createElement('button'); b.dataset.act = 'toastAct'; b.textContent = action.label; e.append(b); }
   e.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => e.classList.remove('on'), 2600);
+  toastTimer = setTimeout(() => e.classList.remove('on'), action ? 7000 : 2600);
 }
 
 const COLORS = ['#6e2b25', '#1f4e5f', '#3c3c46', '#b5651d', '#4d6b2f', '#8a6d1f', '#2b5c8a', '#5b4a6e', '#a8846a', '#405a6e'];
@@ -91,7 +125,7 @@ export function bookColor(b) {
  */
 export function coverHtml(b, lg = false) {
   const f = coverFit(b.title, lg ? 'lg' : 'sm');   // en uzun kelime sığsın diye yazı boyu
-  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct${f.brk ? ' brk' : ''}" style="font-size:${f.fs}px">${esc(f.brk ? coverTitle(b.title, lg ? 'lg' : 'sm') : b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}" onerror="this.remove()">` : ''}</span>`;
+  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct${f.brk ? ' brk' : ''}" style="font-size:${f.fs}px">${esc(f.brk ? coverTitle(b.title, lg ? 'lg' : 'sm') : b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}">` : ''}</span>`;
 }
 
 const svg = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -144,5 +178,39 @@ export function confirmSheet(o) {
 register({
   confirmNo() { const o = pendingConfirm; pendingConfirm = null; closeSheet(); if (o && o.onCancel) o.onCancel(); },
   confirmYes() { const o = pendingConfirm; pendingConfirm = null; closeSheet(); if (o) o.onOk(); },
+  toastAct() { const run = toastRun; toastRun = null; $('#toast').classList.remove('on'); if (run) run(); },
   confirmExtra() { const o = pendingConfirm; if (o && o.extra) o.extra.run(); }
 });
+
+/* ---------- pencereyi aşağı çekerek kapatma ----------
+ * Yalnız pencere en üstteyken ve dikey harekette; yazı alanında başlayan hareket metin seçimine kalır.
+ * @param dismiss perdeye dokunmakla aynı kapatma
+ */
+export function watchSheetDrag(dismiss) {
+  const sh = $('#sheet');
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, state = 'off';   // off · maybe · drag
+  sh.addEventListener('touchstart', (e) => {
+    state = e.touches.length === 1 && sh.scrollTop <= 0 && !sh.classList.contains('full') && !e.target.closest('textarea, input, select') ? 'maybe' : 'off';
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0;
+  }, { passive: true });
+  sh.addEventListener('touchmove', (e) => {
+    if (state === 'off') return;
+    dy = e.touches[0].clientY - y0;
+    const dx = Math.abs(e.touches[0].clientX - x0);
+    if (state === 'maybe') {
+      if (Math.abs(dy) < 8 && dx < 8) return;
+      state = dy > dx ? 'drag' : 'off';
+      if (state === 'off') return;
+    }
+    if (e.cancelable) e.preventDefault();
+    sh.style.transition = 'none'; sh.style.transform = `translateY(${Math.max(0, dy)}px)`;
+  }, { passive: false });
+  const end = (e) => {
+    if (state !== 'drag') { state = 'off'; return; }
+    state = 'off';
+    sh.style.transition = '';
+    if (e.type === 'touchend' && (dy > 120 || (dy > 40 && dy / (Date.now() - t0) > 0.6))) dismiss();
+    else sh.style.transform = '';
+  };
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
+}

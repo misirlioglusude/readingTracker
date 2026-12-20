@@ -16,6 +16,9 @@ async function getJson(url, ms = 8000) {
   } finally { clearTimeout(timer); }
 }
 
+/** Ağdan gelen sayfa sayısı her zaman sayı olsun (HTML'e ve hesaplara olduğu gibi giriyor). */
+const pageCount = (v) => Math.min(100000, Math.max(0, parseInt(v, 10) || 0));
+
 export function normalizeVolume(v) {
   const info = v.volumeInfo || {};
   const ids = info.industryIdentifiers || [];
@@ -23,7 +26,7 @@ export function normalizeVolume(v) {
   return {
     title: info.title ? info.title + (info.subtitle ? ': ' + info.subtitle : '') : '',
     author: (info.authors || []).join(', '),
-    pages: info.pageCount || 0,
+    pages: pageCount(info.pageCount),
     isbn,
     cover: ((info.imageLinks || {}).thumbnail || '').replace('http:', 'https:')
   };
@@ -36,7 +39,7 @@ export function normalizeDoc(d) {
   return {
     title: String(ed.title || d.title || '').replace(/[\s.]+$/, ''),
     author: [...new Set(d.author_name || [])].slice(0, 2).join(', '),
-    pages: d.number_of_pages_median || 0,
+    pages: pageCount(d.number_of_pages_median),
     isbn: (ed.isbn || []).find((x) => x.length === 13) || '',
     cover: cover > 0 ? `https://covers.openlibrary.org/b/id/${cover}-M.jpg` : '',
     subjects: d.subject || [],

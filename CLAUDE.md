@@ -62,7 +62,7 @@ streak_risk (akşam 19+, bugün okunmamış, seri ≥3) · month_recap (ayın il
 first_book (ilk kitap bitince, kart ekranıyla) · journey (Goodreads aktarımında ≥2 yıl) · scan_limit · card_design · theme.
 
 Kurallar (testli): sayaç çalışırken asla; kullanıcının başlatmadığı teklif 20 saatte en fazla 1; aynı teklif 3 kez
-kapatılırsa bir daha yok; premium'a hiç. Kapatma her zaman görünür. Karşılamada zorunlu paywall YOK.
+kapatılırsa bir daha yok (perdeye dokunmak ve çekmek de kapatmadır; kilitli düğme yine de sessiz kalmaz, toast verir); premium'a hiç. Kapatma her zaman görünür. Karşılamada zorunlu paywall YOK.
 
 ## Fiyat
 Aylık, yıllık (öne çıkan, 7 gün deneme), ömür boyu. Türkiye için bölgesel fiyat (dolar fiyatını çevirme).
@@ -95,9 +95,20 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   ertesi sabah kaydedilse de). Duraklatılmış süre varken sayaç kitabı değişmez. "Bitir → Kaydet" çift dokunuşta tek kayıt.
   Kitap detayında elle oturum: sayaçta o kitap için süre varsa dakika alanı dolu gelir (`lib/sessions.js`); eklenince
   sayaç sıfırlanır (aynı süre "Bitir" ile ikinci kez kaydedilmesin).
-- Sayaç geri bildirimi: Başlat/Devam/Duraklat/Kaydet/Kaydetme hepsi `toast` verir. Kaydedince ve hedef sayaç çalışırken dolunca
+- Sayaç geri bildirimi: Başlat/Devam/Duraklat/Kaydet/Bu süreyi sil hepsi `toast` verir. Kaydedince ve hedef sayaç çalışırken dolunca
   `party()` (`src/party.js`: tema renklerinde havai fişek + kısa söz, ~3 sn); kitap bitince yalnız `fireworks()` (kart penceresi açılır).
   Söz `lib/cheer.js`'te (saf). Dokunuşu engellemez, sayaç durmaz, "hareketi azalt" açıksa fişek çıkmaz. Teklifle birleştirme.
+- **Geri alma ve düzeltme**: "Bitti" ve "Bitti"den çıkış yalnız `markFinished` / `changeStatus` (`lib/library.js`) ile;
+  önceki sayfa ve bitiş tarihi `b.back`'te durur, yanlış dokunuş geri alınır. Kitap bilgisi `editBook`, oturum `editSession` (`screens/session.js`).
+  Geri alınabilen silmede `confirmSheet` yerine `toast(metin, { label: t('undo'), run })`.
+- **Yarım yazılar:** kaydedilmemiş metin alanına `data-draft="anahtar"` ver (ui.js saklar, pencere yeniden açılınca doldurur); kaydeden ve
+  vazgeçen eylem `clearDraft(önek)` çağırsın. Yalnız telefonda (`sayfa.drafts`), hesaba gitmez.
+- Kitap sayfası üç bölüm (Alıntılar · Oturumlar · Özetin); kitap düğmeleri en altta. Bugün'deki "Alıntı ekle" aynı formu küçük pencerede açar (`quick`).
+- "Bitir" penceresi kaydetmeden kapanırsa sayaç (çalışıyorduysa) sürer. Pencereler aşağı çekilerek de kapanır (`watchSheetDrag`); perdeye dokunmakla aynı.
+- Hatırlatma 30 günlük tek tek bildirimdir (`lib/remind.js`; id 1–30): hedef tamamsa bugünkü kurulmaz. Okuma kaydını değiştiren yeni yer
+  `refreshReminder()` çağırsın. Uygulama 30 gün hiç açılmazsa hatırlatma durur (bilerek).
+- Gizlilik ve koşullar `src/legal-text.js` (kodun gerçekten yaptığı); dışarı yeni veri giderse metni güncelle. Yayıncı adı ve destek adresi
+  `config.js` `PUBLISHER` BOŞ: yayından önce doldurulmalı. Okuma sayfası `#reader`, açık pencerenin üstünde.
 - Alıntı düzenleme yerinde (`book.js` + `lib/quotes.js` `editQuote`): boş metin kaydedilmez, `id` ve `at` değişmez.
 - Tanıtım ve kurulum `src/screens/welcome.js`: `introView` (kaydırmalı 5 sayfa, çizimler `introArt.js`; düğme, kaydırma ve "Atla" aynı yere çıkar) + 3 adım (hedef → kitap → hatırlatma), kalınan adım `S.onbStep`'te. `onboarded` yalnız son
   adımda `true` olur (Goodreads aktarımı karşılamayı bitirmez). Bildirim izni yalnız "Hatırlat ve başla"da istenir; izin
@@ -121,7 +132,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - Öneri "Sana göre" (`lib/recommend.js`, `screens/recommend.js`, Kitaplık'ta kart): sevilen yazarlar cihazda hesaplanır, Open Library'ye
   yalnız yazar adı/konu gider. Yalnız arayüz dilindeki baskılar; kitaplıktakiler elenir. Ücretsiz.
 - Eşitleme: kurallar `src/lib/sync.js` (saf), ağ `src/sync.js`, durum `S.sync`. `save()` değişen satırı
-  kendisi bulur; yeni alan eklemek yeter (bilinmeyen alan `extra`'da taşınır). **Kitap ya da alıntı silen her yeni yer `markDeleted()`
+  kendisi bulur; yeni alan eklemek yeter (bilinmeyen alan `extra`'da taşınır). **Kitap, alıntı ya da oturum silen her yeni yer `markDeleted()`
   çağırmalı**; çağırmazsa silinen geri gelir (bilerek: bozuk kayıt hesabı boşaltamasın). Yeni tür silme eklenirse aynı kural.
   Aynı kitapta farklı alanlar birleşir, aynı alanda son değişen geçer. Açık pencere/yazılan alan varken defter değişmez (`calm`).
 - Dil: düğmelerde "Hesap oluştur" ("Hesap aç" yazma). Hesap ekranları `src/screens/account.js`: giriş sayfası (`authView`), Ayarlar kartı, pencereler; aynı formlar (`FORMS`). `VITE_API_URL` boşsa hesap hiç görünmez; `.env.development` yalnız `npm run dev` içindir, mağaza derlemesine girmez.
@@ -156,6 +167,8 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   istemez (birkaç dakika oynar); barkod ve metin tanıma modelleri Google Play'den iner (manifest `barcode_ui,ocr`), Play'siz telefonda
   çalışmaz. Düz http yalnız debug derlemesinde. İkon `res/drawable/ic_launcher_*.xml`, bildirim ikonu `ic_stat_sayfa`. iOS ikonu aynı çizimin 1024 px PNG'si
   (`AppIcon.appiconset`, saydamlık yok); ikon değişirse ikisi birlikte değişir.
+- **Güvenlik:** derlemede CSP var (`vite.config.js`): satır içi olay (`onclick=`, `onerror=`) yazma, çalışmaz; yeni dış adres `connect-src`'ye eklenir.
+  HTML'e giren her değer (kimlikler dahil) `esc()` ile, ağdan gelen sayı sayıya çevrilerek. Testi `tests/guvenlik.test.js`. Geliştirme sunucusunda CSP yoktur; derlemeyi dene.
 - Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.
 - Teklif sayfası `showOffer` sayaç çalışırken hiçbir yoldan açılmaz (`offerAllowedNow`, testli). Henüz olmayan
   özellikler Sayfa+ ekranında avantaj gibi değil 'Yakında' etiketiyle.

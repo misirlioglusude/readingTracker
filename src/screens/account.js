@@ -7,6 +7,7 @@ import { $, esc, icon, toast, openSheet, closeSheet, confirmSheet, whileBusy, lo
 import { syncAvailable, syncInfo, syncNow, signIn, signUp, signOut, forgotPassword, resetPassword, changePassword, deleteAccount } from '../sync.js';
 import { scheduleReminder } from './settings.js';
 import { stage } from '../access.js';
+import { legalLinks } from './legal.js';
 
 /* ---------- Ayarlar kartı ---------- */
 const when = (at) => `${fmtDate(at)} ${new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`;
@@ -56,7 +57,7 @@ const passField = (id, label, auto, hint = '') => `<label class="f" for="${id}">
 const link = (m, label) => `<button type="button" class="btn ghost block" data-act="accOpen" data-mode="${m}">${esc(t(label))}</button>`;
 
 const FORMS = {
-  signup: () => ['accSignup', 'accSignupLead', emailField() + passField('accP', 'password', 'new-password', 'passHint'), 'accSignup', link('login', 'accHave')],
+  signup: () => ['accSignup', 'accSignupLead', emailField() + passField('accP', 'password', 'new-password', 'passHint') + `<p class="mute small" style="margin-top:12px">${esc(t('accLegal'))}</p>${legalLinks(false)}`, 'accSignup', link('login', 'accHave')],
   login: () => ['accLogin', 'accLoginLead', emailField() + passField('accP', 'password', 'current-password'), 'accLogin', link('forgot', 'accForgot') + link('signup', 'accNone')],
   forgot: () => ['accForgotT', 'accForgotLead', emailField(), 'accSendCode', link('reset', 'accHaveCode')],
   reset: () => ['accResetT', 'accResetLead', emailField() + `<label class="f" for="accC">${esc(t('code'))}</label><input id="accC" name="code" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="ABCD-EFGH-JKMN">`
@@ -110,9 +111,9 @@ function sheet(m, note = '') {
 }
 
 const val = (id) => (document.getElementById(id) || { value: '' }).value;
-const FIELD = { bad_email: 'accE', email_taken: 'accE', password_short: 'accP', password_long: 'accP', bad_code: 'accC', bad_login: 'accP', bad_password: null };
+const FIELD = { bad_email: 'accE', email_taken: 'accE', password_weak: 'accP', password_short: 'accP', password_long: 'accP', bad_code: 'accC', bad_login: 'accP', bad_password: null };
 function showError(code) {
-  const known = ['bad_email', 'email_taken', 'password_short', 'password_long', 'bad_code', 'bad_login', 'bad_password', 'too_many', 'offline', 'not_signed_in'];
+  const known = ['bad_email', 'email_taken', 'password_short', 'password_long', 'password_weak', 'bad_code', 'bad_login', 'bad_password', 'too_many', 'offline', 'not_signed_in'];
   const p = document.getElementById('accErr');
   if (!p) { toast(t('acc_' + (known.includes(code) ? code : 'server'))); return; }
   for (const e of document.querySelectorAll('#accForm input')) e.removeAttribute('aria-invalid');

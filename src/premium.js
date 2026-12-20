@@ -83,7 +83,8 @@ export const PRODUCTS = {
   lifetime: 'sayfa_plus_lifetime'
 };
 
-const RC_KEY = () => (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android'
+const platform = () => (window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web');
+const RC_KEY = () => (platform() === 'android'
   ? import.meta.env.VITE_RC_ANDROID_KEY : import.meta.env.VITE_RC_IOS_KEY);
 
 let configured = false;
@@ -128,10 +129,19 @@ export async function loadPrices() {
   } catch (e) { return null; }
 }
 
+/** Aboneliğin yönetildiği mağaza sayfası; abonelik yoksa (ör. ömür boyu) null. */
+export function manageUrl() {
+  const p = S.premium;
+  if (!isPremium() || p.plan === PRODUCTS.lifetime || p.plan === 'lifetime') return null;
+  if (/^https:\/\//.test(p.manage || '')) return p.manage;
+  return platform() === 'android' ? 'https://play.google.com/store/account/subscriptions?package=com.sude.sayfa' : 'https://apps.apple.com/account/subscriptions';
+}
+
 function applyCustomerInfo(info) {
   const ent = info && info.entitlements && info.entitlements.active && info.entitlements.active.plus;
   S.premium.active = !!ent || (import.meta.env.DEV && S.premium.dev);
   S.premium.plan = ent ? ent.productIdentifier : S.premium.plan;
+  S.premium.manage = (info && info.managementURL) || null;
   S.premium.until = ent && ent.expirationDate ? Date.parse(ent.expirationDate) : null;
   save();
 }

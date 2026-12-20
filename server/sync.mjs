@@ -25,6 +25,8 @@ for (const k of Object.values(KINDS)) {
 }
 const ORDER = ['book', 'quote', 'session', 'freeze', 'profile'];
 export const MAX_CHANGES = 500, MAX_ROW = 64 * 1024;
+// Bir hesap diski dolduramasın: günde yazılan bayt ve toplam satır (50.000 oturum ≈ günde 10 oturumla 13 yıl)
+export const MAX_BYTES_DAY = 64 * 1024 * 1024, MAX_ROWS = 50000;
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 function check(body) {
@@ -35,11 +37,13 @@ function check(body) {
   return body;
 }
 
-export function createSync({ pool, limiter }) {
+export function createSync({ pool, limiter, maxRows = MAX_ROWS, maxBytes = MAX_BYTES_DAY }) {
   return async function sync(user, body) {
     const wait = limiter.hit('sync:' + user.id, 300, 60e3);
     if (wait) throw new ApiError(429, 'too_many', wait);
     const { cursor, epoch, now: phoneNow, changes } = check(body);
+    const full = changes.length ? limiter.hit('sync-bytes:' + user.id, maxBytes, 24 * 36e5, JSON.stringify(changes).length) : 0;
+    if (full) throw new ApiError(429, 'too_many', full);
     const now = Date.now(), skew = now - phoneNow;   // telefonun saati yanlışsa değişiklik zamanları düzeltilir
     const c = await pool.connect();
     let broken;
@@ -61,7 +65,10 @@ export function createSync({ pool, limiter }) {
         out = { ...base, applied: false, cursor: u.rev, rows };
       } else {
         const rejected = [], rev = u.rev + (changes.length ? 1 : 0);
-        const fits = changes.filter((ch) => ch.del || JSON.stringify(ch.data).length <= MAX_ROW || (rejected.push({ k: ch.k, id: ch.id, why: 'too_big' }), false));
+        const { rows: [{ n: have }] } = await c.query(`select ((select count(*) from books where user_id = $1) + (select count(*) from quotes where user_id = $1)
+          + (select count(*) from reading_sessions where user_id = $1) + (select count(*) from freezes where user_id = $1))::int as n`, [user.id]);
+        const noRoom = have + changes.filter((ch) => !ch.del).length > maxRows;
+        const fits = changes.filter((ch) => (noRoom && !ch.del ? (rejected.push({ k: ch.k, id: ch.id, why: 'full' }), false) : true)).filter((ch) => ch.del || JSON.stringify(ch.data).length <= MAX_ROW || (rejected.push({ k: ch.k, id: ch.id, why: 'too_big' }), false));
         const write = async (list) => {
           for (const ch of list) {
             const k = KINDS[ch.k], t = Math.min(now, Math.round(ch.at + skew));

@@ -1,6 +1,7 @@
 // HTTP katmanı: yollar, gövde sınırı, izinli kaynaklar, hata biçimi { error: kod }. Anahtar "Authorization: Bearer …" ile gelir.
 import { createServer } from 'node:http';
 import { ApiError } from './auth.mjs';
+import { ipKey } from './limit.mjs';
 
 // Uygulamanın adresleri: iOS, Android, geliştirme. Başka bir web sayfası sunucuyu tarayıcıdan kullanamaz.
 const ORIGINS = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost:5173']);
@@ -50,7 +51,7 @@ export function createApp({ auth, sync, log = console.error, origins = ORIGINS }
       const [needUser, needBody, run, max = MAX_BODY] = routes[key];
       const user = needUser ? await auth.authenticate((/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1]) : null;
       const body = needBody ? await readJson(req, max) : null;
-      send(...await run({ user, body, ip: req.socket.remoteAddress }));
+      send(...await run({ user, body, ip: ipKey(req.socket.remoteAddress) }));
     } catch (e) {
       if (res.headersSent || res.destroyed) return;
       if (e instanceof ApiError) return send(e.status, { error: e.code }, e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {});

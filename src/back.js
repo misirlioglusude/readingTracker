@@ -4,6 +4,7 @@ import { app, actions } from './app.js';
 import { $, sheetOpen, closeSheet } from './ui.js';
 import { App } from './native.js';
 import { stage } from './access.js';
+import { readerOpen, closeReader } from './screens/legal.js';
 import { syncAvailable } from './sync.js';
 import { backStep } from './lib/back.js';
 import { introPage, introTo } from './screens/welcome.js';
@@ -11,6 +12,7 @@ import { authMode, setAuthMode } from './screens/account.js';
 
 const redraw = () => { save(); app.render(); window.scrollTo(0, 0); };
 const STEPS = {
+  reader() { closeReader(); },
   // Onay penceresinde geri = Vazgeç (kitap silmede kitap sayfasına döner); diğerlerinde perdeye dokunmakla aynı.
   sheet() { if ($('#sheet [data-act=confirmNo]')) actions.confirmNo(); else { closeSheet(); app.render(); } },
   introPrev() { introTo(introPage() - 1); },
@@ -23,7 +25,7 @@ const STEPS = {
 };
 
 export function goBack() {
-  const step = backStep({ sheet: sheetOpen(), stage: stage(), introPage: introPage(), authMode: authMode(),
+  const step = backStep({ reader: readerOpen(), sheet: sheetOpen(), stage: stage(), introPage: introPage(), authMode: authMode(),
     onboarded: S.onboarded, guest: S.guest, accounts: syncAvailable(), onbStep: S.onbStep, tab: app.tab });
   STEPS[step]();
   return step;
