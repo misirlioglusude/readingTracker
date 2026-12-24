@@ -1,5 +1,5 @@
 // İki "telefon" (iki ayrı tarayıcı bağlamı) ↔ gerçek sunucu ↔ ayrı veritabanı (sayfa_test_e2e).
-//   npm run db:up && npm run e2e:sync
+//   npm run db:up && npm run e2e:sync        (gizli bölümlerle: başına VITE_FULL=1)
 import pg from '../server/node_modules/pg/lib/index.js';
 import { connection } from '../server/env.mjs';
 import { migrate } from '../server/migrate.mjs';
@@ -10,6 +10,7 @@ import { createSync } from '../server/sync.mjs';
 import { startServer, launch, openApp, seed } from './lib.mjs';
 import { createVerifier } from '../server/identity.mjs';
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 // Google/Apple penceresi yerine kendi anahtarımızla imzalanmış kimlik; sunucudaki doğrulama gerçek.
 const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 }), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -17,7 +18,8 @@ const ISS = { google: 'https://accounts.google.com', apple: 'https://appleid.app
 const signed = (provider, who, nonce) => { const x = `${b64({ alg: 'RS256', kid: 'k' })}.${b64({ iss: ISS[provider], aud: 'test', exp: Date.now() / 1000 + 600, email_verified: true, nonce, ...who })}`; return `${x}.${sign('sha256', Buffer.from(x), rsa.privateKey).toString('base64url')}`; };
 const verifyIdentity = createVerifier({ audiences: { google: ['test'], apple: ['test'] }, fetchJson: async () => ({ keys: [{ ...rsa.publicKey.export({ format: 'jwk' }), kid: 'k' }] }) });
 
-const DB = 'sayfa_test_e2e', origins = new Set(), codes = [];
+const FULL = process.env.VITE_FULL === '1';   // gizli bölümler açık: İstatistik adımları da koşar
+const DB = FULL ? 'sayfa_test_e2e_full' : 'sayfa_test_e2e', origins = new Set(), codes = [];
 const root = new pg.Client(connection('admin')); await root.connect();
 await root.query(`drop database if exists ${DB} with (force)`); await root.query(`create database ${DB}`); await migrate(DB);
 const pool = new pg.Pool(connection('app', DB)), limiter = createLimiter();
@@ -56,6 +58,10 @@ try {
   await C.page.waitForFunction(async () => { const st = await import('/src/store.js'); return st.book('b1').page === 222; }, null, { timeout: 8000 }).catch(() => {});
   await sync(C); await sync(A); a = await state(A); c = await state(C);
   ok('internet gelince kendiliğinden birleşir, iki değişiklik de kalır', B(a, 'b1').page === 222 && B(a, 'b1').rating === 5 && B(c, 'b1').page === 222 && B(c, 'b1').rating === 5, [B(a, 'b1'), B(c, 'b1')]);
+
+  await run(A, "Object.assign(st.book('b1'), { pal: 'teal', pageAt: 1766500000000, log: [{ p: 200, at: 1766400000000 }, { p: 222, at: 1766500000000 }] }); st.save()");
+  await sync(A); await sync(C); a = await state(A); c = await state(C);
+  ok('sade sürüm: okuma kartı, son not ve kitap rengi öteki telefona gider', ['pal', 'pageAt', 'log'].every((k) => B(a, 'b1')[k] && isDeepStrictEqual(B(c, 'b1')[k], B(a, 'b1')[k])), [B(a, 'b1'), B(c, 'b1')]);
 
   await run(A, "st.book('b3').page = 7; st.save()");
   await C.page.waitForTimeout(0); await A.page.waitForTimeout(3500); await sync(C);
@@ -106,7 +112,7 @@ try {
   const D = await openApp(browser, web.url, { state: seed({ books: [], sessions: [], current: null, onboarded: false, introSeen: false, guest: false, onbStep: 1 }) });
   await tap(D, '[data-act=introNext][data-mode=login]'); await fill(D, { accE: 'ekran@example.com', accP: 'yanlis sifre 1' }); ok('yanlış şifre söylenir', (await err(D)).includes('yanlış'));
   await fill(D, { accP: P1 }); is('yeni telefonda tanıtımdan giriş', await toastIs(D, 'Tekrar hoş geldin'));
-  ok('kurulum atlanır, defter gelir, Bugün açılır', (await D.page.locator('#dig').count()) === 1 && (await state(D)).onboarded && (await state(D)).books.length === n);
+  ok('kurulum atlanır, defter gelir, Bugün açılır', (await D.page.locator('#nav [data-tab=today][aria-current=page]').count()) === 1 && (await state(D)).onboarded && (await state(D)).books.length === n);
 
   await open(D, 'change'); await fill(D, { accO: 'yanlis sifre 1', accP: P2 }); ok('yanlış eski şifre söylenir', (await err(D)) === 'Şifre yanlış.');
   await fill(D, { accO: P1 }); is('şifre değişir', await toastIs(D, 'Şifren değişti'));
@@ -135,9 +141,12 @@ try {
   ok('öteki telefondaki değişiklik gelir', B(await state(D), 'b3').page === 21);
   await open(D, 'delete'); await fill(D, { accP: P1 }); is('hesap silinir', await toastIs(D, 'Hesabın silindi'));
   ok('giriş sayfasına döner, defter durur', await D.page.locator('#authPage').count() === 1 && (await state(D)).books.length === n);
-  await tap(D, '[data-act=accGuest]'); await tap(D, '#nav [data-tab=stats]'); ok('hesapsız devam: uygulama açılır, İstatistik kapalı', await D.page.locator('.heat').count() === 0);
+  await tap(D, '[data-act=accGuest]');
+  if (FULL) { await tap(D, '#nav [data-tab=stats]'); ok('hesapsız devam: uygulama açılır, İstatistik kapalı', await D.page.locator('.heat').count() === 0);
   await tap(D, '#view [data-mode=signup]'); await fill(D, { accE: 'yeni@example.com', accP: P1 }); is('İstatistik ekranından hesap açılır', await toastIs(D, 'Hesabın hazır'));
-  ok('İstatistik yerinde açılır', await D.page.locator('.heat').count() === 1);
+  ok('İstatistik yerinde açılır', await D.page.locator('.heat').count() === 1); } else {
+    ok('hesapsız devam: uygulama açılır', await D.page.locator('#nav [data-tab=today]').count() === 1);
+    await open(D, 'signup'); await fill(D, { accE: 'yeni@example.com', accP: P1 }); is("Ayarlar'dan hesap açılır", await toastIs(D, 'Hesabın hazır')); }
   await tap(D, '#nav [data-tab=settings]'); await tap(D, '[data-act=accLogout]'); await tap(D, '[data-act=confirmExtra]'); is('defteri de sil', await toastIs(D, 'hesabında duruyor'));
   ok('telefon tanıtıma döner', await D.page.locator('#introPage').count() === 1 && (await state(D)).books.length === 0);
 

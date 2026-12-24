@@ -22,6 +22,7 @@
     "db:backup": "node server/backup.mjs",
     "test:server": "npm --prefix server test",
     "server": "node server/index.mjs",
+    "testflight": "bash scripts/testflight.sh",
     "e2e:sync": "node scripts/e2e-sync.mjs",
     "capacitor:sync:after": "node scripts/google-ios.mjs && node scripts/admob-ids.mjs"
   },
