@@ -49,6 +49,16 @@ async function run() {
   check('Geri al', (await S(page)).books[0].page === 70 && await page.inputValue('#pg_home') === '70');
   await page.fill('#pg_home', '999'); await tap('#pf_home .send');
   check('kitaptan büyük sayfa: hata, kayıt yok', (await S(page)).books[0].page === 70 && /160/.test(await text('#pe_home')));
+  await page.evaluate(() => window.scrollTo(0, 220)); await page.waitForTimeout(150);
+  const bx = await page.locator('.edge input').boundingBox(), at = (r) => bx.x + 22 + (bx.width - 44) * r;
+  await page.mouse.move(at(70 / 160), bx.y + 40); await page.mouse.down(); await page.mouse.move(at(0.75), bx.y + 40, { steps: 6 }); await page.mouse.up();
+  const slid = +(await page.inputValue('#pg_home'));
+  check('ayraç sürüklenince sayı ve açık kitap değişir, kayıt yok', Math.abs(slid - 120) <= 2 && await text('[data-fol]') === String(slid) && (await S(page)).books[0].page === 70, String(slid));
+  await tap('#pf_home .send');
+  s = await S(page);
+  check('ayraçla kayıt; aynı günün notu kartta tek satır', s.books[0].page === slid && s.books[0].log.length === 1);
+  await tap('[data-act=toastAct]');
+  check('geri alınca kart da döner', (await S(page)).books[0].log[0].p === 70);
   await page.reload(); await page.waitForSelector('#pg_home');
   check('kapat-aç: sayfa duruyor', await page.inputValue('#pg_home') === '70');
 
@@ -61,7 +71,7 @@ async function run() {
 
   // Kitap sayfası
   await tap(`.hero[data-id="${s.books[0].id}"] [data-act=openBook]`);
-  check('kitap sayfası açılır', await page.isVisible('#pf_book'));
+  check('kitap sayfası açılır, okuma kartı dolu', await page.isVisible('#pf_book') && await page.locator('.lcard tbody tr').count() === 1);
   await page.fill('#pg_book', '160'); await tap('#pf_book .send');
   check('son sayfa: bitti, paylaşım kartı açılmaz', (await S(page)).books[0].status === 'done' && await page.isVisible('#bookPanel') && !(await page.isVisible('#pf_book')));
   await tap('[data-act=toastAct]');
@@ -74,10 +84,10 @@ async function run() {
 
   // Kitaplık
   await tap('[data-tab=library]');
-  check('kitaplıkta iki karo, gizli bölüm yok', await page.locator('.tile').count() === 2 && await page.locator('[data-act=openFree], [data-act=openRecs]').count() === 0);
+  check('rafta iki kitap, gizli bölüm yok', await page.locator('.bk').count() === 2 && await page.locator('[data-act=openFree], [data-act=openRecs]').count() === 0);
   await page.fill('#libq', 'huz'); await page.waitForTimeout(100);
-  check('arama', await page.locator('.tile').count() === 1);
-  await tap('.tile'); await tap('[data-act=delBook]');
+  check('arama', await page.locator('.bk').count() === 1);
+  await tap('.bk'); await tap('[data-act=delBook]');
   check('silme onayı seri / alıntıdan söz etmez', !/seri|alıntı|oturum/.test(await text('#sheet')));
   await tap('[data-act=confirmYes]');
   check('kitap silindi', (await S(page)).books.length === 1);

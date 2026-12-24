@@ -1,13 +1,13 @@
-// Sade sürümün ana sayfası: okunan kitaplar renkli, yana kayan bir alanda; altında "Kaçıncı sayfadasın?" ve sıradakiler.
+// Sade sürümün ana sayfası: okunan kitaplar yana kayan açık kitaplar; altında ayraçlı "Kaçıncı sayfadasın?" kutusu ve okunacaklar yığını.
 import { S, save, book } from '../store.js';
-import { t } from '../i18n.js';
+import { t, fmtDate } from '../i18n.js';
 import { app, register } from '../app.js';
-import { $, esc, coverHtml, icon } from '../ui.js';
+import { $, esc, icon } from '../ui.js';
 import { palStyle, paletteOf, fitHeading, PALETTES } from '../lib/palette.js';
 import { haptic } from '../native.js';
-import { pageForm, progressHtml, viewWidth } from './bookpage.js';
-import { tileHtml, setFilter } from './library.js';
-import { stackArt } from './art.js';
+import { pageForm, spreadHtml, viewWidth } from './bookpage.js';
+import { setFilter } from './library.js';
+import { slabHeight } from '../lib/shelf.js';
 
 const MAX = 8;
 
@@ -25,27 +25,24 @@ export function pickCurrent(books, currentId) {
 }
 
 const addBtn = () => `<button class="pbtn" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
-const titleMax = (s) => (s.length > 45 ? 22 : s.length > 24 ? 28 : 38);
-
 function slide(b) {
-  return `<article class="hero pal" style="${palStyle(paletteOf(b))}" data-id="${esc(b.id)}">
-    <div class="hcopy"><p class="over">${esc(t('nowReading'))}</p>
-      <h1 style="${fitHeading(b.title, viewWidth() * 0.5 - 24, titleMax(b.title))}">${esc(b.title)}</h1>
-      ${b.author ? `<p class="by">${esc(b.author)}</p>` : ''}
-      <button class="btn pill" data-act="openBook" data-id="${esc(b.id)}">${esc(t('openBook'))} ${icon.arrow}</button></div>
-    <div class="hart">${coverHtml(b, 'xl')}</div></article>`;
+  return `<article class="hero pal" style="${palStyle(paletteOf(b))}" data-id="${esc(b.id)}"><p class="over">${esc(t('nowReading'))}</p>${spreadHtml(b, 'h1')}</article>`;
 }
 
+/** Okunan kitap yokken: boş sayfaları seni bekleyen açık kitap. */
 function emptyHero() {
   const p = PALETTES.green;
-  return `<div class="herobox pal" style="${palStyle(p)}" data-top="${p.bg}"><article class="hero pal" style="${palStyle(p)}">
-    <div class="hcopy"><p class="over">Sayfa</p><h1 style="${fitHeading(t('heroEmptyT'), viewWidth() * 0.5 - 24, 38)}">${esc(t('heroEmptyT'))}</h1><p class="by">${esc(t('heroEmptyB'))}</p>
-      <button class="btn pill" data-act="add">${esc(t('addBook'))} ${icon.arrow}</button></div>
-    <div class="hart">${stackArt([PALETTES.red.bg, PALETTES.saffron.bg, PALETTES.navy.bg, PALETTES.pink.bg, PALETTES.cream.bg])}</div></article></div>`;
+  return `<div class="herobox pal" style="${palStyle(p)}" data-top="${p.bg}"><article class="hero pal" style="${palStyle(p)}"><p class="over">Sayfa</p>
+    <div class="spread" data-act="add" style="--r:.5"><i class="stack"></i><div class="leafl"><h1 style="${fitHeading(t('heroEmptyT'), viewWidth() * 0.5 - 66, 25)}">${esc(t('heroEmptyT'))}</h1><i class="orn"></i></div>
+      <div class="leafr blankpg"><p>${esc(t('heroEmptyB'))}</p><button class="pagelink" data-act="add">${esc(t('addBook'))} ${icon.arrow}</button></div><i class="stack"></i><i class="mark"></i></div></article></div>`;
 }
 
+/** Okunacaklar: başucunda üst üste duran kitaplar; kalınlık sayfa sayısından, sıradaki en üstte. */
+const SHIFT = [[3, 9], [0, 4], [6, 1], [1, 7], [4, 2]];
+const pileHtml = (list) => `<ul class="pile">${list.slice(0, 5).map((b, i) => `<li style="padding:0 ${SHIFT[i][1]}% 0 ${SHIFT[i][0]}%"><button class="slab pal" data-act="openBook" data-id="${esc(b.id)}" style="${palStyle(paletteOf(b))};height:${slabHeight(b)}px"><b class="one">${esc(b.title)}</b>${b.pages ? `<span>${esc(b.pages)} ${esc(t('p'))}</span>` : ''}</button></li>`).join('')}</ul>`;
+
 /** Seçili kitabın sayfa notu (kitap kaydırılınca yalnız burası yenilenir). */
-const noteHtml = (b) => `<h2 class="ask">${esc(t('pageNow'))}</h2>${pageForm(b, 'home')}${progressHtml(b)}`;
+const noteHtml = (b) => `<h2 class="ask">${esc(t('pageNow'))}</h2>${pageForm(b, 'home')}<p class="mute small hint">${esc(b.pageAt ? t('lastNote', { d: fmtDate(b.pageAt) }) : t(b.pages ? 'slideHint' : 'pagesUnknown'))}</p>`;
 
 export function view() {
   S.current = pickCurrent(S.books, S.current);
@@ -58,8 +55,8 @@ export function view() {
       ${list.length > 1 ? `<div class="hdots" aria-hidden="true">${list.map((x) => `<i class="${x.id === b.id ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>` : emptyHero();
   return `${hero}<div class="page">
     ${b ? `<section id="note" class="note">${noteHtml(b)}</section>` : ''}
-    ${next.length ? `<section><div class="between"><h2 class="sec">${esc(t('nextUp'))}</h2><button class="btn link" data-act="seeNext">${esc(t('seeAll'))}</button></div>
-      <ul class="strip">${next.slice(0, 12).map((x) => `<li>${tileHtml(x, 168)}</li>`).join('')}</ul></section>` : ''}
+    ${next.length ? `<section><div class="between"><h2 class="sec">${esc(t('pileT'))}</h2><button class="btn link" data-act="seeNext">${esc(t('seeAll'))}</button></div>
+      ${pileHtml(next)}</section>` : ''}
     ${!b && S.books.length ? `<button class="btn block" data-act="seeAllBooks">${esc(t('seeLibrary'))}</button>` : ''}
     ${!S.books.length ? `<button class="btn block" data-act="goodreadsGuide">${esc(t('fromGoodreads'))}</button>` : ''}
   </div>`;

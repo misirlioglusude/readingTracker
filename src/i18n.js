@@ -177,6 +177,9 @@ const tr = {
   lic_izin: '{from} izniyle yayımlanmıştır.', lic_pd: 'Kamu malı (telif süresi dolmuş)', lic_quranenc: 'Kaynak: QuranEnc.com. Metin değiştirilmeden sunulur.',
   lic_ytc: 'Yorumsuz Türkçe Çeviri (YTC) © 2023-2025 İsmail Serinken ve eBible.org. CC BY-ND 4.0: metin değiştirilmeden sunulur.',
   // Sade sürüm (screens/home.js, bookpage.js)
+  leftAt: 'Kaldığın yer', slideHint: 'Ayracı kaydır ya da sayfayı yaz', slideAria: 'Ayracı sürükle', pagesUnknown: 'Toplam sayfa sayısı yok',
+  cardT: 'Okuma kartı', cDate: 'Tarih', cPage: 'Sayfa', cRead: 'Okunan', cardEmpty: 'Sayfanı kaydettikçe tarihi buraya damgalanır.', cardMore: 've {n} not daha', stampDone: 'Bitti',
+  pileT: 'Sırada bekleyenler',
   nowReading: 'Şu an okuyorsun', openBook: 'Kitabı aç', nextUp: 'Sırada', seeAll: 'Tümü', seeLibrary: 'Kitaplığıma git',
   heroEmptyT: 'Şu an ne okuyorsun?', heroEmptyB: 'Kitabını ekle, kaldığın sayfa hep burada dursun.',
   ofPages: '/ {n} sayfa', pageWord: 'sayfa', bumps: 'Sayfa ekle', pct: '%{p}', lastNote: 'Son not: {d}', lastNoteRow: 'Son sayfa notu', onPage: 's. {p}',
@@ -360,6 +363,9 @@ const en = {
   lic_izin: 'Published with permission from {from}.', lic_pd: 'Public domain', lic_quranenc: 'Source: QuranEnc.com. Presented without changes.',
   lic_ytc: 'Yorumsuz Türkçe Çeviri (YTC) © 2023-2025 İsmail Serinken and eBible.org. CC BY-ND 4.0: presented unchanged.',
   // Simple version (screens/home.js, bookpage.js)
+  leftAt: 'You’re here', slideHint: 'Slide the bookmark or type the page', slideAria: 'Drag the bookmark', pagesUnknown: 'No total page count',
+  cardT: 'Reading card', cDate: 'Date', cPage: 'Page', cRead: 'Read', cardEmpty: 'Each time you save a page, its date gets stamped here.', cardMore: 'and {n} more {n:note|notes}', stampDone: 'Finished',
+  pileT: 'Waiting their turn',
   nowReading: 'Now reading', openBook: 'Open book', nextUp: 'Up next', seeAll: 'See all', seeLibrary: 'Go to my library',
   heroEmptyT: 'What are you reading?', heroEmptyB: 'Add your book and your page will always be here.',
   ofPages: 'of {n}', pageWord: 'page', bumps: 'Add pages', pct: '{p}%', lastNote: 'Last noted: {d}', lastNoteRow: 'Page last noted', onPage: 'p. {p}',

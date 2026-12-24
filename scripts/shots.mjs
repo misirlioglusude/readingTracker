@@ -138,7 +138,7 @@ const SC = {
 };
 
 /** Sade sürümün ekranları (varsayılan). Ortak olanlar yukarıdaki listeden alınır. */
-const few = (l) => { const s = seed({}, l); s.books.push(...[['Beyaz Zambaklar Ülkesinde', 'Grigoriy Petrov', 'reading', 54, 160], ['Puslu Kıtalar Atlası', 'İhsan Oktay Anar', 'tbr', 0, 238], ['Şeker Portakalı', 'José Mauro de Vasconcelos', 'tbr', 0, 200]].map(([title, author, status, page, pages], i) => ({ id: 'f' + i, title, author, status, page, pages, pageAt: page ? now() : 0, added: now() - i * 1e6, rating: 0, finished: null, quotes: [], isbn: '', cover: '' }))); return s; };
+const few = (l) => { const s = seed({}, l); s.books.push(...[['Beyaz Zambaklar Ülkesinde', 'Grigoriy Petrov', 'reading', 54, 160], ['Puslu Kıtalar Atlası', 'İhsan Oktay Anar', 'tbr', 0, 238], ['Şeker Portakalı', 'José Mauro de Vasconcelos', 'tbr', 0, 200]].map(([title, author, status, page, pages], i) => ({ id: 'f' + i, title, author, status, page, pages, pageAt: page ? now() : 0, log: page ? [[8, 12], [6, 21], [3, 33], [0, 54]].map(([d, p]) => ({ p, at: now() - d * 864e5 })) : [], added: now() - i * 1e6, rating: 0, finished: null, quotes: [], isbn: '', cover: '' }))); return s; };
 const one = (l) => { const s = few(l); s.books = s.books.slice(-3); s.current = 'f0'; return s; };
 const pick = (...names) => Object.fromEntries(names.map((n) => [n, SC[n]]));
 const SIMPLE = {

@@ -3,7 +3,7 @@ import { S, save, uid, track } from '../store.js';
 import { t, fmtDate, locale } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, coverHtml, openSheet, closeSheet, toast, icon, ribbonSvg, loaderHtml, clearDraft } from '../ui.js';
-import { palStyle, paletteOf, fitHeading } from '../lib/palette.js';
+import { palStyle, paletteOf } from '../lib/palette.js';
 import { FULL } from '../config.js';
 import { searchBooks, searchIsbn } from '../lib/books.js';
 import { BarcodeScanner, Camera, isCancel } from '../native.js';
@@ -13,32 +13,46 @@ import { timerBusy } from '../lib/timer.js';
 import { limited } from '../access.js';
 import { findSame } from '../lib/duplicate.js';
 import { checkPage } from '../lib/validate.js';
+import { mugArt, plantArt } from './art.js';
+import { spineOf, packRows } from '../lib/shelf.js';
 import { newBook, searchLibrary, sortLibrary, SORTS } from '../lib/library.js';
 
-let filt = 'reading';
+let filt = 'all';
 let query = '';        // arama metni (oturum boyunca; kaydedilmez)
 let lastResults = [];
 
-/** Renkli kitap karosu: kapak sağ üstte, başlık sol altta. @param w karonun genişliği (başlık boyu için) */
-export function tileHtml(b, w) {
+const metaOf = (b) => (b.status === 'reading' || b.status === 'dnf' ? (b.pages ? t('pageOf', { p: b.page, t: b.pages }) : t('onPage', { p: b.page }))
+  : b.status === 'done' ? (b.finished ? t('finishedRow') + ' ' + fmtDate(b.finished) : t('done')) : t(b.status) + (b.pages ? ', ' + b.pages + ' ' + t('p') : ''));
+const labelOf = (b) => [b.title, b.author, metaOf(b)].filter(Boolean).join(', ');
+
+/** Okunan kitap: kapağı öne bakar, raf kenarındaki etikette kaldığın sayfa yazar. */
+function faceHtml(b) {
   const pct = b.pages ? Math.min(100, Math.round((b.page / b.pages) * 100)) : 0;
-  const meta = b.status === 'reading' ? (b.pages ? t('pageOf', { p: b.page, t: b.pages }) : t('onPage', { p: b.page }))
-    : b.status === 'done' ? (b.rating ? '★'.repeat(b.rating) : b.finished ? fmtDate(b.finished) : t('done'))
-      : t(b.status) + (b.pages ? ' · ' + b.pages + ' ' + t('p') : '');
-  return `<button class="tile pal" data-act="openBook" data-id="${esc(b.id)}" style="${palStyle(paletteOf(b))}">${coverHtml(b, 'md')}
-    <span class="tcopy"><span class="tt" style="${fitHeading(b.title, w - 28, b.title.length > 30 ? 16 : 20)}">${esc(b.title)}</span><span class="tm">${esc(meta)}</span>
-    ${b.status === 'reading' && b.pages ? `<span class="tbar"><i style="width:${pct}%"></i></span>` : ''}</span></button>`;
+  return `<li class="face"><button class="bk" data-act="openBook" data-id="${esc(b.id)}" aria-label="${esc(labelOf(b))}">${coverHtml(b, 'lg')}<i class="fmark"></i>
+    <span class="talker"><b>${esc(b.page)}</b>${b.pages ? `<span>/ ${esc(b.pages)}</span><i style="width:${pct}%"></i>` : ''}</span></button></li>`;
+}
+/** Diğer kitaplar: sırtı dönük; kalınlık sayfa sayısından. Dipteki işaret: bitende puan ya da onay, yarım kalanda sayfa. */
+function spineHtml(b) {
+  const s = spineOf(b), foot = b.status === 'done' ? (b.rating ? b.rating + '★' : '✓') : b.status === 'dnf' ? String(b.page) : '';
+  return `<li><button class="bk spine pal" data-act="openBook" data-id="${esc(b.id)}" aria-label="${esc(labelOf(b))}" style="${palStyle(paletteOf(b))};width:${s.w}px;height:${s.h}px">
+    <span class="st" style="font-size:${s.fs}px">${s.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</span><span class="sf">${esc(foot)}</span></button></li>`;
 }
 
+/** Raflar: okunanlar öne bakar ve en üsttedir, kalanlar seçili sırayla dizilir. */
 export function listHtml(arr) {
-  const w = (Math.min(560, (typeof window !== 'undefined' && window.innerWidth) || 390) - 52) / 2;
-  return `<div class="tilebox"><ul class="tiles">${arr.map((b) => `<li>${tileHtml(b, w)}</li>`).join('')}</ul></div>`;
+  const w = Math.min(560, (typeof window !== 'undefined' && window.innerWidth) || 390) - 56;
+  const face = arr.filter((b) => b.status === 'reading'), rest = arr.filter((b) => b.status !== 'reading');
+  const row = (html, cls = '') => `<ul class="plank${cls}">${html}</ul>`;
+  const faces = packRows(face, w, () => 96, 14), spines = packRows(rest, w, (b) => spineOf(b).w);
+  // Son rafta yer kaldıysa bir eşya durur (süs; ekran okuyucu görmez)
+  const decor = (r, all, widthOf, gap, art) => (r === all[all.length - 1] && w - r.reduce((s, b) => s + widthOf(b) + gap, 0) > 92 ? `<li class="decor" aria-hidden="true">${art}</li>` : '');
+  return `<div class="shelves">${faces.map((r) => row(r.map(faceHtml).join('') + decor(r, faces, () => 96, 14, mugArt), ' faces')).join('')}${spines.map((r) => row(r.map(spineHtml).join('') + decor(r, spines, (b) => spineOf(b).w, 3, plantArt))).join('')}</div>`;
 }
 
 /** Ana sayfadaki "Tümü": Kitaplık o durumla açılır. */
 export function setFilter(f) { filt = f; query = ''; }
 
-const FILTERS = ['reading', 'tbr', 'done', 'dnf', 'all'];
+const FILTERS = ['all', 'reading', 'tbr', 'done', 'dnf'];
 
 /** Arama + durum filtresi + sıralama uygulanmış liste ve (aramaya göre) raf sayıları. */
 function shown() {
@@ -176,11 +190,11 @@ register({
       id: uid(), title, author, pages, status,
       isbn: document.getElementById('fi').value, cover: document.getElementById('fc').value
     });
-    if (+at.value > 0) { nb.page = +at.value; nb.pageAt = Date.now(); }
+    if (+at.value > 0) { nb.page = +at.value; nb.pageAt = Date.now(); nb.log = [{ p: nb.page, at: nb.pageAt }]; }
     S.books.push(nb);
     if (status === 'reading' && !timerBusy(S.timer)) S.current = nb.id;   // duraklatılmış süre başka kitaba geçmesin
     track('book_added', { via: nb.isbn ? 'search' : 'manual' });
-    clearDraft('add:'); save(); closeSheet(); filt = status; app.render();
+    clearDraft('add:'); save(); closeSheet(); if (filt !== 'all') filt = status; app.render();
     if (S.onboarded) toast(t('saved'));   // karşılamada kitap zaten ekranda görünür; bildirim "Devam"ı örtmesin
   }
 });

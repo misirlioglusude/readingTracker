@@ -26,3 +26,9 @@ export const markArt = (c, bit = PAPER) => svg(`${bits(bit)}${front(66, 26, 170,
   <path d="M104 313h46" stroke="${EDGE}" stroke-width="9" stroke-linecap="round"/><circle cx="208" cy="313" r="20" fill="${c[2]}"/><path d="M208 322v-18m-8 8l8-8 8 8" stroke="${PAPER}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`);
 /** Yan yana, farklı yükseklikte süzülen kitaplar. */
 export const rowArt = (c, bit = PAPER) => svg(`${bits(bit)}${front(16, 96, 112, 164, -10, c[0], c[3])}${front(172, 40, 108, 158, 9, c[1], c[4])}${front(94, 156, 124, 182, 2, c[2], c[0])}`);
+
+/** Raftaki eşyalar: rafın boş kalan ucunda durur (kitap paletinin renkleriyle). */
+export const plantArt = `<svg width="78" height="128" viewBox="0 0 78 128" aria-hidden="true"><g fill="#1e7553"><path d="M38 84C36 52 22 34 6 30c-2 26 10 46 32 54z"/><path d="M40 84c0-34 14-54 32-60 4 28-8 50-32 60z"/></g><path d="M39 88C28 58 30 28 40 4c12 24 12 56-1 84z" fill="#2f7075"/>
+  <path d="M39 86C36 60 37 40 40 22" stroke="#fff6de" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M15 82h48l-6 46H21z" fill="#e2402d"/><rect x="11" y="78" width="56" height="13" rx="4" fill="#3b0604"/></svg>`;
+export const mugArt = `<svg width="78" height="92" viewBox="0 0 78 92" aria-hidden="true"><g fill="none" stroke="#b5a598" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M22 28c-6-8 6-12 0-21"/><path d="M39 28c-6-8 6-12 0-21"/></g>
+  <path d="M54 50h7a10 10 0 010 21h-8" fill="none" stroke="#2f7075" stroke-width="7"/><path d="M6 38h50v38a16 16 0 01-16 16H22A16 16 0 016 76z" fill="#2f7075"/><path d="M6 52h50v9H6z" fill="#ffb23e"/></svg>`;

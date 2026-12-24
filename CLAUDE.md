@@ -9,6 +9,10 @@ Uygulama şimdilik yalnız **kitap kaydet → kaldığın sayfayı not et → ba
 bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü silme; yeni kodu `FULL`'e göre ayır.
 - Sade ekranlar: `screens/home.js` (ana sayfa), `screens/bookpage.js` (kitap sayfası + "Kaçıncı sayfadasın?" kutusu `pageForm`), `settings.js` `simpleView`.
   Kitaplık, kitap ekleme, tanıtım, giriş iki sürümde ortak. Kurulum adımları (hedef/hatırlatma) sade sürümde atlanır (`access.js`).
+- Nesneler (karar 24.12.2026, "kitap uygulaması gibi, özgün"): ana sayfada açık kitap `spreadHtml` (yaprak yığını `--r` ile kalınlaşır, kaydedince yaprak çevrilir),
+  `pageForm`'da kitabın yan kenarında sürüklenen ayraç (`input type=range`; sürüklemek KAYDETMEZ, `preview` yalnız gösterir), okunacaklar yatık yığın,
+  Kitaplık raf (`listHtml`: okunan kapağı öne, diğeri sırt; ölçüler `lib/shelf.js`, saf ve testli), kitap sayfasında damgalı okuma kartı.
+- Kart kaydı `b.log = [{p, at}]` (`addNote`: gün başına tek satır, en çok 60; eşitlenir). Sayfayı yazan yeni yer hem `pageAt` hem `log` yazsın; okurken `noteLog(b)` kullan.
 - Sayfa kaydı oturum açmaz: `b.page` + `b.pageAt`; bildirimde "Geri al" (bitirme dahil). Kitap rengi `b.pal` kalıcıdır (`lib/palette.js paintBooks`), eşitlenir.
 - Gizli bölümlerden söz eden metinlerin sade karşılığı `i18n.js` sonundaki `if (!FULL)` bloğunda.
 - Tasarımın kaynağı **`TASARIM-REHBERI.md`**: sakin zemin, renkli kartlar, turuncu yalnız eylem, turuncu üstüne koyu yazı. Çizimler `screens/art.js`.
