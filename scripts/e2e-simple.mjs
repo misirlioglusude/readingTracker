@@ -80,7 +80,20 @@ async function run() {
   await tap('.bbar [data-act=editBookInfo]'); await page.fill('#bp', '180'); await tap('#bi .pri');
   s = await S(page);
   check('puan ve bilgi düzenleme', s.books[0].rating === 4 && s.books[0].pages === 180);
-  await tap('.bbar [data-act=closeSheet]');
+
+  // iPhone: sol kenardan kaydırarak geri
+  const cdp = await ctx.newCDPSession(page);
+  const swipe = async (x, dx, dy = 0) => { const y = 420, send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [{ x, y }]);
+    for (let i = 1; i <= 8; i++) { await send('touchMove', [{ x: x + dx * i / 8, y: y + dy * i / 8 }]); await page.waitForTimeout(40); }
+    await send('touchEnd', []); await page.waitForTimeout(450); };
+  const panel = () => page.evaluate(() => { const s = document.getElementById('sheet'); return s.classList.contains('on') && !!s.querySelector('#bookPanel') && !s.style.transform; });
+  await swipe(5, 70); check('kenardan yarım çekiş: kitap sayfası yerine döner', await panel());
+  await swipe(120, 220); check('ortadan kaydırma geri saymaz', await panel());
+  await swipe(5, 30, 200); check('kenarda aşağı kaydırma geri saymaz', await panel());
+  await tap('[data-act=delBook]'); await swipe(5, 250); check('onay penceresinde geri = Vazgeç', await panel() && (await S(page)).books.length === 2);
+  await swipe(5, 250); check('kenardan kaydırınca kitap sayfası kapanır', !(await page.evaluate(() => document.getElementById('sheet').classList.contains('on'))));
+  await tap('[data-tab=library]'); await swipe(5, 250); check('sekmede kaydırma sekme değiştirmez', await page.locator('.bk').count() === 2);
 
   // Kitaplık
   await tap('[data-tab=library]');

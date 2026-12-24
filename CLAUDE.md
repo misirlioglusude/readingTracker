@@ -23,7 +23,7 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
 - `npm test` → vitest (lib/, premium, teklif kuralları)
 - `npm run build` → `dist/`
 - `npm run db:up` / `db:down` / `db:backup`, `npm run server` (hesap sunucusu, 8787), `npm run test:server`, `npm run e2e:sync` (iki telefon) → yerel PostgreSQL (Docker); kurallar `server/README.md`
-- `npm run testflight` → derler, arşivler, TestFlight'a yükler (`scripts/testflight.sh`; önce `CURRENT_PROJECT_VERSION`'ı artır; son yüklenen 7, 24.12.2026)
+- `npm run testflight` → derler, arşivler, TestFlight'a yükler (`scripts/testflight.sh`; önce `CURRENT_PROJECT_VERSION`'ı artır; son yüklenen 8, 24.12.2026)
 - `npm run ios` / `npm run android` → derle + `cap sync` + Xcode/Android Studio
 - `npm run android:run` → sanal telefonu (`Sayfa_Pixel`, Android 16, Play Store'lu) açar, derler, kurar, başlatır; Android Studio gerekmez
   (Java 21 + `~/Library/Android/sdk`). Denenirken kullanıcının telefonuna dokunma, gerekirse geçici ikinci AVD kullan.
@@ -213,7 +213,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - iOS'ta klavye sayfayı küçültmez: alttan açılan sayfa `--kb` kadar yukarıda durur, iOS görünümü kaydırdıysa `--vt` kadar
   kısalır (yoksa başlık çentiğin altına girer); kapanınca sayfa eski kaydırma yerine döner (`lib/keyboard.js`, main.js `onViewport`, ui.js).
   Ekranın altına sabitlenen ve içinde yazı alanı olan yeni bir öğe eklersen `bottom: var(--kb, 0px)` kullan.
-- Android geri tuşu: kural `src/lib/back.js` (saf), uygulaması `src/back.js`. Sıra: açık pencere → akışta önceki sayfa → Bugün →
+- Geri (Android tuşu + iPhone'da sol kenardan kaydırma, `watchSwipeBack`; sekmeler arasında çalışmaz): kural `src/lib/back.js` (saf), uygulaması `src/back.js`. Sıra: açık pencere → akışta önceki sayfa → Bugün →
   arka plana al (uygulamayı kapatma). Yeni akış/tam ekran sayfa eklersen kuralı da ekle. Proje iOS ve Android'de birlikte çalışmalı.
 - Android'e özel: saat/gezinme çubuğunun zemini `BackdropPlugin.java` ile temaya boyanır (`themes.js`); hatırlatma kesin alarm izni
   istemez (birkaç dakika oynar); metin tanıma modeli Google Play'den iner (manifest `ocr`), Play'siz telefonda

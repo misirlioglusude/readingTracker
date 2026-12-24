@@ -3,6 +3,7 @@
 
 const cap = () => (typeof window !== 'undefined' ? window.Capacitor : undefined);
 export const isNative = () => !!(cap() && cap().isNativePlatform && cap().isNativePlatform());
+export const platform = () => (cap() && cap().getPlatform ? cap().getPlatform() : 'web');
 export const plugin = (name) => (cap() && cap().Plugins && cap().Plugins[name]) || null;
 
 export const Preferences = () => plugin('Preferences');

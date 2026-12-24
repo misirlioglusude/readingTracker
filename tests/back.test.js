@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { backStep } from '../src/lib/back.js';
+import { backStep, swipeable, swipeDone } from '../src/lib/back.js';
 
 const b = (o) => backStep({ stage: 'app', onboarded: true, guest: false, accounts: true, ...o });
 describe('Android geri tuşu', () => {
@@ -24,5 +24,18 @@ describe('Android geri tuşu', () => {
     expect(b({ stage: 'setup', onbStep: 1, guest: true })).toBe('toAuth');
     expect(b({ stage: 'setup', onbStep: 1, guest: true, accounts: false })).toBe('minimize');
     expect(b({ stage: 'setup', onbStep: 1 })).toBe('minimize');
+  });
+});
+
+describe('iPhone: sol kenardan kaydırma', () => {
+  it('pencere ve akışta çalışır; sekmede, ana sayfada ve tanıtımda çalışmaz', () => {
+    for (const s of ['sheet', 'reader', 'reading', 'authLogin', 'toIntro', 'toAuth', 'setupPrev']) expect(swipeable(s)).toBe(true);
+    for (const s of ['today', 'minimize', 'introPrev']) expect(swipeable(s)).toBe(false);
+  });
+  it('uzun ya da kısa ama hızlı çekiş geri döner, yarım kalan dönmez', () => {
+    expect(swipeDone(140, 900, 390)).toBe(true);
+    expect(swipeDone(60, 80, 390)).toBe(true);
+    expect(swipeDone(100, 900, 390)).toBe(false);
+    expect(swipeDone(30, 10, 390)).toBe(false);
   });
 });
