@@ -4,6 +4,7 @@ import { S, save, track } from './store.js';
 import { mkey, dkey, addDays } from './lib/dates.js';
 import { Purchases, isNative } from './native.js';
 import { DEFAULT_PRICES } from './config.js';
+import { passOpen, SCAN_BONUS, PASS_MS } from './lib/ads.js';
 
 export const LIMITS = { scansPerMonth: 5, freezesPerMonth: 2 };
 
@@ -14,6 +15,7 @@ export const FEATURES = {
   cardDesigns: 'cardDesigns',       // tüm paylaşım kartı tasarımları
   noWatermark: 'noWatermark',       // kartlardaki imza şeridini (logo + QR) kapatabilme
   journey: 'journey',               // geçmiş yıllar yolculuğu (Goodreads geçmişi dahil)
+  noAds: 'noAds',                   // reklamsız (src/ads.js)
   advancedStats: 'advancedStats',
   readingClub: 'readingClub'        // 5 kişilik okuma kulübü (yol haritası; ücretsizde 1 okuma eşi)
 };
@@ -34,12 +36,42 @@ export const signatureShown = () => !isPremium() || S.cardSignature !== false;
 /* ---------- sayfa tarama kotası ---------- */
 export function scansLeft() {
   if (isPremium()) return Infinity;
-  return Math.max(0, LIMITS.scansPerMonth - (S.scans[mkey(new Date())] || 0));
+  const k = mkey(new Date());
+  return Math.max(0, LIMITS.scansPerMonth + (S.ads.scans[k] || 0) - (S.scans[k] || 0));
 }
 export function recordScan() {
   const k = mkey(new Date());
   S.scans[k] = (S.scans[k] || 0) + 1;
   save();
+}
+
+/* ---------- reklamla kazanılanlar (src/ads.js watchAd) ---------- */
+export function grantScans() {
+  const k = mkey(new Date());
+  S.ads.scans[k] = (S.ads.scans[k] || 0) + SCAN_BONUS;
+}
+/** Tasarım ya da tema 24 saat açılır. Tema bitince dönülecek tema `back`'te durur. */
+export function grantPass(kind, id) {
+  const back = kind === 'theme' ? (S.ads.theme ? S.ads.theme.back : S.theme) : undefined;
+  S.ads[kind] = { id, until: Date.now() + PASS_MS, ...(back && { back }) };
+}
+/** Kilitli bir tasarım / tema şu an kullanılabilir mi (Sayfa+ ya da süren deneme). */
+export const unlocked = (kind, item) => item.free || isPremium() || passOpen(S.ads, kind, item.id);
+/** Süresi dolan denemeyi kaldırır; tema hâlâ denenen temaysa eskisine döner. Sayfa+ alındıysa tema kalır. */
+export function endPasses(now = Date.now()) {
+  const th = S.ads.theme, de = S.ads.design;
+  const over = (p) => p && (isPremium() || now >= p.until);
+  if (!over(th) && !over(de)) return;
+  if (over(th)) { if (!isPremium() && S.theme === th.id) S.theme = th.back || 'auto'; S.ads.theme = null; }
+  if (over(de)) S.ads.design = null;
+  save();
+}
+/** Kaçan günü korur (reklamla; ayda 1). Kota, koruyucuyla aynı yerde tutulur. */
+export function rescueDay(key) {
+  if (S.freezes.includes(key)) return;
+  const m = key.slice(0, 7);
+  S.freezes.push(key);
+  S.freezeUse[m] = (S.freezeUse[m] || 0) + 1;
 }
 
 /* ---------- seri koruyucu ---------- */
@@ -87,11 +119,16 @@ const platform = () => (window.Capacitor && window.Capacitor.getPlatform ? windo
 const RC_KEY = () => (platform() === 'android'
   ? import.meta.env.VITE_RC_ANDROID_KEY : import.meta.env.VITE_RC_IOS_KEY);
 
-let configured = false;
+let configuring = null;   // aynı anda iki çağrı iki kez kurmasın
+let onChange = () => {};
+/** Sayfa+ mağazada değişince (yenileme, iade, bekleyen ödemenin onayı) haber verilir. */
+export const watchEntitlement = (fn) => { onChange = fn; };
 async function rc() {
   const P = Purchases();
   if (!P || !RC_KEY()) return null;
-  if (!configured) { await P.configure({ apiKey: RC_KEY() }); configured = true; }
+  configuring ||= P.configure({ apiKey: RC_KEY() })
+    .then(() => P.addCustomerInfoUpdateListener((info) => { const was = isPremium(); applyCustomerInfo(info); if (was !== isPremium()) onChange(); }));
+  try { await configuring; } catch (e) { configuring = null; throw e; }
   return P;
 }
 
@@ -121,7 +158,7 @@ export async function loadPrices() {
     if (!current) return null;
     const out = {};
     for (const pkg of current.availablePackages) {
-      const id = pkg.product.identifier;
+      const id = pkg.product.identifier.split(':')[0];   // Google Play aboneliklerinde "ürün:temelPlan" gelir
       const key = Object.keys(PRODUCTS).find((k) => PRODUCTS[k] === id);
       if (key) out[key] = { price: pkg.product.priceString, amount: pkg.product.price, currency: pkg.product.currencyCode, pkg };
     }
@@ -149,7 +186,7 @@ function applyCustomerInfo(info) {
 /** @returns 'ok' | 'cancel' | 'unavailable' | 'error' */
 export async function purchase(plan, prices) {
   track('purchase_start', { plan });
-  const P = await rc();
+  const P = await rc().catch(() => null);
   if (!P || !prices || !prices[plan]) {
     // Geliştirme: tarayıcıda (npm run dev) satın almayı taklit et. Yayın derlemesinde çalışmaz.
     if (import.meta.env.DEV && !isNative()) { devPremium(true, plan); return 'ok'; }
@@ -168,17 +205,20 @@ export async function purchase(plan, prices) {
 }
 
 export async function restore() {
-  const P = await rc();
-  if (!P) return false;
-  try { const r = await P.restorePurchases(); applyCustomerInfo(r.customerInfo); return isPremium(); }
-  catch (e) { return false; }
+  try {
+    const P = await rc();
+    if (!P) return false;
+    const r = await P.restorePurchases(); applyCustomerInfo(r.customerInfo); return isPremium();
+  } catch (e) { return false; }
 }
 
 /** Açılışta abonelik durumunu tazele (iptal/yenileme mağazada olur). */
 export async function refreshEntitlement() {
-  const P = await rc();
-  if (!P) return;
-  try { const r = await P.getCustomerInfo(); applyCustomerInfo(r.customerInfo); } catch (e) { /* çevrimdışı: son durum kalır */ }
+  try {
+    const P = await rc();
+    if (!P) return;
+    const r = await P.getCustomerInfo(); applyCustomerInfo(r.customerInfo);
+  } catch (e) { /* çevrimdışı: son durum kalır */ }
 }
 
 export function devPremium(on, plan = 'dev') {

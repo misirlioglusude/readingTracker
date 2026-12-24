@@ -1,6 +1,6 @@
 // Uçtan uca deneme: gerçek tıklama, yazma, klavye ve dosya seçimiyle; internet KAPALI (yalnız localhost).
 //   npm run e2e            # sonuç tablosu; bir adım bile başarısızsa çıkış kodu 1
-import { startServer, launch, openApp, appCall } from './lib.mjs';
+import { startServer, launch, openApp, appCall, fakeAds, seed } from './lib.mjs';
 
 const results = [];
 const check = (name, ok, info = '') => results.push([ok, name, info]);
@@ -201,7 +201,7 @@ async function run() {
 
   // Gizlilik metni: geri tuşu yalnız onu kapatır
   await page.locator('[data-act=legal]').first().click(); await page.waitForTimeout(300);
-  check('gizlilik metni açılır', (await page.innerText('#reader')).includes('Reklam yok'));
+  check('gizlilik metni açılır', (await page.innerText('#reader')).includes('AdMob'));
   await back(); check('geri tuşu: metin kapanır, Ayarlar kalır', !(await page.isVisible('#reader')) && (await goal.count()) === 1);
 
   // Durum değişince pencere kapanıp açılmaz, kaydırma ve yarım yazılar durur; "Bitti" aynı sayfada kalır
@@ -286,6 +286,9 @@ async function run() {
   check('takvim: Enter ile hafta açılır', (await page.locator('#sheet .weeklist li').count()) === 7);
   await page.keyboard.press('Escape');
 
+  await adSteps();
+  await readerSteps();
+
   // Bozuk kayıt: açılışta silinmez, kenara alınır
   await page.evaluate(() => { window.addEventListener('pagehide', () => { localStorage.setItem('sayfa.v2', '{"books": [bozuk'); localStorage.setItem('sayfa.v2.at', String(Date.now() + 1e10)); }); });
   await page.reload(); await page.waitForTimeout(500);
@@ -294,6 +297,120 @@ async function run() {
 
   check('JS hatası yok', errors.length === 0, errors.join(' | '));
   check('dışarıya istek yok (kitap arama hariç)', ext.filter((u) => !/googleapis\.com\/books|openlibrary\.org/.test(u)).length === 0, [...new Set(ext)].join(' | '));
+}
+
+/** Reklam (sahte AdMob): yerler, sınırlar, reklam yokken akış. */
+// Ücretsiz kitaplık ve okuyucu: kitap paketten (internetsiz) açılır, sayaç başlar, seçim alıntı olur,
+// kapatınca "Bitir" okunan sayfayla gelir; kutsal kitaptan sonra kendiliğinden reklam yok.
+async function readerSteps() {
+  const { page, ctx, errors } = await openApp(browser, server.url, { state: seed({ timer: { bookId: null, startedAt: 0, accum: 0, running: false, firstStartedAt: 0 } }) });
+  const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(450); };
+  await tap('[data-tab=library]');
+  await tap('[data-act=openFree]');
+  await page.waitForSelector('#freeList .bitem');
+  check('okuyucu: ücretsiz kitaplık internetsiz açılıyor', (await page.locator('#freeList .bitem').count()) > 3);
+  await page.fill('#freeq', 'kuran'); await page.waitForTimeout(300);
+  check('okuyucu: arama Türkçe harf duyarsız', (await page.locator('#freeList .bitem').count()) >= 1);
+  await page.locator('#freeList .bitem').first().click(); await page.waitForTimeout(400);
+  await tap('[data-act=freeRead]');
+  await page.waitForSelector('#rtext');
+  let st = await S(page);
+  const b = st.books.find((x) => x.catalogId);
+  check('okuyucu: kitap kitaplığa eklendi, sayaç bu kitap için başladı', !!b && st.timer.running && st.timer.bookId === b.id);
+  await tap('[data-act=readerPanel][data-k=toc]');
+  await tap('[data-act=readerChapter][data-i="35"]');
+  check('okuyucu: içindekilerden bölüme gidiliyor', /36\./.test(await page.textContent('#rtext h2')));
+  await page.evaluate(() => { const p = document.querySelectorAll('#rtext .verse p')[1]; const r = document.createRange(); r.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(r); });
+  await page.waitForTimeout(200);
+  check('okuyucu: seçince alıntı düğmesi çıkıyor', await page.isVisible('#rquote'));
+  await tap('#rquote');
+  st = await S(page);
+  check('okuyucu: seçilen metin alıntı oldu', st.books.find((x) => x.catalogId).quotes.length === 1);
+  await page.evaluate(() => { const r = document.getElementById('reading'); r.scrollTop = r.scrollHeight; });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  const pg = +(await page.inputValue('#spg'));
+  check('okuyucu: kapatınca Bitir penceresi okunan sayfayla', pg > 100, String(pg));
+  await page.fill('#smin', '12');
+  await tap('[data-act=saveSession]');
+  st = await S(page);
+  const nb = st.books.find((x) => x.catalogId);
+  check('okuyucu: oturum yazıldı, sayfa ilerledi, kalınan yer saklandı', st.sessions.some((x) => x.bookId === nb.id && x.min === 12) && nb.page === pg && nb.read && nb.read.ch === 35);
+  check('okuyucu: JS hatası yok', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+async function adSteps() {
+  const { page, ctx, errors } = await openApp(browser, server.url, { state: seed({ offers: { lastShownAt: Date.now() - 3 * 864e5, shown: {}, dismissed: {} } }) });
+  const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(450); };
+  const log = () => page.evaluate(() => window.__ads.log.join());
+  const month = new Date().toLocaleDateString('sv').slice(0, 7);
+  await page.reload(); await page.waitForSelector('#dig');
+  check('reklam: eklenti yokken hiçbir yerde düğme yok', !(await page.locator('[data-act=rescueStreak]').count()));
+  await page.waitForTimeout(1500); await page.keyboard.press('Escape');
+  await fakeAds(page);
+
+  // Kaydet → reklam → kutlama
+  const save = async () => {
+    await appCall(page, "st.S.offers.lastShownAt = 0; app.go('today')");
+    await tap('[data-act=start]');
+    check('reklam: sayaç çalışırken hiç reklam yok', await page.evaluate(async () => { const a = await import('/src/ads.js'); return !a.rewardOpen('scan') && !a.breakReady(); }));
+    await appCall(page, 'st.S.timer.startedAt -= 12 * 60000; st.save();');
+    await tap('[data-act=stop]'); await page.click('[data-act=saveSession]');
+  };
+  const n = (await S(page)).sessions.length;
+  await save(); await page.waitForTimeout(150);
+  check('reklam: önce oturum yazılır, kutlama reklam kapanınca', (await log()) === 'break' && (await S(page)).sessions.length === n + 1 && !(await page.locator('#party.on').count()), `${await log()} ${(await S(page)).sessions.length - n} ${await page.locator('#party.on').count()}`);
+  await page.waitForSelector('#party.on');
+  await page.waitForTimeout(4500);
+  await save(); await page.waitForTimeout(150);
+  check('reklam: aynı gün ikincisi çıkmaz, kutlama hemen gelir', (await log()) === 'break' && (await page.locator('#party.on').count()) === 1);
+  await page.waitForTimeout(4500);
+  await appCall(page, 'st.S.ads.last = {}; window.__ads.fill = false;');
+  await save(); await page.waitForTimeout(150);
+  check('reklam: yüklenemezse beklemeden kutlama', (await log()) === 'break' && (await page.locator('#party.on').count()) === 1);
+  await page.waitForTimeout(4500);
+
+  // Kilitli tema: reklam yok → mesaj; yarıda → açılmaz; sonuna kadar → 24 saat
+  await appCall(page, "app.go('settings')");
+  await tap('[data-th=sage]'); await tap('[data-act=watchOffer]');
+  check('reklam: yoksa söyler, tema açılmaz', (await page.textContent('#toast')).includes('reklam yok') && (await S(page)).theme === 'paper');
+  await page.evaluate(() => { window.__ads.fill = true; window.__ads.cancel = true; });
+  await tap('[data-act=watchOffer]');
+  check('reklam: yarıda kapatınca tema açılmaz, düğme durur', (await S(page)).theme === 'paper' && (await page.isEnabled('[data-act=watchOffer]')));
+  await page.evaluate(() => { window.__ads.cancel = false; });
+  await tap('[data-act=watchOffer]'); await page.waitForTimeout(300);
+  check('reklam: izleyince tema 24 saat açılır', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'sage' && !(await page.locator('#sheet.on').count()));
+  await tap('[data-th=rose]');
+  check('reklam: tema haftada 1', (await page.locator('#sheet.on').count()) === 1 && !(await page.locator('[data-act=watchOffer]').count()));
+  await page.keyboard.press('Escape');
+
+  // Kart tasarımı
+  await appCall(page, "app.openCard('quote', { bookId: 'b1', quoteId: 'q1' })");
+  await tap('[data-d=fosfor]'); await tap('[data-act=watchOffer]'); await page.waitForTimeout(400);
+  check('reklam: tasarım açılır, kart ekranına dönülür', (await page.getAttribute('[data-d=fosfor]', 'aria-pressed')) === 'true');
+  await page.keyboard.press('Escape');
+
+  // Tarama hakkı; teklif 3 kez kapatılmış olsa da reklam seçeneği görünür
+  await appCall(page, `st.S.scans['${month}'] = 5; st.S.offers.dismissed.scan_limit = 3; st.save(); app.go('today')`);
+  await tap('[data-act=quickQuote]'); await page.fill('#qt', 'yarım alıntı');
+  await tap('[data-act=scanQuote]'); await tap('[data-act=watchOffer]'); await page.waitForTimeout(300);
+  check('reklam: 2 tarama eklenir, yarım alıntı durur', (await page.innerText('#sheet')).includes('2 tarama') && (await page.inputValue('#qt')) === 'yarım alıntı');
+  await page.keyboard.press('Escape');
+
+  // Seri: dün okunmamış
+  await appCall(page, `const y = new Date(Date.now() - 864e5).toLocaleDateString('sv'); const D = await import('/src/lib/dates.js');
+    st.S.sessions = st.S.sessions.filter((s) => D.dkey(s.start) !== y && D.dkey(s.start) !== D.dkey(new Date())); st.save(); app.render();`);
+  check('reklam: kaçan gün kartı', (await page.locator('[data-act=rescueStreak]').count()) === 1);
+  await tap('[data-act=rescueStreak]'); await page.waitForTimeout(300);
+  check('reklam: seri geri gelir, kart kalkar', (await S(page)).freezes.length === 1 && !(await page.locator('[data-act=rescueStreak]').count()) && (await page.textContent('#toast')).includes('23'), await page.textContent('#toast'));
+
+  // Sayfa+
+  await appCall(page, "const P = await import('/src/premium.js'); P.devPremium(true); st.S.ads.last = {}; app.render();");
+  const before = await log(); await save(); await page.waitForTimeout(300);
+  check('reklam: Sayfa+ hiç görmez', (await log()) === before);
+  check('reklam: JS hatası yok', errors.length === 0, errors.join(' | '));
+  await ctx.close();
 }
 for (const [ok, name, info] of results) console.log(ok ? 'OK  ' : 'HATA', name, info ? '→ ' + String(info).slice(0, 140) : '');
 const bad = results.filter((r) => !r[0]).length;

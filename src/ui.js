@@ -130,6 +130,7 @@ export function coverHtml(b, lg = false) {
 
 const svg = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const icon = {
+  play: svg('<path d="M7 4.5v15l12-7.5z"/>', 18),
   today: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>', 24),
   library: svg('<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/>', 24),
   stats: svg('<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>', 24),

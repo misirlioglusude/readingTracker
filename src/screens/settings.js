@@ -3,7 +3,8 @@ import { S, save } from '../store.js';
 import { t } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, toast, icon } from '../ui.js';
-import { isPremium, devPremium, restore, manageUrl } from '../premium.js';
+import { isPremium, unlocked, grantPass, devPremium, restore, manageUrl } from '../premium.js';
+import { adPrivacyNeeded, openAdPrivacy } from '../ads.js';
 import { THEMES } from '../themes.js';
 import { LocalNotifications } from '../native.js';
 import { accountCard } from './account.js';
@@ -42,13 +43,14 @@ export function view() {
     <section class="card">
       <b>${esc(t('theme'))}</b>
       <div class="themes" role="group" aria-label="${esc(t('theme'))}" style="margin-top:10px">${THEMES.map((th) => `<button data-act="theme" data-th="${th.id}" aria-pressed="${S.theme === th.id}"
-        aria-label="${esc(theme(th.id) + (!th.free && !plus ? ' · ' + t('locked') : ''))}"
+        aria-label="${esc(theme(th.id) + (unlocked('theme', th) ? '' : ' · ' + t('locked')))}"
         >
-        <i style="background:linear-gradient(135deg, ${th.swatch[0]} 55%, ${th.swatch[1]} 55%)"></i><span>${esc(theme(th.id))}</span>${!th.free && !plus ? `<span class="lock">${icon.lock} ${esc(t('locked'))}</span>` : ''}</button>`).join('')}</div>
+        <i style="background:linear-gradient(135deg, ${th.swatch[0]} 55%, ${th.swatch[1]} 55%)"></i><span>${esc(theme(th.id))}</span>${unlocked('theme', th) ? '' : `<span class="lock">${icon.lock} ${esc(t('locked'))}</span>`}</button>`).join('')}</div>
     </section>
 
     ${accountCard()}
     ${legalLinks()}
+    ${adPrivacyNeeded() ? `<div class="row" style="justify-content:center"><button class="btn ghost sm" data-act="adPrivacy">${esc(t('adPrivacy'))}</button></div>` : ''}
     <div class="row" style="justify-content:center"><button class="btn ghost sm" data-act="restore">${esc(t('restore'))}</button></div>
     ${import.meta.env.DEV ? `<div class="row" style="justify-content:center"><button class="btn ghost sm" data-act="devPlus">${esc(t('devPlus'))}</button></div>` : ''}
     <p class="mute small" style="text-align:center">Sayfa ${esc(__APP_VERSION__)}</p>`;
@@ -108,9 +110,13 @@ register({
   remind() { S.remind.on = !S.remind.on; save(); app.render(); scheduleReminder(); },
   theme(el) {
     const th = THEMES.find((x) => x.id === el.dataset.th);
-    if (!th.free && !isPremium()) { app.offer('theme'); return; }
+    if (!unlocked('theme', th)) {
+      app.offer('theme', { ad: { id: 'theme', grant: () => { grantPass('theme', th.id); S.theme = th.id; }, then: () => { app.render(); toast(t('adThemeOk')); } } });
+      return;
+    }
     S.theme = th.id; save(); app.render();
   },
+  async adPrivacy() { try { await openAdPrivacy(); } catch (e) { toast(t('adNone')); } },
   async restore() { toast((await restore()) ? t('restored') : t('notRestored')); app.render(); },
   devPlus() { devPremium(!isPremium()); app.render(); }
 });

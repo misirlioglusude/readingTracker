@@ -17,6 +17,14 @@ Sahibi: Sude. Arayüz dili Türkçe; kod yorumları Türkçe.
 - `npm run e2e` → uçtan uca deneme (`scripts/e2e.mjs`): internet KAPALI, gerçek tıklama/yazma/klavye/dosya seçimi;
   tanıtım, giriş sayfası, hesapsız sınır, sayaç (kapat-aç, duraklat, çift kaydet, unutulan sayaç), alıntı, Goodreads, takvim,
   bozuk kayıt. Bir adım bile başarısızsa çıkış kodu 1.
+- `node scripts/catalog/build.mjs [kimlik…]` → ücretsiz kitaplığı derler (`public/books/<id>.book` gzip'li JSON + `index.json`); kaynaklar `.catalog-cache/`'e iner
+  (git'e girmez), yeniden derleme ağa çıkmaz. Listede olmayan eski dosyaları siler.
+- **İzinli kitap** (yayıncının verdiği PDF/EPUB): dosya `books-in/` altına (git'e girmez), önizleme `node scripts/catalog/import-file.mjs books-in/x.pdf`
+  (bölümler, boylar, şüpheli yerler; `--chapter`/`--drop` kalıpları), sonra `sources.mjs`'e `license: 'izin'` + `permit: { from, date, ref }` + `src: { file }`
+  ve `build.mjs <id>`. İzin kaydı eksik kitap derlenmez (testli); uygulamada "X izniyle yayımlanmıştır" yazar. Okuma `scripts/catalog/file.mjs`
+  (PDF: pdfjs-dist, yalnız derlemede; taranmış PDF'te metin yoksa hata verir, metin tanıma yok).
+- `node scripts/catalog/pg-pick.mjs [adet]` → Gutenberg'in en çok indirilenlerinden uygun İngilizce kitapları `scripts/catalog/pg-auto.json`'a seçer
+  (herkes ≤1955 ölmüş, ölüm yılı bilinmeyen yok, cilt/bütün eserler/başvuru kitabı yok; `BLOCK` elle çıkarılanlar). Girdi `.catalog-cache/pgmeta/`.
 - `npm run shots -- --out screenshots/tur4` → her ekran × 360/390 px × açık/gece × TR/EN (`scripts/shots.mjs`),
   çentik taklidiyle; yatay taşma, kesik kapak başlığı, çakışan dokunma alanı ve JS hatası varsa çıkış kodu 1.
   Seçenekler: `--only today,book --lang tr --width 360 --theme night`. Yeni ekran eklerken `SC` listesine senaryo ekle.
@@ -37,7 +45,7 @@ kâğıt ve gece teması, temel istatistik,
 
 Sayfa+ (`src/premium.js`): seri koruyucu (ayda 2 gün, otomatik), kâğıt/gece dışı temalar, sınırsız sayfa tarama
 (ücretsizde ayda 5), tüm kart tasarımları, kart imza şeridini kapatabilme, geçmiş yılların yolculuğu,
-5 kişilik okuma kulübü (yol haritası).
+5 kişilik okuma kulübü (yol haritası), **reklamsız kullanım**.
 
 Goodreads aktarımı ücretsiz çünkü geçişin kapısı; aktarılan GEÇMİŞİN yolculuk görünümü premium (en güçlü satış anı).
 Bulut yedeği ücretsiz çünkü "verin senin" güveni (karar 20.12.2026, testli). Elle JSON/CSV yedeği ve Ayarlar'daki "Verilerin" bölümü
@@ -58,6 +66,18 @@ Kart imzası (`share.js` `drawSignature`): kartın altında ayraç logosu, "Sayf
 abonelik biterse yine açılır. Ücretsizde anahtar kilitli → `card_design` teklifi. QR her tasarımda açık plaka + koyu
 modül + 4 modül sessiz alan (`qrBg`/`qrFg`); yeni tasarım eklerken bunları ver, `tests/share.test.js` kontrastı denetler.
 
+## Reklam (yalnız ücretsizde) — KARAR VERİLDİ (20.12.2026)
+Amaç kullanıcıyı tutmak, reklam ikinci planda. Kurallar `src/lib/ads.js` (saf, testli), AdMob köprüsü `src/ads.js`, kurulum `docs/reklam-revenuecat-kurulum.md`.
+- **İsteğe bağlı (ödüllü):** tarama hakkı bitince +2 (günde 1) · kilitli kart tasarımı 24 saat (günde 1) · kilitli tema 24 saat (haftada 1) ·
+  kaçan günü kurtarıp seriyi geri getirme (ayda 1). Ödül yalnız reklam bitince verilir.
+- **Kendiliğinden:** yalnız oturum kaydedince, günde en fazla 1, en geç 5 saniyede atlanabilen. Sıra: kayıt → reklam → kutlama.
+  İlk 7 gün, kitap bitince ve Sayfa+ teklifi çıkan gün YOK; reklam çıkan gün de kendiliğinden teklif yok. `ADS.interstitial` ile kapanır.
+- ASLA: açılışta, tanıtımda, sayaç çalışırken, alıntı yazarken, kitap eklerken, bildirimde. Banner yok. Sayfa+ hiç reklam görmez.
+- Reklam gelmezse/internet yoksa akış beklemez, kayıt reklamdan ÖNCE yapılır. Kişiselleştirilmemiş reklam (`npa`), izleme izni (ATT) ve
+  Android reklam kimliği yok; bunları değiştirirsen gizlilik metni de değişir. Uygulamada "Reklam yok" yazma.
+- Kimlikler `.env`'de; boşsa reklam tamamen kapalı. `VITE_ADS_TEST=1` Google'ın deneme reklamları: **mağaza derlemesinden önce sil**.
+  AdMob uygulama kimliğini `cap sync` sonrası `scripts/admob-ids.mjs` yerel projelere yazar (kimlik hiç yoksa uygulama açılışta çöker).
+
 ## Teklif anları (`src/offers.js`)
 streak_risk (akşam 19+, bugün okunmamış, seri ≥3) · month_recap (ayın ilk 3 günü) · week_one (7. gün, ≥4 okuma günü) ·
 first_book (ilk kitap bitince, kart ekranıyla) · journey (Goodreads aktarımında ≥2 yıl) · scan_limit · card_design · theme.
@@ -68,7 +88,8 @@ kapatılırsa bir daha yok (perdeye dokunmak ve çekmek de kapatmadır; kilitli 
 ## Fiyat
 Aylık, yıllık (öne çıkan, 7 gün deneme), ömür boyu. Türkiye için bölgesel fiyat (dolar fiyatını çevirme).
 Ürün kimlikleri: `sayfa_plus_monthly`, `sayfa_plus_yearly`, `sayfa_plus_lifetime`; RevenueCat entitlement adı `plus`.
-Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma).
+Anahtarlar `.env`: `VITE_RC_IOS_KEY`, `VITE_RC_ANDROID_KEY` (repoya koyma). RevenueCat tek kez kurulur; abonelik değişince
+`watchEntitlement` ekranı yeniler (`premium.js`). Panel adımları `docs/reklam-revenuecat-kurulum.md`.
 Ekranda fiyat her zaman görünür: mağaza fiyatı geldiyse o, gelmediyse `config.js` `DEFAULT_PRICES` (`premium.js priceInfo`).
 Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tutarla açılmalı, değişirse ikisi birlikte değişir.
 
@@ -108,8 +129,8 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - "Bitir" penceresi kaydetmeden kapanırsa sayaç (çalışıyorduysa) sürer. Pencereler aşağı çekilerek de kapanır (`watchSheetDrag`); perdeye dokunmakla aynı.
 - Hatırlatma 30 günlük tek tek bildirimdir (`lib/remind.js`; id 1–30): hedef tamamsa bugünkü kurulmaz. Okuma kaydını değiştiren yeni yer
   `refreshReminder()` çağırsın. Uygulama 30 gün hiç açılmazsa hatırlatma durur (bilerek).
-- Gizlilik ve koşullar `src/legal-text.js` (kodun gerçekten yaptığı); dışarı yeni veri giderse metni güncelle. Yayıncı adı ve destek adresi
-  `config.js` `PUBLISHER` BOŞ: yayından önce doldurulmalı. Okuma sayfası `#reader`, açık pencerenin üstünde.
+- Gizlilik ve koşullar `src/legal-text.js` (kodun gerçekten yaptığı); dışarı yeni veri giderse metni güncelle. İnternetteki kopyası `npm run site` ile üretilir, sunucuya konur (`server/README.md`). Yayıncı adı ve destek adresi
+  `config.js` `PUBLISHER` (ChefLab ile aynı yayıncı). Okuma sayfası `#reader`, açık pencerenin üstünde.
 - Alıntı düzenleme yerinde (`book.js` + `lib/quotes.js` `editQuote`): boş metin kaydedilmez, `id` ve `at` değişmez.
 - Tanıtım ve kurulum `src/screens/welcome.js`: `introView` (kaydırmalı 5 sayfa, çizimler `introArt.js`; düğme, kaydırma ve "Atla" aynı yere çıkar) + 3 adım (hedef → kitap → hatırlatma), kalınan adım `S.onbStep`'te. `onboarded` yalnız son
   adımda `true` olur (Goodreads aktarımı karşılamayı bitirmez). Bildirim izni yalnız "Hatırlat ve başla"da istenir; izin
@@ -119,6 +140,14 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   Sayfa yedeği ya da başka CSV seçilirse rehberde açık hata. Eşleşme başlıkla (Türkçe küçük harf, boşluk önemsiz).
   Yolculuk teklifi (`afterImport`) özet kapanınca, karşılamadan gelindiyse son adımdan sonra gelir.
 - Seri koruyucu kotası KAÇIRILAN GÜNÜN ayından düşer; boşluk kotaya sığmazsa hiç harcanmaz (`premium.js autoFreeze`).
+- **Ücretsiz kitaplık ve okuyucu** (taslak, 21.12.2026; Sude'nin onayını bekliyor): Kitaplık'taki kart → `screens/free.js` (katalog, ayrıntı),
+  `screens/read.js` (tam ekran `#reading`), saf kurallar `lib/reader.js`, yükleme `catalog.js`. Kitaplar pakette (`public/books/*.book`, gzip'li düz metin, `DecompressionStream` ile açılır: iOS 16.4+;
+  HTML yok, her paragraf `esc()`), internet gerekmez, CSP değişmez. Liste ve lisanslar `scripts/catalog/sources.mjs`: Türkiye ölçüsü yazar VE çevirmen
+  en geç 1955'te ölmüş (test denetler); Kur'an meali QuranEnc (değiştirmeden, kaynak + sürüm, uygunsuz reklam yok), Tevrat/Zebur/İncil eBible YTC
+  (CC BY-ND, değiştirmeden). Gutenberg metninde PG adı/markası ANILMAZ (lisansı çıkarıldı). "Oku" kitabı kitaplığa ekler (`b.catalogId`, `b.catalogCat`),
+  sayfa sayısı harften (`pagesFor`, 1800 harf). Okuyucu açılınca sayaç boştaysa bu kitap için başlar; kapanınca "Bitir" okunan sayfayla dolu gelir;
+  sayaç başka kitaptaysa sayfa oturumsuz yazılır. Kalınan yer `b.read = {ch, y}` (eşitlenir). Seçilen metin "Alıntı olarak kaydet". Okurken teklif
+  açılmaz; kutsal kitaptan (`catalogCat === 'dini'`) sonra kendiliğinden reklam yok. Android geri ve Esc önce okuyucuyu kapatır.
 - Goodreads eşleşmesi: aynı ISBN ya da `normKey` başlık + (aynı yazar veya yazar boş). Kayık satırlar atlanıp sayılır.
 - Alttan açılan sayfayı aynı içerikle yeniden çizerken `openSheet(html, { key })` ver: kaydırma, kapak ve odak korunur, pencere
   kapanıp açılmış gibi görünmez (`keepFields`: yarım yazılar da). Bir dokunuşta bir sayfayı kapatıp başkasını AÇMA: kitap
@@ -128,6 +157,10 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - Alt menü yüzen cam (`.nav`): yeri `--nav-b` / `--nav-h`; altına sabitlenen öğeler `--above-nav` kullanır. `renderNav` düğmeleri
   yeniden çizmez (damla kayabilsin). Altından koyu kart geçerken yazı okunmalı; saydamlığı artırmadan önce bunu dene.
 - Süre her yerde saat + dakika (`fmtDuration`: "7 sa 12 dk"); ondalık saat ("7,2 sa") yazma. Ay farkı sözle: "2 sa 48 dk daha fazla".
+- **Tarama** (`src/scan.js`): sayfa ve kitap barkodu ikisi de telefonun "Fotoğraf çek / Galeriden seç" penceresiyle (`source: 'PROMPT'`);
+  yalnız kamera açma (simülatörde ve izin yokken tarama hiç çalışmıyordu). Barkod fotoğraftan okunur (`readBarcodesFromImage`, EAN-13).
+  **iOS:** metin tanıma SPM ile gelir ve modeli `ios/App/App/LatinOCRResources.bundle` (Copy Bundle Resources) olmadan uygulama ilk taramada
+  ÇÖKER ("Invalid model path"). Bundle `google-mlkit-swiftpm` ile aynı sürümden (şu an 9.0.4); eklenti sürümü değişirse bundle da değişir.
 - Kitap arama `lib/books.js`: Google Books, hata verir ya da boş dönerse Open Library. Anahtarsız Google kotası ortak ve sık dolar
   (19.12.2026'da doluydu); `.env` `VITE_GOOGLE_BOOKS_KEY` varsa kullanılır.
 - Öneri "Sana göre" (`lib/recommend.js`, `screens/recommend.js`, Kitaplık'ta kart): sevilen yazarlar cihazda hesaplanır, Open Library'ye
@@ -142,7 +175,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   pencere `src/social.js`, sunucu `server/identity.mjs`. Kimlikler `.env`'de boşsa düğme yok; kurulum `docs/google-apple-kurulum.md`. Aynı e-postalı şifreli
   hesaba sessizce bağlama, şifre sorulur (`link`). Şifresiz hesap olabilir: `S.sync.methods`. Düğme renkleri marka kuralıdır, temaya boyama.
   Eklentinin Facebook/Twitter parçaları `capacitor.config.json`'da kapalı; açma (gizlilik metni).
-- İnternet yalnız hesap eşitleme (açıksa), kitap arama/kapak/öneri (Google Books, Open Library) ve satın alma için. Yazı tipleri pakette (`@fontsource-variable`).
+- İnternet yalnız hesap eşitleme (açıksa), kitap arama/kapak/öneri (Google Books, Open Library), satın alma ve ücretsizde reklam (AdMob) için. Yazı tipleri pakette (`@fontsource-variable`).
 - Tasarım: "Defter" dili (`src/styles.css` başı). Renkler tema değişkenleriyle; yeni renk sabit yazma.
   Köşe: `--r-box` (kart/kutu) ve `--r-ctl` (buton/alan), başka ölçü ekleme. Seçili öğe ve koyu buton `--sel/--on-sel`
   (koyu temalarda açık renge döner; koyu üstüne koyu kullanma). Kitap kapağı yoksa kâğıt kapak (`coverHtml`).
@@ -169,8 +202,8 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - Android geri tuşu: kural `src/lib/back.js` (saf), uygulaması `src/back.js`. Sıra: açık pencere → akışta önceki sayfa → Bugün →
   arka plana al (uygulamayı kapatma). Yeni akış/tam ekran sayfa eklersen kuralı da ekle. Proje iOS ve Android'de birlikte çalışmalı.
 - Android'e özel: saat/gezinme çubuğunun zemini `BackdropPlugin.java` ile temaya boyanır (`themes.js`); hatırlatma kesin alarm izni
-  istemez (birkaç dakika oynar); barkod ve metin tanıma modelleri Google Play'den iner (manifest `barcode_ui,ocr`), Play'siz telefonda
-  çalışmaz. Düz http yalnız debug derlemesinde. İkon `res/drawable/ic_launcher_*.xml`, bildirim ikonu `ic_stat_sayfa`. iOS ikonu aynı çizimin 1024 px PNG'si
+  istemez (birkaç dakika oynar); metin tanıma modeli Google Play'den iner (manifest `ocr`), Play'siz telefonda
+  çalışmaz (barkod fotoğraftan okunur, model pakette). Düz http yalnız debug derlemesinde. İkon `res/drawable/ic_launcher_*.xml`, bildirim ikonu `ic_stat_sayfa`. iOS ikonu aynı çizimin 1024 px PNG'si
   (`AppIcon.appiconset`, saydamlık yok); ikon değişirse ikisi birlikte değişir.
 - **Güvenlik:** derlemede CSP var (`vite.config.js`): satır içi olay (`onclick=`, `onerror=`) yazma, çalışmaz; yeni dış adres `connect-src`'ye eklenir.
   HTML'e giren her değer (kimlikler dahil) `esc()` ile, ağdan gelen sayı sayıya çevrilerek. Testi `tests/guvenlik.test.js`. Geliştirme sunucusunda CSP yoktur; derlemeyi dene.
@@ -188,15 +221,17 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 Şimdilik cihazda tutuluyor; analitik servisi seçilince `track()` içinden gönder.
 
 ## Doğrulanacaklar (cihazda) — tarayıcıda test EDİLEMEZ, kodu incelendi
-- Metin tanıma eklentisi: `@pantrist/capacitor-plugin-ml-kit-text-recognition` adı ve `detectText` dönüş biçimi (`src/scan.js`).
 - RevenueCat Capacitor API'si (`@revenuecat/purchases-capacitor`): `purchasePackage`, `getOfferings` alan adları.
 - Paylaşım: `@capacitor/share` + `@capacitor/filesystem` CACHE yazma (iOS'ta görsel paylaşımı).
 - `SHARE_URL` gerçek adresle değişince kartı bir telefonla tarat (QR, 1080 ve 540 px genişlikte jsQR ile okundu;
   link uzarsa QR sıklaşır, kısa tut). Goodreads linki uygulama içinden sistem tarayıcısında açılıyor mu.
 - Sayaç: ekran kilidi, arka plan, uygulamayı kaydırıp kapatma, telefonu yeniden başlatma; gece yarısını geçen oturum.
 - Preferences + localStorage zaman damgası: kapatıp açınca hep son durum mu (özellikle Başlat'tan hemen sonra kapatma).
-- Kamera/OCR/barkod: ilk izin, izni reddetme (mesaj çıkmalı), vazgeçme (sessiz). Android 16 sanal telefonda (20.12.2026) açılan: Google barkod ekranı, metin tanıma (Türkçe), bildirim, paylaşım
-  penceresi, geri tuşu, uygulama öldürülünce sayaç. Gerçek barkod/sayfa fotoğrafı ve satın alma denenmedi.
+- Kamera/OCR/barkod: ilk izin, izni reddetme (mesaj çıkmalı), vazgeçme (sessiz). 21.12.2026'da iPhone simülatörü ve Android 16 sanal telefonda
+  galeriden sayfa → metin tanıma → alıntı ve galeriden barkod → ISBN araması denendi; Android'de kamerayla çekim de. Gerçek telefon kamerasıyla
+  kitap sayfası/barkod ve satın alma denenmedi. Android 16'da (20.12.2026) bildirim, paylaşım penceresi, geri tuşu, öldürülünce sayaç açıldı.
+- Reklam: iPhone simülatörü ve Android 16 sanal telefonda (20.12.2026) Google'ın deneme reklamlarıyla kısa ve ödüllü akış denendi. Gerçek
+  reklam birimleri, AB izin penceresi ve RevenueCat satın alması denenmedi.
 - Bildirim: izin, reddetme, hedef/dil değişince metnin güncellenmesi, çıkışta defter silinince bildirimin gelmemesi.
 - Büyük Goodreads kitaplığı (binlerce kitap) sonrası açılış hızı ve Preferences boyutu.
 

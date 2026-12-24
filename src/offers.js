@@ -7,6 +7,7 @@
 import { S, save, track } from './store.js';
 import { isPremium } from './premium.js';
 import { byDay, streak, streakAtRisk, finishedByYear } from './lib/stats.js';
+import { breakToday } from './lib/ads.js';
 import { dkey, mkey, daysBetween } from './lib/dates.js';
 
 const H = 36e5;
@@ -59,6 +60,7 @@ export function markDismissed(id) {
  * @returns teklif kimliği ya da null
  */
 export function evaluatePassive(now = new Date()) {
+  if (breakToday(S.ads, now)) return null;   // aynı gün hem reklam hem teklif olmaz
   const m = byDay(S.sessions);
   const t = now.getTime();
 

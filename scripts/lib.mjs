@@ -10,6 +10,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export async function startServer() {
   // Yerel hesap sunucusu açıksa sahte oturumu reddedip ekranları değiştirmesin: hesap açık, adres ölü.
   process.env.VITE_API_URL ||= 'http://localhost:9';
+  process.env.VITE_ADS_TEST ||= '1';   // reklam yalnız fakeAds() takılan sekmelerde çıkar (eklenti yoksa düğme yok)
   const server = await createServer({ root: ROOT, logLevel: 'silent', server: { port: 0, strictPort: false } });
   await server.listen();
   const url = server.resolvedUrls.local[0];
@@ -51,6 +52,28 @@ export async function openApp(browser, url, { width = 390, height = 800, state =
   return { page, ctx, errors, safeArea };
 }
 
+/**
+ * Sahte AdMob eklentisi (sayfa yenilenince gider). window.__ads: { log, fill, cancel } → fill:false reklam yok, cancel:true yarıda kapatır.
+ */
+export const fakeAds = (page) => page.evaluate(() => {
+  const on = {}, fire = (n) => [...(on[n] || [])].forEach((f) => f({}));
+  const X = window.__ads = { log: [], fill: true, cancel: false };
+  const info = { status: 'NOT_REQUIRED', canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' };
+  const load = async () => { if (!X.fill) throw new Error('no fill'); };
+  const AdMob = {
+    requestConsentInfo: async () => info, initialize: async () => {}, prepareInterstitial: load, prepareRewardVideoAd: load,
+    showInterstitial: async () => { X.log.push('break'); fire('interstitialAdShowed'); setTimeout(() => fire('interstitialAdDismissed'), 600); },
+    showRewardVideoAd: async () => {
+      X.log.push('reward');
+      if (X.cancel) throw Object.assign(new Error('x'), { code: 'REWARDED_AD_CANCELLED' });
+      setTimeout(() => fire('onRewardedVideoAdDismissed'), 200); return { type: 'x', amount: 1 };
+    },
+    addListener: async (n, f) => { (on[n] ||= new Set()).add(f); return { remove: () => on[n].delete(f) }; }
+  };
+  const c = window.Capacitor = window.Capacitor || {};
+  c.Plugins = { ...c.Plugins, AdMob }; c.getPlatform = c.getPlatform || (() => 'ios');
+});
+
 /** Uygulama modüllerine sayfa içinden erişim (Vite geliştirme sunucusu kaynak dosyaları verir). */
 export const appCall = (page, fn, arg) => page.evaluate(async ([src, a]) => {
   const app = (await import('/src/app.js')).app;
@@ -65,7 +88,7 @@ export async function layoutProblems(page) {
     const W = document.documentElement.clientWidth, out = [];
     for (const el of document.querySelectorAll('#view *, #sheet *')) {
       const r = el.getBoundingClientRect();
-      if (!r.width || getComputedStyle(el).position === 'fixed' || el.closest('.chips:not(.wrap):not(.seg)') || el.closest('.shelf') || el.closest('.slide[aria-hidden=true]')) continue;
+      if (!r.width || getComputedStyle(el).position === 'fixed' || el.closest('.chips:not(.wrap):not(.seg)') || el.closest('.segscroll') || el.closest('.shelf') || el.closest('.slide[aria-hidden=true]')) continue;
       if (r.right > W + 1 || r.left < -1) { out.push('taşma: ' + (el.className && el.className.baseVal === undefined ? el.className : el.tagName)); break; }
     }
     for (const e of document.querySelectorAll('.cover .ct')) if (e.scrollWidth > e.clientWidth + 1) out.push('kapak kesik: ' + e.textContent.slice(0, 20));

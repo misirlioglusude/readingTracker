@@ -1,0 +1,912 @@
+[
+ {
+  "pg": 2701,
+  "title": "Moby Dick; Or, The Whale",
+  "author": "Herman Melville",
+  "died": 1891,
+  "cat": "roman"
+ },
+ {
+  "pg": 2600,
+  "title": "War and Peace",
+  "author": "Leo Tolstoy (tr. Aylmer Maude, Louise Maude)",
+  "died": 1939,
+  "cat": "roman"
+ },
+ {
+  "pg": 145,
+  "title": "Middlemarch",
+  "author": "George Eliot",
+  "died": 1880,
+  "cat": "roman"
+ },
+ {
+  "pg": 1184,
+  "title": "The Count of Monte Cristo",
+  "author": "Alexandre Dumas, Auguste Maquet",
+  "died": 1888,
+  "cat": "roman"
+ },
+ {
+  "pg": 1513,
+  "title": "Romeo and Juliet",
+  "author": "William Shakespeare",
+  "died": 1616,
+  "cat": "tiyatro"
+ },
+ {
+  "pg": 135,
+  "title": "Les Misérables",
+  "author": "Victor Hugo (tr. Isabel Florence Hapgood)",
+  "died": 1928,
+  "cat": "roman"
+ },
+ {
+  "pg": 28054,
+  "title": "The Brothers Karamazov",
+  "author": "Fyodor Dostoyevsky (tr. Constance Garnett)",
+  "died": 1946,
+  "cat": "roman"
+ },
+ {
+  "pg": 55,
+  "title": "The Wonderful Wizard of Oz",
+  "author": "L. Frank Baum",
+  "died": 1919,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 6593,
+  "title": "History of Tom Jones, a Foundling",
+  "author": "Henry Fielding",
+  "died": 1754,
+  "cat": "roman"
+ },
+ {
+  "pg": 67979,
+  "title": "The Blue Castle: a novel",
+  "author": "L. M. Montgomery",
+  "died": 1942,
+  "cat": "roman"
+ },
+ {
+  "pg": 16389,
+  "title": "The Enchanted April",
+  "author": "Elizabeth Von Arnim",
+  "died": 1941,
+  "cat": "roman"
+ },
+ {
+  "pg": 1259,
+  "title": "Twenty years after",
+  "author": "Alexandre Dumas, Auguste Maquet",
+  "died": 1888,
+  "cat": "roman"
+ },
+ {
+  "pg": 394,
+  "title": "Cranford",
+  "author": "Elizabeth Cleghorn Gaskell",
+  "died": 1938,
+  "cat": "roman"
+ },
+ {
+  "pg": 45,
+  "title": "Anne of Green Gables",
+  "author": "L. M. Montgomery",
+  "died": 1942,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 2160,
+  "title": "The Expedition of Humphry Clinker",
+  "author": "T. Smollett",
+  "died": 1771,
+  "cat": "roman"
+ },
+ {
+  "pg": 3300,
+  "title": "An Inquiry into the Nature and Causes of the Wealth of Nations",
+  "author": "Adam Smith",
+  "died": 1790,
+  "cat": "tarih"
+ },
+ {
+  "pg": 4085,
+  "title": "The Adventures of Roderick Random",
+  "author": "T. Smollett",
+  "died": 1771,
+  "cat": "roman"
+ },
+ {
+  "pg": 158,
+  "title": "Emma",
+  "author": "Jane Austen",
+  "died": 1817,
+  "cat": "roman"
+ },
+ {
+  "pg": 1399,
+  "title": "Anna Karenina",
+  "author": "Leo Tolstoy (tr. Constance Garnett)",
+  "died": 1946,
+  "cat": "roman"
+ },
+ {
+  "pg": 1998,
+  "title": "Thus Spake Zarathustra: A Book for All and None",
+  "author": "Friedrich Wilhelm Nietzsche (tr. Thomas Common)",
+  "died": 1919,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 7256,
+  "title": "The Gift of the Magi",
+  "author": "O. Henry",
+  "died": 1910,
+  "cat": "oyku"
+ },
+ {
+  "pg": 996,
+  "title": "Don Quixote",
+  "author": "Miguel de Cervantes Saavedra (tr. John Ormsby)",
+  "died": 1895,
+  "cat": "roman"
+ },
+ {
+  "pg": 844,
+  "title": "The Importance of Being Earnest: A Trivial Comedy for Serious People",
+  "author": "Oscar Wilde",
+  "died": 1900,
+  "cat": "tiyatro"
+ },
+ {
+  "pg": 3296,
+  "title": "The Confessions of St. Augustine",
+  "author": "Augustine (tr. E. B. Pusey)",
+  "died": 1882,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 8492,
+  "title": "The King in Yellow",
+  "author": "Robert W. Chambers",
+  "died": 1933,
+  "cat": "oyku"
+ },
+ {
+  "pg": 16,
+  "title": "Peter Pan",
+  "author": "J. M. Barrie",
+  "died": 1937,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 23,
+  "title": "Narrative of the Life of Frederick Douglass, an American Slave",
+  "author": "Frederick Douglass",
+  "died": 1895,
+  "cat": "tarih"
+ },
+ {
+  "pg": 161,
+  "title": "Sense and Sensibility",
+  "author": "Jane Austen",
+  "died": 1817,
+  "cat": "roman"
+ },
+ {
+  "pg": 105,
+  "title": "Persuasion",
+  "author": "Jane Austen",
+  "died": 1817,
+  "cat": "roman"
+ },
+ {
+  "pg": 766,
+  "title": "David Copperfield",
+  "author": "Charles Dickens",
+  "died": 1870,
+  "cat": "roman"
+ },
+ {
+  "pg": 2542,
+  "title": "A Doll's House : a play",
+  "author": "Henrik Ibsen (tr. R. Farquharson Sharp)",
+  "died": 1945,
+  "cat": "tiyatro"
+ },
+ {
+  "pg": 34901,
+  "title": "On Liberty",
+  "author": "John Stuart Mill",
+  "died": 1873,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 829,
+  "title": "Gulliver's Travels into Several Remote Nations of the World",
+  "author": "Jonathan Swift",
+  "died": 1745,
+  "cat": "roman"
+ },
+ {
+  "pg": 1023,
+  "title": "Bleak House",
+  "author": "Charles Dickens",
+  "died": 1870,
+  "cat": "roman"
+ },
+ {
+  "pg": 19942,
+  "title": "Candide",
+  "author": "Voltaire",
+  "died": 1778,
+  "cat": "roman"
+ },
+ {
+  "pg": 36034,
+  "title": "White nights, and other stories",
+  "author": "Fyodor Dostoyevsky (tr. Constance Garnett)",
+  "died": 1946,
+  "cat": "oyku"
+ },
+ {
+  "pg": 244,
+  "title": "A Study in Scarlet",
+  "author": "Arthur Conan Doyle",
+  "died": 1930,
+  "cat": "roman"
+ },
+ {
+  "pg": 113,
+  "title": "The Secret Garden",
+  "author": "Frances Hodgson Burnett",
+  "died": 1924,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 4363,
+  "title": "Beyond Good and Evil",
+  "author": "Friedrich Wilhelm Nietzsche (tr. Helen Zimmern)",
+  "died": 1934,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 2814,
+  "title": "Dubliners",
+  "author": "James Joyce",
+  "died": 1941,
+  "cat": "oyku"
+ },
+ {
+  "pg": 236,
+  "title": "The Jungle Book",
+  "author": "Rudyard Kipling",
+  "died": 1936,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 164,
+  "title": "Twenty Thousand Leagues under the Sea",
+  "author": "Jules Verne",
+  "died": 1905,
+  "cat": "roman"
+ },
+ {
+  "pg": 1257,
+  "title": "The three musketeers",
+  "author": "Alexandre Dumas, Auguste Maquet",
+  "died": 1888,
+  "cat": "roman"
+ },
+ {
+  "pg": 730,
+  "title": "Oliver Twist",
+  "author": "Charles Dickens",
+  "died": 1870,
+  "cat": "roman"
+ },
+ {
+  "pg": 4280,
+  "title": "The Critique of Pure Reason",
+  "author": "Immanuel Kant (tr. J. M. D. Meiklejohn)",
+  "died": 1902,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 12,
+  "title": "Through the Looking-Glass",
+  "author": "Lewis Carroll",
+  "died": 1898,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 45109,
+  "title": "The Enchiridion",
+  "author": "Epictetus (tr. Thomas Wentworth Higginson)",
+  "died": 1911,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 10007,
+  "title": "Carmilla",
+  "author": "Joseph Sheridan Le Fanu",
+  "died": 1873,
+  "cat": "roman"
+ },
+ {
+  "pg": 600,
+  "title": "Notes from the Underground",
+  "author": "Fyodor Dostoyevsky (tr. Constance Garnett)",
+  "died": 1946,
+  "cat": "roman"
+ },
+ {
+  "pg": 110,
+  "title": "Tess of the d'Urbervilles: A Pure Woman",
+  "author": "Thomas Hardy",
+  "died": 1928,
+  "cat": "roman"
+ },
+ {
+  "pg": 203,
+  "title": "Uncle Tom's Cabin",
+  "author": "Harriet Beecher Stowe",
+  "died": 1896,
+  "cat": "roman"
+ },
+ {
+  "pg": 1322,
+  "title": "Leaves of Grass",
+  "author": "Walt Whitman",
+  "died": 1892,
+  "cat": "siir"
+ },
+ {
+  "pg": 583,
+  "title": "The Woman in White",
+  "author": "Wilkie Collins",
+  "died": 1889,
+  "cat": "roman"
+ },
+ {
+  "pg": 41,
+  "title": "The Legend of Sleepy Hollow",
+  "author": "Washington Irving",
+  "died": 1859,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 56463,
+  "title": "Bacon's Essays, and Wisdom of the Ancients",
+  "author": "Francis Bacon",
+  "died": 1869,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 16328,
+  "title": "Beowulf: An Anglo-Saxon Epic Poem",
+  "author": "J. Lesslie Hall (tr. J. Lesslie Hall)",
+  "died": 1928,
+  "cat": "siir"
+ },
+ {
+  "pg": 204,
+  "title": "The innocence of Father Brown",
+  "author": "G. K. Chesterton",
+  "died": 1936,
+  "cat": "oyku"
+ },
+ {
+  "pg": 289,
+  "title": "The Wind in the Willows",
+  "author": "Kenneth Grahame",
+  "died": 1932,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 1524,
+  "title": "Hamlet",
+  "author": "William Shakespeare",
+  "died": 1616,
+  "cat": "tiyatro"
+ },
+ {
+  "pg": 8800,
+  "title": "The divine comedy",
+  "author": "Dante Alighieri (tr. Henry Francis Cary)",
+  "died": 1883,
+  "cat": "siir"
+ },
+ {
+  "pg": 8438,
+  "title": "The Nicomachean ethics of Aristotle",
+  "author": "Aristotle",
+  "died": -323,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 155,
+  "title": "The Moonstone",
+  "author": "Wilkie Collins",
+  "died": 1889,
+  "cat": "roman"
+ },
+ {
+  "pg": 5230,
+  "title": "The Invisible Man: A Grotesque Romance",
+  "author": "H. G. Wells",
+  "died": 1946,
+  "cat": "roman"
+ },
+ {
+  "pg": 5122,
+  "title": "The Trail of the Lonesome Pine",
+  "author": "John Fox",
+  "died": 1919,
+  "cat": "roman"
+ },
+ {
+  "pg": 4507,
+  "title": "As a man thinketh",
+  "author": "James Allen",
+  "died": 1912,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 7142,
+  "title": "The History of the Peloponnesian War",
+  "author": "Thucydides (tr. Richard Crawley)",
+  "died": 1893,
+  "cat": "tarih"
+ },
+ {
+  "pg": 6130,
+  "title": "The Iliad",
+  "author": "Homer (tr. Alexander Pope)",
+  "died": 1856,
+  "cat": "siir"
+ },
+ {
+  "pg": 103,
+  "title": "Around the World in Eighty Days",
+  "author": "Jules Verne (tr. George M. Towle)",
+  "died": 1905,
+  "cat": "roman"
+ },
+ {
+  "pg": 1597,
+  "title": "Andersen's Fairy Tales",
+  "author": "H. C. Andersen",
+  "died": 1875,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 209,
+  "title": "The Turn of the Screw",
+  "author": "Henry James",
+  "died": 1916,
+  "cat": "roman"
+ },
+ {
+  "pg": 58585,
+  "title": "The Prophet",
+  "author": "Kahlil Gibran",
+  "died": 1931,
+  "cat": "siir"
+ },
+ {
+  "pg": 521,
+  "title": "The Life and Adventures of Robinson Crusoe",
+  "author": "Daniel Defoe",
+  "died": 1731,
+  "cat": "roman"
+ },
+ {
+  "pg": 3800,
+  "title": "Ethics",
+  "author": "Benedictus de Spinoza (tr. R. H. M. Elwes)",
+  "died": 1892,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 26,
+  "title": "Paradise Lost",
+  "author": "John Milton",
+  "died": 1674,
+  "cat": "siir"
+ },
+ {
+  "pg": 15877,
+  "title": "Thoughts of Marcus Aurelius Antoninus",
+  "author": "Marcus Aurelius (tr. George Long)",
+  "died": 1879,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 541,
+  "title": "The Age of Innocence",
+  "author": "Edith Wharton",
+  "died": 1937,
+  "cat": "roman"
+ },
+ {
+  "pg": 14838,
+  "title": "The Tale of Peter Rabbit",
+  "author": "Beatrix Potter",
+  "died": 1943,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 2413,
+  "title": "Madame Bovary",
+  "author": "Gustave Flaubert (tr. Eleanor Marx Aveling)",
+  "died": 1898,
+  "cat": "roman"
+ },
+ {
+  "pg": 4276,
+  "title": "North and South",
+  "author": "Elizabeth Cleghorn Gaskell",
+  "died": 1865,
+  "cat": "roman"
+ },
+ {
+  "pg": 852,
+  "title": "Democracy and Education: An Introduction to the Philosophy of Education",
+  "author": "John Dewey",
+  "died": 1952,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 121,
+  "title": "Northanger Abbey",
+  "author": "Jane Austen",
+  "died": 1817,
+  "cat": "roman"
+ },
+ {
+  "pg": 160,
+  "title": "The Awakening, and Selected Short Stories",
+  "author": "Kate Chopin",
+  "died": 1904,
+  "cat": "roman"
+ },
+ {
+  "pg": 18857,
+  "title": "A Journey to the Centre of the Earth",
+  "author": "Jules Verne",
+  "died": 1905,
+  "cat": "roman"
+ },
+ {
+  "pg": 175,
+  "title": "The Phantom of the Opera",
+  "author": "Gaston Leroux",
+  "died": 1927,
+  "cat": "roman"
+ },
+ {
+  "pg": 902,
+  "title": "The Happy Prince, and Other Tales",
+  "author": "Oscar Wilde",
+  "died": 1900,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 5798,
+  "title": "The Beautiful Lady",
+  "author": "Booth Tarkington",
+  "died": 1946,
+  "cat": "roman"
+ },
+ {
+  "pg": 141,
+  "title": "Mansfield Park",
+  "author": "Jane Austen",
+  "died": 1817,
+  "cat": "roman"
+ },
+ {
+  "pg": 1301,
+  "title": "The French Revolution: A History",
+  "author": "Thomas Carlyle",
+  "died": 1881,
+  "cat": "tarih"
+ },
+ {
+  "pg": 580,
+  "title": "The Pickwick Papers",
+  "author": "Charles Dickens",
+  "died": 1870,
+  "cat": "roman"
+ },
+ {
+  "pg": 16643,
+  "title": "Essays by Ralph Waldo Emerson",
+  "author": "Ralph Waldo Emerson",
+  "died": 1952,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 2944,
+  "title": "Essays — First Series",
+  "author": "Ralph Waldo Emerson",
+  "died": 1882,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 146,
+  "title": "A Little Princess",
+  "author": "Frances Hodgson Burnett",
+  "died": 1924,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 108,
+  "title": "The Return of Sherlock Holmes",
+  "author": "Arthur Conan Doyle",
+  "died": 1930,
+  "cat": "oyku"
+ },
+ {
+  "pg": 139,
+  "title": "The Lost World",
+  "author": "Arthur Conan Doyle",
+  "died": 1930,
+  "cat": "roman"
+ },
+ {
+  "pg": 4517,
+  "title": "Ethan Frome",
+  "author": "Edith Wharton",
+  "died": 1937,
+  "cat": "roman"
+ },
+ {
+  "pg": 1656,
+  "title": "Apology",
+  "author": "Plato (tr. Benjamin Jowett)",
+  "died": 1893,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 599,
+  "title": "Vanity Fair",
+  "author": "William Makepeace Thackeray",
+  "died": 1863,
+  "cat": "roman"
+ },
+ {
+  "pg": 2097,
+  "title": "The Sign of the Four",
+  "author": "Arthur Conan Doyle",
+  "died": 1930,
+  "cat": "roman"
+ },
+ {
+  "pg": 1404,
+  "title": "The Federalist Papers",
+  "author": "Alexander Hamilton, John Jay, James Madison",
+  "died": 1836,
+  "cat": "tarih"
+ },
+ {
+  "pg": 883,
+  "title": "Our Mutual Friend",
+  "author": "Charles Dickens",
+  "died": 1870,
+  "cat": "roman"
+ },
+ {
+  "pg": 12242,
+  "title": "Poems by Emily Dickinson, Three Series, Complete",
+  "author": "Emily Dickinson",
+  "died": 1886,
+  "cat": "siir"
+ },
+ {
+  "pg": 61,
+  "title": "The Communist Manifesto",
+  "author": "Karl Marx, Friedrich Engels",
+  "died": 1895,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 4217,
+  "title": "A Portrait of the Artist as a Young Man",
+  "author": "James Joyce",
+  "died": 1941,
+  "cat": "roman"
+ },
+ {
+  "pg": 834,
+  "title": "The Memoirs of Sherlock Holmes",
+  "author": "Arthur Conan Doyle",
+  "died": 1930,
+  "cat": "oyku"
+ },
+ {
+  "pg": 779,
+  "title": "The Tragical History of Doctor Faustus",
+  "author": "Christopher Marlowe",
+  "died": 1869,
+  "cat": "tiyatro"
+ },
+ {
+  "pg": 8117,
+  "title": "The possessed",
+  "author": "Fyodor Dostoyevsky (tr. Constance Garnett)",
+  "died": 1946,
+  "cat": "roman"
+ },
+ {
+  "pg": 271,
+  "title": "Black Beauty",
+  "author": "Anna Sewell",
+  "died": 1878,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 131,
+  "title": "The Pilgrim's Progress from this world to that which is to come",
+  "author": "John Bunyan",
+  "died": 1688,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 6133,
+  "title": "The Extraordinary Adventures of Arsène Lupin, Gentleman-Burglar",
+  "author": "Maurice Leblanc",
+  "died": 1941,
+  "cat": "oyku"
+ },
+ {
+  "pg": 9662,
+  "title": "An Enquiry Concerning Human Understanding",
+  "author": "David Hume",
+  "died": 1951,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 148,
+  "title": "The Autobiography of Benjamin Franklin",
+  "author": "Benjamin Franklin",
+  "died": 1926,
+  "cat": "tarih"
+ },
+ {
+  "pg": 1934,
+  "title": "Songs of Innocence and of Experience",
+  "author": "William Blake",
+  "died": 1827,
+  "cat": "siir"
+ },
+ {
+  "pg": 308,
+  "title": "Three men in a boat (to say nothing of the dog)",
+  "author": "Jerome K. Jerome",
+  "died": 1927,
+  "cat": "roman"
+ },
+ {
+  "pg": 4705,
+  "title": "A Treatise of Human Nature",
+  "author": "David Hume",
+  "died": 1776,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 284,
+  "title": "The House of Mirth",
+  "author": "Edith Wharton",
+  "died": 1937,
+  "cat": "roman"
+ },
+ {
+  "pg": 128,
+  "title": "The Arabian Nights Entertainments",
+  "author": "Andrew Lang",
+  "died": 1912,
+  "cat": "cocuk"
+ },
+ {
+  "pg": 1600,
+  "title": "Symposium",
+  "author": "Plato (tr. Benjamin Jowett)",
+  "died": 1893,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 2610,
+  "title": "Notre-Dame de Paris",
+  "author": "Victor Hugo (tr. Isabel Florence Hapgood)",
+  "died": 1928,
+  "cat": "roman"
+ },
+ {
+  "pg": 10661,
+  "title": "A Selection from the Discourses of Epictetus with the Encheiridion",
+  "author": "Epictetus (tr. George Long)",
+  "died": 1879,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 21765,
+  "title": "The Metamorphoses of Ovid, Books I-VII",
+  "author": "Ovid (tr. Henry T. Riley)",
+  "died": 1878,
+  "cat": "siir"
+ },
+ {
+  "pg": 2376,
+  "title": "Up from Slavery: An Autobiography",
+  "author": "Booker T. Washington",
+  "died": 1915,
+  "cat": "tarih"
+ },
+ {
+  "pg": 1533,
+  "title": "Macbeth",
+  "author": "William Shakespeare",
+  "died": 1616,
+  "cat": "tiyatro"
+ },
+ {
+  "pg": 64257,
+  "title": "The Three Voyages of William Barents to the Arctic Regions (1594, 1595, and 1596)",
+  "author": "Gerrit de Veer, Laurens Reinhart Koolemans Beijnen",
+  "died": 1879,
+  "cat": "roman"
+ },
+ {
+  "pg": 86,
+  "title": "A Connecticut Yankee in King Arthur's Court",
+  "author": "Mark Twain",
+  "died": 1910,
+  "cat": "roman"
+ },
+ {
+  "pg": 3330,
+  "title": "The Analects of Confucius (from the Chinese Classics)",
+  "author": "Confucius (tr. James Legge)",
+  "died": 1897,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 1974,
+  "title": "The Poetics of Aristotle",
+  "author": "Aristotle (tr. S. H. Butcher)",
+  "died": 1910,
+  "cat": "siir"
+ },
+ {
+  "pg": 786,
+  "title": "Hard Times",
+  "author": "Charles Dickens",
+  "died": 1870,
+  "cat": "roman"
+ },
+ {
+  "pg": 11224,
+  "title": "Utilitarianism",
+  "author": "John Stuart Mill",
+  "died": 1873,
+  "cat": "felsefe"
+ },
+ {
+  "pg": 46976,
+  "title": "The Anabasis of Alexander",
+  "author": "Arrian (tr. E. J. Chinnock)",
+  "died": 1911,
+  "cat": "tarih"
+ },
+ {
+  "pg": 28247,
+  "title": "A Popular History of Astronomy During the Nineteenth Century",
+  "author": "Agnes M. Clerke",
+  "died": 1907,
+  "cat": "tarih"
+ }
+]

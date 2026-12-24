@@ -3,6 +3,7 @@
 import { Preferences } from './native.js';
 import { SORTS } from './lib/library.js';
 import { noteChanges } from './lib/sync.js';
+import { newAds } from './lib/ads.js';
 
 const KEY = 'sayfa.v2';
 const OLD_KEY = 'sayfa.v1';
@@ -20,6 +21,8 @@ export function fresh() {
     theme: 'auto',            // auto | paper | night | premium temalar (bkz. themes.js)
     cardDesign: 'defter',
     cardSignature: true,      // kart altındaki imza şeridi (logo + QR). Kapatmak Sayfa+ (bkz. premium.js signatureShown)
+    readFont: 1,              // okuyucu yazı boyutu (lib/reader.js FONT_SIZES sırası)
+    readArabic: true,         // Kur'an mealinde Arapça metin görünsün
     libSort: 'recent',        // Kitaplık sıralaması (lib/library.js SORTS). Tur 3'te eklendi; eski kayıtlarda yok → varsayılan
     books: [],
     sessions: [],
@@ -35,6 +38,7 @@ export function fresh() {
     freezeUse: {},            // ay → kullanılan koruyucu sayısı
     scans: {},                // ay → sayfa tarama sayısı
     offers: { lastShownAt: 0, shown: {}, dismissed: {} },
+    ads: newAds(),            // reklam: son izlemeler, kazanılan taramalar, 24 saatlik tasarım/tema (lib/ads.js)
     events: [],
     sync: null                // hesap ve eşitleme durumu (lib/sync.js newSync)
   };
@@ -56,6 +60,9 @@ export function migrate(o) {
   s.v = 2;
   for (const k of ['remind', 'timer', 'premium', 'offers']) s[k] = Object.assign(fresh()[k], isObj(o[k]) ? o[k] : {});
   for (const k of ['shown', 'dismissed']) if (!isObj(s.offers[k])) s.offers[k] = {};
+  s.ads = Object.assign(newAds(), isObj(o.ads) ? o.ads : {});
+  for (const k of ['last', 'scans']) if (!isObj(s.ads[k])) s.ads[k] = {};
+  for (const k of ['design', 'theme']) if (!isObj(s.ads[k])) s.ads[k] = null;
   for (const k of ['books', 'sessions', 'freezes', 'events']) if (!Array.isArray(s[k])) s[k] = [];
   for (const k of ['freezeUse', 'scans']) if (!isObj(s[k])) s[k] = {};
   if (!isObj(s.sync) || !s.sync.userId || !['rows', 'dirty', 'del', 'parked'].every((k) => isObj(s.sync[k]))) s.sync = null;
@@ -63,6 +70,8 @@ export function migrate(o) {
   if (![1, 2, 3].includes(s.onbStep)) s.onbStep = 1;
   s.goalMin = Math.max(1, num(s.goalMin, 20));
   if (!SORTS.includes(s.libSort)) s.libSort = 'recent';
+  if (![0, 1, 2, 3, 4].includes(s.readFont)) s.readFont = 1;
+  if (typeof s.readArabic !== 'boolean') s.readArabic = true;
   s.yearGoal = Math.max(1, num(s.yearGoal, 24));
   s.books = s.books.filter((b) => isObj(b) && String(b.title || '').trim());
   for (const b of s.books) {

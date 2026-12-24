@@ -1,6 +1,6 @@
-# Sayfa sunucusu ve veritabanı (yerel)
+# Sayfa sunucusu ve veritabanı
 
-Veritabanı (PostgreSQL 18, Docker), giriş, eşitleme ve uygulamadaki hesap ekranları çalışıyor (yalnız bu Mac'te).
+Veritabanı (PostgreSQL 18, Docker), giriş, eşitleme ve uygulamadaki hesap ekranları çalışıyor. Geliştirme bu Mac'te; yayın sunucusu aşağıda ("Sunucuda").
 Plan: `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`
 
 İlk kurulum: Docker Desktop açık olsun, `npm --prefix server install`, sonra `npm run db:up`.
@@ -21,6 +21,25 @@ Plan: `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`
 
 **Veriyi siler:** `docker compose down -v`. Önce yedek al.
 
+## Sunucuda (Hetzner, `deploy` kullanıcısı)
+Docker yok: PostgreSQL 18 (PGDG paketi) ve PM2. Kod `~/sayfa/server`, ayarlar `~/sayfa/.env` (`DB_APP_PASSWORD`, giriş kimlikleri).
+Yönetici şifresi yalnız `/root/sayfa-admin.env`'de durur, sunucu programına verilmez. Dosyalar `server/deploy/`.
+
+- **Adres:** `https://sayfadefteri.duckdns.org` (DuckDNS, ücretsiz; nginx `sites-available/sayfa-duckdns`). Derlemeye `.env.production.local`
+  `VITE_API_URL` ile girer. Eski `https://91-99-131-100.sslip.io` (`sites-available/sayfa`) TestFlight 3 ve 4 için AÇIK KALMALI;
+  o sürümleri kullanan kalmayınca kapatılır. Sertifikalar certbot ile kendiliğinden yenilenir. Sunucunun IP'si değişirse duckdns.org'dan güncelle.
+- **İnternet sayfaları:** `/gizlilik` `/kosullar` `/destek` `/privacy` `/terms` `/support` ve AdMob için `/app-ads.txt`; nginx `/var/www/sayfa`'dan verir.
+  Metin `src/legal-text.js`'ten üretilir, o dosya ya da `PUBLISHER` değişince yenile: `npm run site && rsync -rptz --delete server/deploy/site/ hetzner:/var/www/sayfa/`
+- **PM2 iki ayrı listedir:** Sayfa `deploy`'unkinde (`sayfa-api`), öteki projeler `root`'unkinde. Bakmak: `ssh hetzner-deploy pm2 ls`, günlük `pm2 logs sayfa-api`.
+- **Yeni sürüm** (Mac'ten; 2. satır yalnız yeni tablo dosyası varsa):
+
+      rsync -az --delete --exclude node_modules --exclude test server/ hetzner-deploy:sayfa/server/
+      ssh hetzner 'cd / && set -a && . /root/sayfa-admin.env && runuser -u deploy -- node /home/deploy/sayfa/server/migrate.mjs'
+      ssh hetzner-deploy 'cd ~/sayfa/server && npm ci --omit=dev && pm2 startOrReload deploy/ecosystem.config.cjs'
+
+- **Yedek:** her gece 03:15 UTC, `/var/backups/sayfa` (son 14). AYNI diskte: makine giderse yedek de gider, dışarı kopyası henüz yok.
+  `backup.sh` değişirse `/usr/local/bin/sayfa-backup`'a yeniden kopyala.
+
 ## Yollar
 İstek ve yanıt JSON; hata `{ "error": "kod" }`. Oturum gerekenlerde `Authorization: Bearer <token>`.
 
@@ -33,7 +52,7 @@ Plan: `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`
 | `POST /v1/social/finish` | ticket, password? | 200 `{token, user}` · `bad_login` `ticket_old` `link_other` |
 | `GET /v1/me` (oturum) | | 200 `{user}` · `not_signed_in` |
 | `POST /v1/logout` (oturum) | | 204 |
-| `POST /v1/password/forgot` | email | hep 202; kod yerelde sunucu ekranına yazılır |
+| `POST /v1/password/forgot` | email | 202; kod yerelde sunucu ekranına yazılır · yayında e-posta servisi yokken herkese 503 `mail_off` |
 | `POST /v1/password/reset` | email, code, password | 200 `{token, user}`, diğer oturumlar kapanır · `bad_code` |
 | `POST /v1/password/change` (oturum) | current, password | 204, diğer cihazlar çıkar · `bad_password` |
 | `POST /v1/account/delete` (oturum) | password ya da provider, token, code? | 204, bütün veri silinir · `bad_password` `wrong_identity` |
@@ -63,7 +82,8 @@ Mevcut verinin üstüne yazmaz; önce ayrı bir veritabanına açıp bak:
 ## Kurallar
 - Bilinen sınır: kayıtta "bu e-posta alınmış" denir, yani kayıt ekranından bir e-postanın üye olup olmadığı anlaşılabilir (saatte 20 denemeyle
   sınırlı). E-posta doğrulaması gelince kapatılabilir. E-postalar şu an doğrulanmıyor.
-- `NODE_ENV=production` ile açılmaz: önce `sendCode` gerçek bir e-posta servisine bağlanmalı.
+- `NODE_ENV=production` iken sıfırlama kodu günlüğe yazılmaz; e-posta servisi `sendCode`'a bağlanana kadar `forgot` 503 `mail_off` döner.
+- `TRUST_PROXY=1` yalnız nginx arkasında: adres `X-Real-IP`'den, yalnız bağlantı aynı makineden geldiyse okunur (`clientIp`).
 - Günlüğe istek gövdesi yazma (şifre içerir).
 - Tablo değişikliği: `migrations/` altına yeni numaralı dosya. Uygulanmış dosya değiştirilmez (kurulum hata verir).
 - Sunucu `sayfa_app` rolüyle bağlanır; `sayfa_admin` yalnız kurulum ve yedek içindir.

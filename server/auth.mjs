@@ -32,7 +32,7 @@ const givenPassword = (v) => (typeof v === 'string' && v.length <= PASSWORD_MAX 
 /**
  * @param pool pg.Pool ('app' rolü)
  * @param limiter createLimiter()
- * @param sendCode async (email, kod) — yerelde ekrana yazar, yayında e-posta servisi
+ * @param sendCode async (email, kod) — yerelde ekrana yazar, yayında e-posta servisi; null ise sıfırlama kapalı (mail_off)
  * @param verifyIdentity createVerifier() (Google/Apple); yoksa bu girişler kapalı
  * @param revokeApple createAppleRevoker() ya da null
  */
@@ -195,6 +195,7 @@ export function createAuth({ pool, limiter, sendCode, verifyIdentity, revokeAppl
 
     /** Hep aynı yanıt: e-postanın kayıtlı olup olmadığı söylenmez. İş, yanıttan sonra sürer (süreden de anlaşılmasın). */
     forgot({ email }, ip) {
+      if (!sendCode) throw new ApiError(503, 'mail_off');   // gelmeyecek bir kodu bekletme; hesap var mı yok mu da söylenmez
       const e = cleanEmail(email);
       limit('forgot-ip:' + ip, 20, HOUR); limit('forgot:' + e, 3, HOUR);
       return (async () => {

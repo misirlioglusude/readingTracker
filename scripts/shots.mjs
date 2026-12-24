@@ -7,7 +7,7 @@
 // Çıktı: <out>/<dil>/<ekran>-<genişlik>-<tema>.png ve <out>/index.html (hepsini yan yana görmek için).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startServer, launch, openApp, appCall, layoutProblems, seed } from './lib.mjs';
+import { startServer, launch, openApp, appCall, fakeAds, layoutProblems, seed } from './lib.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = arg('out', 'screenshots/latest');
@@ -68,6 +68,10 @@ const SC = {
     act: async (p) => { await go('library')(p); await p.fill('#libq', 'ışık'); await wait(p); } },
   lib_nomatch: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.fill('#libq', 'zzzz'); await wait(p); } },
   lib_sort: { state: (l) => seed({ libSort: 'author' }, l), act: async (p) => { await go('library')(p); await p.click('[data-f=all]'); } },
+  free: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openFree]'); await p.waitForSelector('#freeList'); await wait(p); }, sheet: true },
+  free_book: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openFree]'); await p.waitForSelector('#freeList'); await p.locator('[data-act=freeOpen]').first().click(); await wait(p); }, sheet: true },
+  reader: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openFree]'); await p.waitForSelector('#freeList'); await p.locator('[data-act=freeOpen]').nth(1).click(); await wait(p); await p.click('[data-act=freeRead]'); await p.waitForSelector('#rtext'); await wait(p, 2800); } },
+  reader_toc: { state: (l) => seed({}, l), act: async (p) => { await go('library')(p); await p.click('[data-act=openFree]'); await p.waitForSelector('#freeList'); await p.locator('[data-act=freeOpen]').first().click(); await wait(p); await p.click('[data-act=freeRead]'); await p.waitForSelector('#rtext'); await wait(p, 2800); await p.click('[data-act=readerPanel][data-k=toc]'); await wait(p); } },
   covers: { state: coversState, act: go('library') },
   covers_lg: { state: coversState, act: openBook('c3'), sheet: true },
   book: { state: (l) => seed({}, l), act: openBook('b1'), sheet: true },
@@ -115,6 +119,8 @@ const SC = {
   account_logout: { state: (l) => seed({ sync: SYNCED() }, l), act: async (p) => { await go('settings')(p); await p.click('[data-act=accLogout]'); await wait(p); }, sheet: true },
   paywall: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); }, sheet: true },
   paywall_scrolled: { state: (l) => seed({}, l), fixedH: 640, act: async (p) => { await appCall(p, "app.openPaywall('settings')"); await wait(p, 300); await p.evaluate(() => { document.getElementById('sheet').scrollTop = 99999; }); } },
+  offer_ad: { state: (l) => seed({}, l), act: async (p) => { await fakeAds(p); await go('settings')(p); await p.click('[data-th=sage]'); await wait(p); }, sheet: true },
+  today_rescue: { state: (l) => { const s = seed({}, l), y = new Date(Date.now() - 864e5).toDateString(); s.sessions = s.sessions.filter((x) => new Date(x.start).toDateString() !== y); return s; }, act: async (p) => { await fakeAds(p); await appCall(p, 'app.render()'); await wait(p); } },
   offer: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.offer('streak_risk')"); await wait(p); }, sheet: true },
   card: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, "app.openCard('quote', { bookId: 'b1', quoteId: 'q1' })"); await wait(p, 1200); }, sheet: true },
   recs: { state: (l) => seed({}, l), act: async (p) => {

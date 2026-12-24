@@ -2,13 +2,16 @@
 import { S, save, book, track, uid } from '../store.js';
 import { t } from '../i18n.js';
 import { app, register } from '../app.js';
-import { esc, coverHtml, openSheet, closeSheet, sheetOpen, toast, ribbonSvg, icon } from '../ui.js';
+import { esc, coverHtml, openSheet, closeSheet, sheetOpen, toast, whileBusy, ribbonSvg, icon } from '../ui.js';
 import { byDay, streak, bestStreak, streakAtRisk, fmtDuration } from '../lib/stats.js';
 import { dkey, addDays } from '../lib/dates.js';
 import { haptic } from '../native.js';
 import { checkMinutes, checkPage } from '../lib/validate.js';
 import { emptyTimer, elapsedMs, timerBusy, startTimer, pauseTimer, sessionStart, todayMinutes, canSaveTimer, forgottenTimer } from '../lib/timer.js';
 import { afterFirstBook } from '../offers.js';
+import { rescueDay } from '../premium.js';
+import { missedDay } from '../lib/ads.js';
+import { rewardOpen, watchAd, prepareBreak, breakReady, showBreak } from '../ads.js';
 import { cheerFor } from '../lib/cheer.js';
 import { party, fireworks } from '../party.js';
 import { markFinished } from '../lib/library.js';
@@ -63,6 +66,14 @@ export function view() {
     <p class="small" style="color:var(--on-dark-mute);margin-top:4px;text-wrap:balance">${esc(st ? (risk ? t('streakRisk', { n: st + 1 }) : t('streakSub', { b: best })) : t('streakZero'))}</p></div>
   </section>`;
 
+  // Dün okunmadıysa: kısa reklamla dünü koru (yalnız bugün görünür, ayda 1)
+  const miss = rewardOpen('streak') && missedDay(m, S.freezes, S.freezeUse);
+  if (miss) {
+    h += `<section class="card"><p class="serif" style="font-size:20px">${esc(t('rescueT', { n: miss.n }))}</p>
+      <p class="mute small" style="margin-top:4px">${esc(t('rescueB'))}</p>
+      <button class="btn block" data-act="rescueStreak" style="margin-top:12px">${icon.play} ${esc(t('ad_streak'))}</button></section>`;
+  }
+
   // Sayaç
   if (!b) {
     h += `<section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
@@ -84,6 +95,7 @@ export function view() {
         ${S.timer.running ? `<button class="btn ink" data-act="pause">${esc(t('pause'))}</button>` : `<button class="btn pri" data-act="start">${esc(S.timer.accum ? t('resume') : t('start'))}</button>`}
         <button class="btn" data-act="stop" ${busy ? '' : 'disabled'}>${esc(t('finish'))}</button>
       </div>
+      ${b.catalogId ? `<button class="btn block" data-act="readBook" data-id="${esc(b.id)}" style="margin-top:8px">${icon.library} ${esc(b.read ? t('readOn') : t('readNow'))}</button>` : ''}
       <button class="btn ghost block" data-act="quickQuote" data-id="${esc(b.id)}" style="margin-top:8px">${icon.pen} ${esc(t('addQuote'))}</button>
       <p class="mute small" style="margin-top:6px">${esc(t('timerNote'))}</p>
     </section>`;
@@ -232,7 +244,7 @@ register({
   stop() {
     const was = S.timer.running;
     S.timer = pauseTimer(S.timer); save();
-    app.render(); sheetStop(was);
+    app.render(); sheetStop(was); prepareBreak();
   },
   discardSession() {
     const old = S.timer;
@@ -268,9 +280,21 @@ register({
     resetTimer(); save(); closeSheet(); app.render(); refreshReminder();
     if (!b || b.status === 'done') return;   // kitap bittiyse kutlamayı finishBook yapar
     const c = cheerFor({ min: mn, before, after: dayMin(), goal: S.goalMin, streak: streak(byDay(S.sessions), S.freezes), goalSeen: goalSeen === today });
-    haptic('MEDIUM');
-    toast(t('tSaved', { d: dur(mn) }));
-    party({ title: t(c.title), lines: [t('cheerRead', { d: dur(mn) }), t(c.line, c.vars.total ? { d: dur(c.vars.total) } : c.vars)], big: c.goal });
+    const celebrate = () => {
+      haptic('MEDIUM');
+      toast(t('tSaved', { d: dur(mn) }));
+      party({ title: t(c.title), lines: [t('cheerRead', { d: dur(mn) }), t(c.line, c.vars.total ? { d: dur(c.vars.total) } : c.vars)], big: c.goal });
+    };
+    // Oturum yazıldı. Günün kısa reklamı hazırsa önce o, sonra kutlama; hazır değilse beklenmez.
+    // Kutsal kitap okunduktan sonra kendiliğinden reklam yok (QuranEnc koşulu ve saygı).
+    if (breakReady() && b.catalogCat !== 'dini') showBreak().then(celebrate); else celebrate();
+  },
+  async rescueStreak(el) {
+    const miss = missedDay(byDay(S.sessions), S.freezes, S.freezeUse);
+    if (!miss) { app.render(); return; }
+    const r = await whileBusy(el, () => watchAd('streak', { still: () => el.isConnected && !S.timer.running && !sheetOpen(), grant: () => rescueDay(miss.key) }));
+    if (r === 'ok') { app.render(); toast(t('rescueOk', { n: streak(byDay(S.sessions), S.freezes) })); }
+    else if (r === 'none') toast(t('adNone'));
   },
   shareQuote(el) {
     const b = book(el.dataset.book), q = b && b.quotes.find((x) => x.id === el.dataset.q);

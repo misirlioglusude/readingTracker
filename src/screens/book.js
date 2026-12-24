@@ -5,7 +5,8 @@ import { app, register } from '../app.js';
 import { esc, coverHtml, openSheet, closeSheet, toast, icon, confirmSheet, loaderHtml, clearDraft, sheetOpen } from '../ui.js';
 import { etaDays } from '../lib/stats.js';
 import { setPage, finishBook, openBookCard, resetTimer } from './today.js';
-import { scansLeft, recordScan } from '../premium.js';
+import { scansLeft, recordScan, grantScans } from '../premium.js';
+import { rewardOpen } from '../ads.js';
 import { scanAvailable, scanPage, joinLines } from '../scan.js';
 import { canShow } from '../offers.js';
 import { isCancel } from '../native.js';
@@ -103,6 +104,7 @@ export function sheetBook(id, { keepFields = false } = {}) {
 
     <div class="chips seg" role="group" aria-label="${esc(t('status'))}" style="margin-top:14px">${['reading', 'tbr', 'done', 'dnf'].map((s) => `<button class="chip" data-act="setStatus" data-s="${s}" aria-pressed="${b.status === s}">${esc(t(s === 'dnf' ? 'dnfShort' : s))}</button>`).join('')}</div>
 
+    ${b.catalogId ? `<button class="btn pri block" data-act="readBook" data-id="${esc(b.id)}" style="margin-top:12px">${icon.library} ${esc(b.read ? t('readOn') : t('readNow'))}</button>` : ''}
     ${progress}
 
     <div class="between" style="align-items:center;margin-top:12px"><p class="sec" style="margin:0">${esc(t('rating'))}</p>
@@ -246,7 +248,12 @@ register({
   cardQuote(el) { app.openCard('quote', { bookId: current, quoteId: el.dataset.q }); },
   async scanQuote() {
     // Teklif sınırına takıldıysa da düğme sessiz kalmaz: hakkın bittiğini söyler.
-    if (scansLeft() <= 0) { if (canShow('scan_limit')) app.offer('scan_limit'); else toast(t('scansOver')); return; }
+    if (scansLeft() <= 0) {
+      const back = current;
+      if (rewardOpen('scan') || canShow('scan_limit')) app.offer('scan_limit', { ad: { id: 'scan', grant: grantScans, then: () => { reopen(back); toast(t('adScanOk')); } } });
+      else toast(t('scansOver'));
+      return;
+    }
     if (!scanAvailable()) { toast(t('scanNative')); document.getElementById('qt').focus(); return; }
     const id = current;
     let waiting = false, left = false;   // left: kullanıcı beklerken pencereyi kapattı; sonuç gelince yeniden açma

@@ -92,11 +92,11 @@ Bu beş adımda uygulamanın mağaza sürümü değişmez: sunucu adresi ayarlan
 
 ## Yayından önce (şimdi değil)
 - Oturum anahtarı telefonda Keychain/Keystore'a taşınmalı (şu an uygulama deposunda).
-- İnternette sunucu, alan adı, HTTPS, otomatik yedek, e-posta servisi, e-posta doğrulaması.
+- ~~Sunucu, günlük yedek~~ kuruldu (20.12.2026, `server/README.md` "Sunucuda"). Kalan: kendi alan adı isteğe bağlı (`sayfadefteri.duckdns.org` kuruldu, HTTPS açık), yedeğin başka yerde kopyası, e-posta servisi (o gelene kadar şifre sıfırlama kapalı), e-posta doğrulaması.
 - Uygulama içinden hesap silme (App Store kuralı; 2. ve 4. adımda yapılıyor) ve veriyi indirme (elle yedek 20.12.2026'da kaldırıldı; KVKK veri taşınabilirliği için bir yol gerekebilir).
-- Sunucu bir ara sunucunun (proxy) arkasına konursa deneme sınırı HERKESİ tek adres sanır: gerçek adres yalnız güvenilen ara sunucunun başlığından alınmalı (`http.mjs` `ip`).
+- ~~Ara sunucu arkasında gerçek adres~~ bitti (`http.mjs` `clientIp`, `TRUST_PROXY`).
 - Android yedeği (`allowBackup`) defterle birlikte oturum anahtarını da taşır; anahtar Keystore'a geçince sorun kalmaz. Hesapsızların defteri için yedek bilerek açık.
-- KVKK aydınlatma metni (gizlilik ve koşullar metni uygulamada: `src/legal-text.js`, `PUBLISHER` boş); sunucunun ülkesi için bir hukukçuya danışılmalı.
+- KVKK aydınlatma metni (gizlilik ve koşullar metni uygulamada: `src/legal-text.js`); sunucunun ülkesi için bir hukukçuya danışılmalı.
 - "Hesap yok, defterin sadece sende" metinleri (karşılama, Ayarlar) ve App Store gizlilik etiketi aynı sürümde değişir.
 
 ## Cevaplanan sorular

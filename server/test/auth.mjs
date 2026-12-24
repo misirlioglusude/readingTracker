@@ -6,7 +6,7 @@ import pg from 'pg';
 import { connection } from '../env.mjs';
 import { migrate } from '../migrate.mjs';
 import { createAuth } from '../auth.mjs';
-import { createApp } from '../http.mjs';
+import { clientIp, createApp } from '../http.mjs';
 import { createLimiter, ipKey } from '../limit.mjs';
 import { cleanCode, hashPassword, newCode, verifyPassword } from '../password.mjs';
 
@@ -206,4 +206,31 @@ test('sınır anahtarı: IPv4 tek adres, IPv6 /64 ağ', () => {
   assert.notEqual(ipKey('2001:db8:1:2::1'), ipKey('2001:db8:1:3::1'));
   assert.equal(ipKey('::1'), '0:0:0:0::/64');
   assert.equal(ipKey(undefined), '::/64');
+});
+
+test('ara sunucu arkasında gerçek adres; başlığa yalnız izin varsa ve bağlantı yerelse güvenilir', () => {
+  const req = (remoteAddress, real) => ({ socket: { remoteAddress }, headers: real ? { 'x-real-ip': real } : {} });
+  assert.equal(clientIp(req('127.0.0.1', '203.0.113.9'), true), '203.0.113.9');
+  assert.equal(clientIp(req('::ffff:127.0.0.1', '2001:db8::1'), true), '2001:db8::1');
+  assert.equal(clientIp(req('127.0.0.1', '203.0.113.9')), '127.0.0.1');
+  assert.equal(clientIp(req('198.51.100.4', '203.0.113.9'), true), '198.51.100.4');
+  assert.equal(clientIp(req('127.0.0.1', 'uydurma'), true), '127.0.0.1');
+  assert.equal(clientIp(req('127.0.0.1'), true), '127.0.0.1');
+});
+
+test('ara sunucu arkasında bir kişinin denemeleri başkasını kilitlemez', async () => {
+  const own = createLimiter();
+  const s = createApp({ auth: createAuth({ pool, limiter: own, sendCode: null }), trustProxy: true });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const ask = (ip) => fetch(`http://127.0.0.1:${s.address().port}/v1/social/challenge`, { method: 'POST', headers: { 'X-Real-IP': ip } }).then((r) => r.status);
+  try {
+    let last; for (let i = 0; i < 2000 && last !== 429; i++) last = await ask('203.0.113.1');
+    assert.equal(last, 429);
+    assert.equal(await ask('203.0.113.2'), 200);
+  } finally { s.closeAllConnections(); s.close(); }
+});
+
+test('e-posta servisi yokken sıfırlama açıkça kapalı; kod üretilmez', async () => {
+  const auth = createAuth({ pool, limiter: createLimiter(), sendCode: null });
+  assert.throws(() => auth.forgot({ email: 'hedef@example.com' }, '10.0.0.9'), { code: 'mail_off', status: 503 });
 });

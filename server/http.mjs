@@ -1,5 +1,6 @@
 // HTTP katmanı: yollar, gövde sınırı, izinli kaynaklar, hata biçimi { error: kod }. Anahtar "Authorization: Bearer …" ile gelir.
 import { createServer } from 'node:http';
+import { isIP } from 'node:net';
 import { ApiError } from './auth.mjs';
 import { ipKey } from './limit.mjs';
 
@@ -16,7 +17,17 @@ async function readJson(req, max) {
   return j;
 }
 
-export function createApp({ auth, sync, log = console.error, origins = ORIGINS }) {
+/**
+ * Deneme sınırının sayacağı adres. Yayında istek aynı makinedeki nginx'ten gelir; gerçek adres onun yazdığı X-Real-IP'dedir.
+ * Başlığa yalnız trustProxy açıkken ve bağlantı bu makineden geldiyse güvenilir (yoksa herkes adresini uydurabilir).
+ */
+export function clientIp(req, trustProxy = false) {
+  const direct = req.socket.remoteAddress, real = req.headers['x-real-ip'];
+  const local = direct === '127.0.0.1' || direct === '::1' || direct === '::ffff:127.0.0.1';
+  return trustProxy && local && isIP(real || '') ? real : direct;
+}
+
+export function createApp({ auth, sync, log = console.error, origins = ORIGINS, trustProxy = false }) {
   const background = (p) => { p.catch((e) => log('arka plan hatası:', e.code || '', e.message)); };
   // [oturum gerekli mi, gövde var mı, iş, gövde sınırı]
   const routes = {
@@ -54,7 +65,7 @@ export function createApp({ auth, sync, log = console.error, origins = ORIGINS }
       const [needUser, needBody, run, max = MAX_BODY] = routes[key];
       const user = needUser ? await auth.authenticate((/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1]) : null;
       const body = needBody ? await readJson(req, max) : null;
-      send(...await run({ user, body, ip: ipKey(req.socket.remoteAddress) }));
+      send(...await run({ user, body, ip: ipKey(clientIp(req, trustProxy)) }));
     } catch (e) {
       if (res.headersSent || res.destroyed) return;
       if (e instanceof ApiError) return send(e.status, { error: e.code, ...e.data }, e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {});

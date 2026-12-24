@@ -8,7 +8,8 @@ import { t } from './i18n.js';
 import { app, actions } from './app.js';
 import { $, icon, closeSheet, sheetOpen, toast, setDraftNote, watchSheetDrag } from './ui.js';
 import { applyTheme, watchSystemTheme } from './themes.js';
-import { isPremium, autoFreeze, refreshEntitlement } from './premium.js';
+import { isPremium, autoFreeze, refreshEntitlement, watchEntitlement, endPasses } from './premium.js';
+import { adShowing, askConsent } from './ads.js';
 import { evaluatePassive, canShow } from './offers.js';
 import { byDay } from './lib/stats.js';
 import { keyboardInset, visibleTop } from './lib/keyboard.js';
@@ -25,6 +26,8 @@ import { stage } from './access.js';
 import { watchBack } from './back.js';
 import { readerOpen, closeReader } from './screens/legal.js';
 import './screens/recommend.js';
+import './screens/free.js';
+import { readingOpen, closeReading } from './screens/read.js';
 import { sheetBook, refreshBook } from './screens/book.js';
 import { showOffer, showPaywall, showJourney } from './screens/paywall.js';
 import { openCard } from './screens/cards.js';
@@ -114,7 +117,7 @@ function onViewport() {
 }
 if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, onViewport);
 
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && readerOpen()) closeReader(); else if (e.key === 'Escape' && sheetOpen()) { closeSheet(); app.render(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && readerOpen()) closeReader(); else if (e.key === 'Escape' && readingOpen()) closeReading(); else if (e.key === 'Escape' && sheetOpen()) { closeSheet(); app.render(); } });
 
 /* ---------- sayaç: yalnız Bugün ekranında ve çalışırken saniyede bir ---------- */
 setInterval(() => { if (S.timer.running && app.tab === 'today' && stage() === 'app') today.tick(); }, 1000);
@@ -125,18 +128,20 @@ function checks() {
   if (S.remind.on) settings.scheduleReminder({ quiet: true });   // 30 günlük hatırlatmalar ileri taşınır
   const saved = autoFreeze(byDay(S.sessions));
   if (saved) toast(t('freezeSaved', { n: saved }));
-  if (sheetOpen()) return;
+  if (sheetOpen() || adShowing() || readingOpen()) return;   // reklamdan dönüş ve okurken teklif açılmaz
   const id = evaluatePassive();
-  if (id && canShow(id)) setTimeout(() => { if (!sheetOpen() && !S.timer.running) app.offer(id); }, 1200);
+  if (id && canShow(id)) setTimeout(() => { if (!sheetOpen() && !S.timer.running && !readingOpen()) app.offer(id); }, 1200); else askConsent();
 }
 
 async function boot() {
   await load();
+  endPasses();
   app.render();
   $('#boot').remove();
+  watchEntitlement(() => app.render());
   refreshEntitlement().then(() => app.render());
   checks();
-  onResume(() => { app.render(); checks(); syncNow(); });
+  onResume(() => { endPasses(); app.render(); checks(); syncNow(); });
   startSync({
     calm: () => S.onboarded && !sheetOpen() && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName),
     changed: () => { app.render(); if (S.remind.on) settings.scheduleReminder({ quiet: true }); },

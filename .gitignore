@@ -7,3 +7,7 @@ dist/
 screenshots/
 test-results/
 backups/
+server/deploy/site/
+.catalog-cache/
+# İzinli kitapların yayıncıdan gelen PDF/EPUB'u (derlenmişi public/books/ içinde)
+books-in/

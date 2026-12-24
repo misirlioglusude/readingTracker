@@ -2,6 +2,7 @@
 // diğerleri Sayfa+.
 import { S } from './store.js';
 import { plugin } from './native.js';
+import { passOpen } from './lib/ads.js';
 
 export const THEMES = [
   { id: 'auto', free: true, swatch: ['#f4ede1', '#17130f'] },
@@ -17,7 +18,7 @@ const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedi
 export function resolvedTheme(premium) {
   let id = S.theme;
   const th = THEMES.find((x) => x.id === id);
-  if (!th || (!th.free && !premium)) id = 'auto';   // abonelik biterse ücretsiz temaya dön
+  if (!th || (!th.free && !premium && !passOpen(S.ads, 'theme', id))) id = 'auto';   // abonelik biterse ücretsiz temaya dön
   if (id === 'auto') id = mq && mq.matches ? 'night' : 'paper';
   return id;
 }

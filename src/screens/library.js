@@ -5,7 +5,8 @@ import { app, register } from '../app.js';
 import { esc, coverHtml, openSheet, closeSheet, toast, icon, ribbonSvg, loaderHtml, clearDraft } from '../ui.js';
 import { etaDays } from '../lib/stats.js';
 import { searchBooks, searchIsbn } from '../lib/books.js';
-import { BarcodeScanner, isCancel } from '../native.js';
+import { BarcodeScanner, Camera, isCancel } from '../native.js';
+import { isbnFromPhoto } from '../scan.js';
 import { canRecommend } from '../lib/recommend.js';
 import { timerBusy } from '../lib/timer.js';
 import { limited } from '../access.js';
@@ -55,11 +56,15 @@ function bodyHtml(arr) {
   return `<p class="empty">${esc(t('emptyShelf'))}</p>`;
 }
 
+const freeCard = (top = 0) => `<button class="linkcard light" data-act="openFree"${top ? ` style="margin-top:${top}px"` : ''}>${icon.library}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('freeT'))}</p>
+      <p class="sub">${esc(t('freeCardSub'))}</p></div>${icon.chev}</button>`;
+
 export function view() {
   if (!S.books.length) {
     return `<header><h1 class="h1">${esc(t('library'))}</h1></header>
       <section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
         <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>
+      ${freeCard(12)}
       <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
   }
   const { arr, count } = shown();
@@ -69,7 +74,8 @@ export function view() {
     <div role="search"><input id="libq" type="search" data-input="libSearch" value="${esc(query)}" placeholder="${esc(t('libSearchPh'))}" aria-label="${esc(t('libSearchPh'))}" enterkeyhint="search" autocomplete="off"></div>
     ${canRecommend(S.books) ? `<button class="linkcard light" data-act="openRecs">${ribbonSvg(22, 30)}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('recT'))}</p>
       <p class="sub">${esc(t(limited() ? 'lockTag' : 'recCardSub'))}</p></div>${icon.chev}</button>` : ''}
-    <div class="chips wrap" id="libChips" role="group" aria-label="${esc(t('status'))}">${chipsHtml(count)}</div>
+    ${freeCard()}
+    <div class="segscroll" id="libChips" role="group" aria-label="${esc(t('status'))}">${chipsHtml(count)}</div>
     <div id="libList" aria-live="polite">${bodyHtml(arr)}</div>
     <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
 }
@@ -93,7 +99,7 @@ export function sheetAdd(pre = {}) {
   openSheet(`<h2>${esc(t('addBook'))}</h2>
     <form id="sf" class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="q" class="grow" placeholder="${esc(t('searchPh'))}" enterkeyhint="search">
       <button class="btn ink">${esc(t('search'))}</button>
-      ${BarcodeScanner() ? `<button type="button" class="iconbtn" data-act="scanBarcode" aria-label="${esc(t('scan'))}">${icon.barcode}</button>` : ''}</form>
+      ${BarcodeScanner() && Camera() ? `<button type="button" class="iconbtn" data-act="scanBarcode" aria-label="${esc(t('scan'))}">${icon.barcode}</button>` : ''}</form>
     <div id="res"></div>
     <p class="mute small" style="margin-top:16px">${esc(t('orManual'))}</p>
     <form id="mf"><label class="f" for="ft">${esc(t('title'))}</label><input id="ft" data-draft="add:t" maxlength="500" required value="${esc(pre.title)}">
@@ -131,9 +137,10 @@ register({
   pickResult(el) { sheetAdd({ ...lastResults[+el.dataset.i], status: 'reading' }); },
   async scanBarcode() {
     try {
-      const r = await BarcodeScanner().scan();
-      const c = r.barcodes && r.barcodes[0];
-      if (c) { document.getElementById('q').value = c.rawValue; runSearch(searchIsbn, c.rawValue); }
+      const isbn = await isbnFromPhoto();
+      if (isbn === null) return;   // vazgeçti
+      if (!isbn) { toast(t('noBarcode')); return; }
+      document.getElementById('q').value = isbn; runSearch(searchIsbn, isbn);
     } catch (e) { if (!isCancel(e)) toast(t('camDenied')); }
   },
   submit_sf() {

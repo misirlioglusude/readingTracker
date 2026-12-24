@@ -140,7 +140,7 @@ const val = (id) => (document.getElementById(id) || { value: '' }).value;
 const FIELD = { bad_email: 'accE', email_taken: 'accE', password_weak: 'accP', password_short: 'accP', password_long: 'accP', bad_code: 'accC', bad_login: 'accP', bad_password: null };
 /** @param social hata Google/Apple düğmesinden: mesaj formun altında değil düğmelerin altında görünür */
 function showError(code, social = false) {
-  const known = ['bad_email', 'email_taken', 'password_short', 'password_long', 'password_weak', 'bad_code', 'bad_login', 'bad_password', 'too_many', 'offline', 'not_signed_in', 'social', 'bad_identity', 'provider_down', 'no_email', 'link_other', 'ticket_old', 'wrong_identity'];
+  const known = ['bad_email', 'email_taken', 'password_short', 'password_long', 'password_weak', 'bad_code', 'bad_login', 'bad_password', 'too_many', 'offline', 'not_signed_in', 'social', 'bad_identity', 'provider_down', 'no_email', 'link_other', 'ticket_old', 'wrong_identity', 'mail_off'];
   const p = (social && document.getElementById('socErr')) || document.getElementById('accErr');
   if (!p) { toast(t('acc_' + (known.includes(code) ? code : 'server'))); return; }
   for (const e of document.querySelectorAll('#accForm input')) e.removeAttribute('aria-invalid');
