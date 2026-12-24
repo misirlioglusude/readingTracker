@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/icon.mjs üretir; elle değiştirme. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M54,41 C46,35 35,34 25,37 V72 C35,69 46,70 54,76 Z" android:fillColor="#FFFFFF"/>
-    <path android:pathData="M54,41 C57,38.8 60.4,37.3 64,36.4 V59 L68,55 L72,59 V35.6 C75.8,35.6 79.6,36 83,37 V72 C73,69 62,70 54,76 Z" android:fillColor="#FFFFFF"/>
+    <group android:scaleX="0.066" android:scaleY="0.066" android:translateX="19.911" android:translateY="22.200">
+        <group android:rotation="0" android:pivotX="120" android:pivotY="800"><path android:pathData="M142,240h132a22,22 0 0 1 22,22v516a22,22 0 0 1 -22,22h-132a22,22 0 0 1 -22,-22v-516a22,22 0 0 1 22,-22zM120,304h176v30h-176zM120,706h176v30h-176z" android:fillColor="#FFFFFF" android:fillType="evenOdd"/></group>
+        <group android:rotation="0" android:pivotX="308" android:pivotY="800"><path android:pathData="M330,340h102a22,22 0 0 1 22,22v416a22,22 0 0 1 -22,22h-102a22,22 0 0 1 -22,-22v-416a22,22 0 0 1 22,-22zM308,404h146v30h-146zM308,706h146v30h-146z" android:fillColor="#FFFFFF" android:fillType="evenOdd"/></group>
+        <group android:rotation="0" android:pivotX="466" android:pivotY="800"><path android:pathData="M488,150h146a22,22 0 0 1 22,22v606a22,22 0 0 1 -22,22h-146a22,22 0 0 1 -22,-22v-606a22,22 0 0 1 22,-22zM466,706h190v30h-190zM524,124a14,14 0 0 1 14,-14h46a14,14 0 0 1 14,14V490l-37,-34l-37,34z" android:fillColor="#FFFFFF" android:fillType="evenOdd"/></group>
+        <group android:rotation="-12" android:pivotX="768" android:pivotY="800"><path android:pathData="M790,280h102a22,22 0 0 1 22,22v476a22,22 0 0 1 -22,22h-102a22,22 0 0 1 -22,-22v-476a22,22 0 0 1 22,-22zM768,344h146v30h-146zM768,706h146v30h-146z" android:fillColor="#FFFFFF" android:fillType="evenOdd"/></group>
+    </group>
+    <path android:pathData="M20,76h68v3.5h-68z" android:fillColor="#FFFFFF"/>
 </vector>

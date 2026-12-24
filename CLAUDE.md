@@ -15,7 +15,7 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
 - Kart kaydı `b.log = [{p, at}]` (`addNote`: gün başına tek satır, en çok 60; eşitlenir). Sayfayı yazan yeni yer hem `pageAt` hem `log` yazsın; okurken `noteLog(b)` kullan.
 - Sayfa kaydı oturum açmaz: `b.page` + `b.pageAt`; bildirimde "Geri al" (bitirme dahil). Kitap rengi `b.pal` kalıcıdır (`lib/palette.js paintBooks`), eşitlenir.
 - Gizli bölümlerden söz eden metinlerin sade karşılığı `i18n.js` sonundaki `if (!FULL)` bloğunda.
-- Tasarımın kaynağı **`TASARIM-REHBERI.md`**: sakin zemin, renkli kartlar, turuncu yalnız eylem, turuncu üstüne koyu yazı. Çizimler `screens/art.js`.
+- Tasarımın kaynağı **`TASARIM-REHBERI.md`**: sakin zemin, renkli kartlar. **Rehberden tek fark (karar 24.12.2026, Mirza): ana/eylem rengi turuncu değil ikondaki yeşil** (`--accent`, üstüne krem yazı `--on-accent`); turuncu yalnız ayraç ve yıldızda (`--ribbon`). Çizimler `screens/art.js`.
 - Ekranın üstündeki renkli alana `data-top="#renk"` ver: saatin arkası ve simge rengi ona uyar (`main.js syncTop`, `themes.js paintTop`).
 
 ## Komutlar
@@ -169,7 +169,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   sayfasında "Bitti" aynı sayfada kalır, kutlama kartı oradaki "Kart olarak paylaş" düğmesiyle açılır (sayaçtan bitince kendiliğinden).
 - Bekleme: 300 ms'yi aşabilen her işte `loaderHtml(metin)` (sayfaları çevrilen defter) ya da düğmede `whileBusy(btn, iş)`. "…" yazma.
   Açılışta `index.html` `#boot` görünür, `boot()` kaldırır. iOS açılış görseli `Splash.imageset` (açık/koyu) aynı zeminde.
-- Alt menü yüzen, opak hap (`.nav`): açık sekme turuncu ve yazılı, diğerleri yalnız ikon. Yeri `--nav-b` / `--nav-h`; altına sabitlenen öğeler `--above-nav` kullanır. `renderNav` düğmeleri yeniden çizmez (geçiş görünsün).
+- Alt menü yüzen, opak hap (`.nav`): açık sekme yeşil ve yazılı, diğerleri yalnız ikon. Yeri `--nav-b` / `--nav-h`; altına sabitlenen öğeler `--above-nav` kullanır. `renderNav` düğmeleri yeniden çizmez (geçiş görünsün).
 - Süre her yerde saat + dakika (`fmtDuration`: "7 sa 12 dk"); ondalık saat ("7,2 sa") yazma. Ay farkı sözle: "2 sa 48 dk daha fazla".
 - **Tarama** (`src/scan.js`): sayfa ve kitap barkodu ikisi de telefonun "Fotoğraf çek / Galeriden seç" penceresiyle (`source: 'PROMPT'`);
   yalnız kamera açma (simülatörde ve izin yokken tarama hiç çalışmıyordu). Barkod fotoğraftan okunur (`readBarcodesFromImage`, EAN-13).
@@ -190,7 +190,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   hesaba sessizce bağlama, şifre sorulur (`link`). Şifresiz hesap olabilir: `S.sync.methods`. Düğme renkleri marka kuralıdır, temaya boyama.
   Eklentinin Facebook/Twitter parçaları `capacitor.config.json`'da kapalı; açma (gizlilik metni).
 - İnternet yalnız hesap eşitleme (açıksa), kitap arama/kapak/öneri (Google Books, Open Library), satın alma ve ücretsizde reklam (AdMob) için. Yazı tipleri pakette (`@fontsource-variable`).
-- Tasarım: `TASARIM-REHBERI.md` (`src/styles.css` başı). Renkler tema değişkenleriyle, kitap renkleri `.pal` ile; başka sabit renk yazma. Turuncu metin `--accent-text`,
+- Tasarım: `TASARIM-REHBERI.md` (`src/styles.css` başı). Renkler tema değişkenleriyle, kitap renkleri `.pal` ile; başka sabit renk yazma. Yeşil metin `--accent-text`,
   hata/silme `--danger`. Köşe: `--r-box` (kart), `--r-ctl` (alan), düğme ve etiket tam hap. Başlık Inter 800, gövde Nunito Sans (600; kalın 900).
   Seçili öğe `--sel/--on-sel` (koyu temada açık renge döner). Kapak resmi yoksa kitabın renginde düz kapak (`coverHtml`).
   Satır kırpan kutularda (`line-clamp`, `.one`) üstte pay bırak: İ/Ö/Ü noktaları kesilmesin. `.empty` boş durum metnidir.
@@ -217,7 +217,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - Android'e özel: saat/gezinme çubuğunun zemini `BackdropPlugin.java` ile temaya boyanır (`themes.js`); hatırlatma kesin alarm izni
   istemez (birkaç dakika oynar); metin tanıma modeli Google Play'den iner (manifest `ocr`), Play'siz telefonda
   çalışmaz (barkod fotoğraftan okunur, model pakette). Düz http yalnız debug derlemesinde. İkon `res/drawable/ic_launcher_*.xml`, bildirim ikonu `ic_stat_sayfa`. iOS ikonu aynı çizimin 1024 px PNG'si
-  (`AppIcon.appiconset`, saydamlık yok); ikon değişirse ikisi birlikte değişir.
+  (`AppIcon.appiconset`, saydamlık yok); ikisi de `node scripts/icon.mjs` ile tek çizimden (yeşil duvarda raf) üretilir, elle değiştirme.
 - **Güvenlik:** derlemede CSP var (`vite.config.js`): satır içi olay (`onclick=`, `onerror=`) yazma, çalışmaz; yeni dış adres `connect-src`'ye eklenir.
   HTML'e giren her değer (kimlikler dahil) `esc()` ile, ağdan gelen sayı sayıya çevrilerek. Testi `tests/guvenlik.test.js`. Geliştirme sunucusunda CSP yoktur; derlemeyi dene.
 - Geri alınamaz işlemler `confirmSheet()` (ui.js) ile: ne olacağını yazar, odak Vazgeç'te. `window.confirm` kullanma.

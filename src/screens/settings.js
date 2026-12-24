@@ -42,7 +42,7 @@ export function view() {
   const theme = (id) => t('theme_' + id);
   return `<h1 class="h1">${esc(t('settings'))}</h1>
     <${plus ? 'div' : 'button'} class="linkcard"${plus ? '' : ' data-act="plusFromSettings"'}>
-      <svg width="26" height="34" viewBox="0 0 30 40" aria-hidden="true"><path d="M2 1h26v38l-13-9-13 9z" fill="var(--accent)"/></svg>
+      <svg width="26" height="34" viewBox="0 0 30 40" aria-hidden="true"><path d="M2 1h26v38l-13-9-13 9z" fill="var(--ribbon)"/></svg>
       <div class="grow"><p class="serif" style="font-size:18px">${esc(plus ? t('youArePlus') : t('plus'))}</p><p class="sub">${esc(plus ? t('f_freeze') : t('plusLine'))}</p></div>${plus ? '' : icon.chev}
     </${plus ? 'div' : 'button'}>
     ${manage ? `<a class="btn block" href="${esc(manage)}" target="_blank" rel="noopener">${esc(t('manage'))}</a>` : ''}

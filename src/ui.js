@@ -151,7 +151,7 @@ export const icon = {
 };
 
 export const ribbonSvg = (w = 30, h = 40) =>
-  `<svg width="${w}" height="${h}" viewBox="0 0 30 40" aria-hidden="true"><path d="M2 1h26v38l-13-9-13 9z" fill="var(--accent)"/><path d="M2 1h26v6H2z" fill="#000" opacity=".15"/></svg>`;
+  `<svg width="${w}" height="${h}" viewBox="0 0 30 40" aria-hidden="true"><path d="M2 1h26v38l-13-9-13 9z" fill="var(--ribbon)"/><path d="M2 1h26v6H2z" fill="#000" opacity=".15"/></svg>`;
 
 export const fmtNum = (n, lang) => new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 1 }).format(n);
 

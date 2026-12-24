@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Kâğıt temasının renkleri (src/styles.css) -->
-    <color name="colorPrimary">#C2412F</color>
+    <color name="colorPrimary">#1E7553</color>
     <color name="colorPrimaryDark">#2A211B</color>
-    <color name="colorAccent">#C2412F</color>
-    <color name="ic_launcher_background">#C2412F</color>
+    <color name="colorAccent">#1E7553</color>
+    <color name="ic_launcher_background">#1E7553</color>
     <color name="splash_background">#FBF7F2</color>
 </resources>

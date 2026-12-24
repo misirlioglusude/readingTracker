@@ -8,8 +8,8 @@ import { FULL } from './config.js';
 
 export const THEMES = [
   { id: 'auto', free: true, swatch: ['#fbf7f2', '#17110d'] },
-  { id: 'paper', free: true, swatch: ['#fbf7f2', '#f97316'] },
-  { id: 'night', free: true, swatch: ['#17110d', '#f97316'] },
+  { id: 'paper', free: true, swatch: ['#fbf7f2', '#1e7553'] },
+  { id: 'night', free: true, swatch: ['#17110d', '#23805a'] },
   { id: 'sage', free: false, swatch: ['#e9eee4', '#4d6b2f'] },
   { id: 'ink', free: false, swatch: ['#111827', '#f2b84b'] },
   { id: 'rose', free: false, swatch: ['#f6ebe8', '#b8475b'] }
