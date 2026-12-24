@@ -1,6 +1,7 @@
 // Küçük arayüz yardımcıları: kaçışlama, alttan açılan sayfa, onay penceresi, bildirim, kapak, ikonlar.
 import { register } from './app.js';
 import { coverFit, coverTitle } from './lib/cover.js';
+import { paletteOf } from './lib/palette.js';
 
 export const $ = (s, root = document) => root.querySelector(s);
 
@@ -41,14 +42,14 @@ let pageY = 0;   // iOS klavye açılınca arkadaki sayfayı kaydırır; pencere
  * key: aynı key ile yeniden çizim (ör. kitapta durum değişti) "yerinde güncelleme"dir: kaydırma, kapak resmi ve odaktaki
  * düğme korunur, pencere kapanıp açılmış gibi görünmez. keepFields: kaydedilmemiş yazılar da korunur.
  */
-export function openSheet(html, { full = false, onClose = null, key = null, keepFields = false } = {}) {
+export function openSheet(html, { full = false, bare = false, onClose = null, key = null, keepFields = false } = {}) {
   const sh = $('#sheet');
   const wasOpen = sh.classList.contains('on');
   const same = wasOpen && key !== null && key === sheetKey;
   const old = same ? snapshot(sh, keepFields) : null;
   sheetKey = key;
   if (!wasOpen) { returnFocus = document.activeElement; pageY = window.scrollY; }
-  sh.classList.toggle('full', full);
+  sh.classList.toggle('full', full); sh.classList.toggle('bare', bare);   // bare: içerik kenardan kenara (kitap sayfası)
   sh.innerHTML = (full ? '' : '<div class="grab" aria-hidden="true"></div>') + html;
   fillDrafts(sh);
   sh.style.transform = '';
@@ -87,7 +88,7 @@ export function closeSheet() {
   sheetKey = null;
   if (sheetOpen() && window.scrollY !== pageY) window.scrollTo(0, pageY);
   const kept = sheetOpen() && draftTouched && hasDraft($('#sheet'));
-  $('#sheet').classList.remove('on', 'full');
+  $('#sheet').classList.remove('on', 'full', 'bare');
   $('#scrim').classList.remove('on');
   $('#sheet').style.transform = '';
   const cb = sheetClose; sheetClose = null;
@@ -112,20 +113,18 @@ export function toast(msg, action = null) {
   toastTimer = setTimeout(() => e.classList.remove('on'), action ? 7000 : 2600);
 }
 
-const COLORS = ['#6e2b25', '#1f4e5f', '#3c3c46', '#b5651d', '#4d6b2f', '#8a6d1f', '#2b5c8a', '#5b4a6e', '#a8846a', '#405a6e'];
-export function bookColor(b) {
-  let h = 0;
-  for (const ch of b.title || '') h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return b.color || COLORS[Math.abs(h) % COLORS.length];
-}
+/** Kitabın rengi (raf sırtları, paylaşım kartları). */
+export const bookColor = (b) => b.color || paletteOf(b).bg;
 
 /**
- * Kitap kapağı. Kapak resmi yoksa (ya da yüklenemezse) Defter kimliğinde varsayılan kapak: kâğıt dokusu, serif kitap adı,
- * küçük ayraç. Renkler tema değişkenlerinden; resim varsa üstüne biner, hata verirse kaldırılır ve kâğıt kapak görünür.
+ * Kitap kapağı. Resim yoksa (ya da yüklenemezse) kitabın paletinden boyanmış düz kapak: kalın kitap adı ve sırt çizgisi.
+ * Resim varsa üstüne biner, hata verirse kaldırılır (main.js) ve düz kapak görünür.
+ * @param size sm (46×68) · md (84×124) · lg (92×136) · xl (148×219)
  */
-export function coverHtml(b, lg = false) {
-  const f = coverFit(b.title, lg ? 'lg' : 'sm');   // en uzun kelime sığsın diye yazı boyu
-  return `<span class="cover${lg ? ' lg' : ''}" aria-hidden="true"><span class="ct${f.brk ? ' brk' : ''}" style="font-size:${f.fs}px">${esc(f.brk ? coverTitle(b.title, lg ? 'lg' : 'sm') : b.title)}</span><i class="cr"></i>${b.cover ? `<img alt="" src="${esc(b.cover)}">` : ''}</span>`;
+export function coverHtml(b, size = 'sm') {
+  if (size === true) size = 'lg';
+  const f = coverFit(b.title, size), p = paletteOf(b);   // en uzun kelime sığsın diye yazı boyu
+  return `<span class="cover${size === 'sm' ? '' : ' ' + size}" aria-hidden="true" style="--c-bg:${p.accent};--c-ink:${p.on}"><span class="ct${f.brk ? ' brk' : ''}" style="font-size:${f.fs}px">${esc(f.brk ? coverTitle(b.title, size) : b.title)}</span>${b.cover ? `<img alt="" loading="lazy" decoding="async" src="${esc(b.cover)}">` : ''}</span>`;
 }
 
 const svg = (d, w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -135,6 +134,10 @@ export const icon = {
   library: svg('<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/>', 24),
   stats: svg('<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>', 24),
   settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>', 24),
+  home: svg('<path d="M12 6.5C10 5 7 4.5 3 5v13.5c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5V20"/>', 24),
+  up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 18),
+  arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 18),
+  trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 18),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   back: svg('<path d="M15 6l-6 6 6 6"/>'),
   share: svg('<path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/>', 18),
@@ -172,7 +175,7 @@ export function confirmSheet(o) {
   pendingConfirm = o;
   openSheet(`<h2>${esc(o.title)}</h2>${o.body}
     <div class="row" style="margin-top:18px;flex-wrap:nowrap"><button class="btn grow" data-act="confirmNo" data-autofocus>${esc(o.cancel)}</button>
-    <button class="btn ${o.danger ? 'pri' : 'ink'} grow" data-act="confirmYes">${esc(o.ok)}</button></div>
+    <button class="btn ${o.danger ? 'del' : 'ink'} grow" data-act="confirmYes">${esc(o.ok)}</button></div>
     ${o.extra ? `<button class="btn ghost block" data-act="confirmExtra" style="margin-top:6px">${esc(o.extra.label)}</button>` : ''}`,
   { onClose: () => { pendingConfirm = null; } });
 }

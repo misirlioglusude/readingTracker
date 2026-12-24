@@ -152,7 +152,7 @@ export function tick() {
   if (done && S.timer.running && gt.dataset.done === 'false' && goalSeen !== dkey(new Date())) goalParty();
   if (gt.dataset.done !== String(done) || !done) {
     gt.dataset.done = String(done);
-    gt.innerHTML = done ? `<b style="color:var(--accent)">${esc(t('goalDone'))}</b>`
+    gt.innerHTML = done ? `<b style="color:var(--accent-text)">${esc(t('goalDone'))}</b>`
       : goalHintHtml(left);
   }
 }

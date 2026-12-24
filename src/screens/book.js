@@ -19,6 +19,8 @@ import { markDeleted } from '../lib/sync.js';
 import { forgotHtml } from './today.js';
 import { sheetSession } from './session.js';
 import { refreshReminder } from './settings.js';
+import { bookPageHtml } from './bookpage.js';
+import { FULL } from '../config.js';
 
 let current = null;
 let scanned = [];
@@ -49,6 +51,7 @@ export function sheetBook(id, { keepFields = false } = {}) {
   if (current !== id || !sheetOpen()) { editing = null; menuFor = null; delQ = null; tab = 'quotes'; allSessions = false; }
   quick = false;
   current = id;
+  if (!FULL) { openSheet(bookPageHtml(b), { full: true, bare: true, key: 'book:' + id, keepFields }); return; }
   const ss = S.sessions.filter((s) => s.bookId === id).sort((a, c) => c.start - a.start);
   const tot = ss.reduce((a, s) => a + s.min, 0);
   const eta = etaDays(b, S.sessions);
@@ -310,7 +313,7 @@ register({
     confirmSheet({
       title: t('delBookT'),
       body: `<p class="mute">${notes.lead.map(([k, v]) => esc(t(k, v))).join(' ')}</p>
-        <p style="margin-top:10px"><b>${esc(t(k1, v1))}</b> ${esc(t(k2, v2))}</p>`,
+        ${FULL ? `<p style="margin-top:10px"><b>${esc(t(k1, v1))}</b> ${esc(t(k2, v2))}</p>` : ''}`,
       ok: t('delBook'), cancel: t('cancel'), danger: true,
       onCancel: () => sheetBook(b.id),
       onOk: () => {

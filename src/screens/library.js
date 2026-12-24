@@ -3,7 +3,8 @@ import { S, save, uid, track } from '../store.js';
 import { t, fmtDate, locale } from '../i18n.js';
 import { app, register } from '../app.js';
 import { esc, coverHtml, openSheet, closeSheet, toast, icon, ribbonSvg, loaderHtml, clearDraft } from '../ui.js';
-import { etaDays } from '../lib/stats.js';
+import { palStyle, paletteOf, fitHeading } from '../lib/palette.js';
+import { FULL } from '../config.js';
 import { searchBooks, searchIsbn } from '../lib/books.js';
 import { BarcodeScanner, Camera, isCancel } from '../native.js';
 import { isbnFromPhoto } from '../scan.js';
@@ -11,28 +12,31 @@ import { canRecommend } from '../lib/recommend.js';
 import { timerBusy } from '../lib/timer.js';
 import { limited } from '../access.js';
 import { findSame } from '../lib/duplicate.js';
+import { checkPage } from '../lib/validate.js';
 import { newBook, searchLibrary, sortLibrary, SORTS } from '../lib/library.js';
 
 let filt = 'reading';
 let query = '';        // arama metni (oturum boyunca; kaydedilmez)
 let lastResults = [];
 
-export function listHtml(arr) {
-  return `<ul class="blist">${arr.map((b) => {
-    const pct = b.pages ? Math.min(100, Math.round((b.page / b.pages) * 100)) : 0;
-    let meta = '';
-    if (b.status === 'reading' && b.pages) {
-      const e = etaDays(b, S.sessions);
-      meta = t('left', { n: b.pages - b.page }) + ' · ' + (e ? t('eta', { d: e }) : t('etaNo'));
-    } else if (b.status === 'done') {
-      meta = (b.rating ? '★'.repeat(b.rating) + ' · ' : '') + (b.finished ? fmtDate(b.finished) : '');
-    } else meta = t(b.status) + (b.pages ? ' · ' + b.pages + ' ' + t('p') : '');
-    return `<li><button class="bitem" data-act="openBook" data-id="${esc(b.id)}">${coverHtml(b)}
-      <div class="grow" style="display:flex;flex-direction:column"><span class="t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span>
-      ${b.status === 'reading' ? `<div class="prog" style="margin-top:auto"><i style="width:${pct}%"></i></div>` : ''}
-      <span class="meta">${esc(meta)}</span></div></button></li>`;
-  }).join('')}</ul>`;
+/** Renkli kitap karosu: kapak sağ üstte, başlık sol altta. @param w karonun genişliği (başlık boyu için) */
+export function tileHtml(b, w) {
+  const pct = b.pages ? Math.min(100, Math.round((b.page / b.pages) * 100)) : 0;
+  const meta = b.status === 'reading' ? (b.pages ? t('pageOf', { p: b.page, t: b.pages }) : t('onPage', { p: b.page }))
+    : b.status === 'done' ? (b.rating ? '★'.repeat(b.rating) : b.finished ? fmtDate(b.finished) : t('done'))
+      : t(b.status) + (b.pages ? ' · ' + b.pages + ' ' + t('p') : '');
+  return `<button class="tile pal" data-act="openBook" data-id="${esc(b.id)}" style="${palStyle(paletteOf(b))}">${coverHtml(b, 'md')}
+    <span class="tcopy"><span class="tt" style="${fitHeading(b.title, w - 28, b.title.length > 30 ? 16 : 20)}">${esc(b.title)}</span><span class="tm">${esc(meta)}</span>
+    ${b.status === 'reading' && b.pages ? `<span class="tbar"><i style="width:${pct}%"></i></span>` : ''}</span></button>`;
 }
+
+export function listHtml(arr) {
+  const w = (Math.min(560, (typeof window !== 'undefined' && window.innerWidth) || 390) - 52) / 2;
+  return `<div class="tilebox"><ul class="tiles">${arr.map((b) => `<li>${tileHtml(b, w)}</li>`).join('')}</ul></div>`;
+}
+
+/** Ana sayfadaki "Tümü": Kitaplık o durumla açılır. */
+export function setFilter(f) { filt = f; query = ''; }
 
 const FILTERS = ['reading', 'tbr', 'done', 'dnf', 'all'];
 
@@ -60,24 +64,22 @@ const freeCard = (top = 0) => `<button class="linkcard light" data-act="openFree
       <p class="sub">${esc(t('freeCardSub'))}</p></div>${icon.chev}</button>`;
 
 export function view() {
+  const head = (extra = '') => `<header class="between mid"><h1 class="h1">${esc(t('library'))}</h1>${extra}</header>`;
+  const fab = `<button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
   if (!S.books.length) {
-    return `<header><h1 class="h1">${esc(t('library'))}</h1></header>
-      <section class="card"><p class="serif" style="font-size:22px">${esc(t('noBook'))}</p>
-        <button class="btn pri" data-act="add" style="margin-top:12px">${esc(t('addBook'))}</button></section>
-      ${freeCard(12)}
-      <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
+    return `${head()}<section class="card blank"><span class="blankic">${icon.library}</span><p class="serif">${esc(t('noBook'))}</p>
+        <button class="btn pri" data-act="add">${esc(t('addBook'))}</button></section>
+      ${FULL ? freeCard(12) : ''}`;
   }
   const { arr, count } = shown();
-  return `<header class="between" style="align-items:center"><h1 class="h1">${esc(t('library'))}</h1>
-      <label class="sr" for="libsort">${esc(t('sortBy'))}</label>
-      <select id="libsort" class="sortsel" data-change="libSort">${SORTS.map((k) => `<option value="${k}"${S.libSort === k ? ' selected' : ''}>${esc(t('sort_' + k))}</option>`).join('')}</select></header>
+  return `${head(`<label class="sr" for="libsort">${esc(t('sortBy'))}</label>
+      <select id="libsort" class="sortsel" data-change="libSort">${SORTS.map((k) => `<option value="${k}"${S.libSort === k ? ' selected' : ''}>${esc(t('sort_' + k))}</option>`).join('')}</select>`)}
     <div role="search"><input id="libq" type="search" data-input="libSearch" value="${esc(query)}" placeholder="${esc(t('libSearchPh'))}" aria-label="${esc(t('libSearchPh'))}" enterkeyhint="search" autocomplete="off"></div>
-    ${canRecommend(S.books) ? `<button class="linkcard light" data-act="openRecs">${ribbonSvg(22, 30)}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('recT'))}</p>
+    ${FULL && canRecommend(S.books) ? `<button class="linkcard light" data-act="openRecs">${ribbonSvg(22, 30)}<div class="grow"><p class="serif" style="font-size:18px">${esc(t('recT'))}</p>
       <p class="sub">${esc(t(limited() ? 'lockTag' : 'recCardSub'))}</p></div>${icon.chev}</button>` : ''}
-    ${freeCard()}
+    ${FULL ? freeCard() : ''}
     <div class="segscroll" id="libChips" role="group" aria-label="${esc(t('status'))}">${chipsHtml(count)}</div>
-    <div id="libList" aria-live="polite">${bodyHtml(arr)}</div>
-    <button class="fab" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
+    <div id="libList" aria-live="polite">${bodyHtml(arr)}</div>${fab}`;
 }
 
 /** Yazarken yalnız liste ve sayılar yenilenir (arama kutusu yerinde kalır). */
@@ -89,9 +91,10 @@ function refreshList() {
 }
 
 function statusSel(v) {
-  return `<select id="fs">${['reading', 'tbr', 'done', 'dnf'].map((s) => `<option value="${s}"${s === v ? ' selected' : ''}>${esc(t(s))}</option>`).join('')}</select>`;
+  return `<select id="fs" data-change="addStatus">${['reading', 'tbr', 'done', 'dnf'].map((s) => `<option value="${s}"${s === v ? ' selected' : ''}>${esc(t(s))}</option>`).join('')}</select>`;
 }
 
+const hasPage = (status) => status === 'reading' || status === 'dnf';   // okunacak ve bitmiş kitapta kalınan sayfa sorulmaz
 let sameOk = '';   // "Yine de ekle" denmiş kitap (ad|yazar)
 export function sheetAdd(pre = {}) {
   sameOk = '';
@@ -106,9 +109,10 @@ export function sheetAdd(pre = {}) {
       <label class="f" for="fa">${esc(t('author'))}</label><input id="fa" data-draft="add:a" maxlength="500" value="${esc(pre.author)}">
       <div class="grid2"><div><label class="f" for="fp">${esc(t('pages'))}</label><input id="fp" data-draft="add:p" type="number" inputmode="numeric" min="0" value="${esc(pre.pages || '')}"></div>
       <div><label class="f" for="fs">${esc(t('status'))}</label>${statusSel(pre.status || 'reading')}</div></div>
+      ${FULL ? '' : `<div id="fnBox"><label class="f" for="fn">${esc(t('startPage'))}</label><input id="fn" data-draft="add:n" type="number" inputmode="numeric" min="0" placeholder="0"><p id="fnErr" class="err" role="alert"></p></div>`}
       <input type="hidden" id="fi" value="${esc(pre.isbn)}"><input type="hidden" id="fc" value="${esc(pre.cover)}">
       <div id="same"></div>
-      <div class="row" style="margin-top:18px"><button class="btn pri grow" id="addOk">${esc(t('save'))}</button><button type="button" class="btn" data-act="cancelAdd">${esc(t('cancel'))}</button></div>
+      <div class="row" style="margin-top:18px;flex-wrap:nowrap"><button class="btn pri grow" id="addOk">${esc(t('save'))}</button><button type="button" class="btn" data-act="cancelAdd">${esc(t('cancel'))}</button></div>
     </form>
     ${S.onboarded ? `<button class="btn ghost block" data-act="goodreadsGuide" style="margin-top:10px">${esc(t('fromGoodreads'))}</button>` : ''}`);
 }
@@ -132,6 +136,7 @@ register({
   libSort(el) { S.libSort = SORTS.includes(el.value) ? el.value : 'recent'; save(); refreshList(); track('library_sort', { by: S.libSort }); },
   clearSearch() { query = ''; const q = document.getElementById('libq'); if (q) { q.value = ''; q.focus(); } refreshList(); },
   add() { sheetAdd(); },
+  addStatus(el) { const box = document.getElementById('fnBox'); if (box) box.hidden = !hasPage(el.value); },
   cancelAdd() { clearDraft('add:'); closeSheet(); app.render(); },
   closeSheet() { closeSheet(); app.render(); },
   pickResult(el) { sheetAdd({ ...lastResults[+el.dataset.i], status: 'reading' }); },
@@ -162,10 +167,16 @@ register({
       document.getElementById('addOk').textContent = t('addAnyway');
       return;
     }
+    const fn = document.getElementById('fn'), at = fn && hasPage(status) ? checkPage(fn.value, pages, { allowEmpty: true }) : { value: 0 };
+    if (at.error) {
+      document.getElementById('fnErr').textContent = t(at.error, at.vars); fn.setAttribute('aria-invalid', 'true'); fn.focus();
+      return;
+    }
     const nb = newBook({
       id: uid(), title, author, pages, status,
       isbn: document.getElementById('fi').value, cover: document.getElementById('fc').value
     });
+    if (+at.value > 0) { nb.page = +at.value; nb.pageAt = Date.now(); }
     S.books.push(nb);
     if (status === 'reading' && !timerBusy(S.timer)) S.current = nb.id;   // duraklatılmış süre başka kitaba geçmesin
     track('book_added', { via: nb.isbn ? 'search' : 'manual' });

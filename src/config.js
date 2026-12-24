@@ -1,6 +1,13 @@
 // Uygulama genelinde sabitler.
 
 /**
+ * Uygulamanın kapsamı. false (varsayılan): sade sürüm = kitap kaydet, kaldığın sayfayı not et, bak. Şunlar GİZLİ (silinmedi):
+ * ücretsiz kitaplık ve okuyucu, sayaç/seri/hedef, hatırlatma, alıntı ve tarama, istatistik, öneri, paylaşım kartı, Sayfa+ ve reklam.
+ * VITE_FULL=1 hepsini geri açar (gizli bölümlerin denemeleri de bununla koşar: npm run e2e:full).
+ */
+export const FULL = import.meta.env.VITE_FULL === '1';
+
+/**
  * Paylaşım kartlarındaki QR kodun açtığı link (uygulamanın mağaza / indirme sayfası).
  * YER TUTUCU: mağaza linkleri hazır olunca gerçek adresle değiştir. Tek bir link olmalı; iOS/Android
  * yönlendirmesini o sayfa yapsın (QR kodu herkes aynı görür).

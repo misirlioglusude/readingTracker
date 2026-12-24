@@ -1,0 +1,28 @@
+// Çizimler: havada, tek dizi hâlinde duran kitaplar (TASARIM-REHBERI.md 8). Düz renkli zeminin üstünde durur; çerçevesi yoktur.
+const PAPER = '#fff6e8', EDGE = '#e0cbae';
+
+/** Yatık kitap: sırtı solda, sayfa kenarı sağda. */
+const slab = (x, y, w, h, rot, c, band) => `<g transform="translate(${x} ${y}) rotate(${rot} ${w / 2} ${h / 2})">
+  <rect width="${w}" height="${h}" rx="${h * 0.2}" fill="${c}"/><rect x="${h * 0.42}" y="${h * 0.17}" width="${w - h * 0.42 + 1}" height="${h * 0.66}" rx="3" fill="${PAPER}"/>
+  <path d="M${h * 0.5} ${h * 0.38}H${w - 6}M${h * 0.5} ${h * 0.6}H${w - 12}" stroke="${EDGE}" stroke-width="2" stroke-linecap="round"/>
+  <path d="M${h * 0.42} ${h * 0.17}V${h * 0.83}" stroke="#000" stroke-opacity=".18" stroke-width="4"/>
+  ${band ? `<rect x="${w * 0.7}" y="${h * 0.17}" width="13" height="${h * 1.05}" fill="${band}"/>` : ''}</g>`;
+/** Ayakta duran kitap (ön kapak). */
+const front = (x, y, w, h, rot, c, ink) => `<g transform="translate(${x} ${y}) rotate(${rot} ${w / 2} ${h / 2})">
+  <rect x="7" y="6" width="${w}" height="${h - 4}" rx="7" fill="${PAPER}"/><rect width="${w}" height="${h}" rx="8" fill="${c}"/>
+  <path d="M12 0V${h}" stroke="#000" stroke-opacity=".16" stroke-width="5"/>
+  <path d="M28 ${h * 0.2}H${w - 18}M28 ${h * 0.3}H${w - 38}" stroke="${ink}" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="${w * 0.58}" cy="${h * 0.66}" r="${w * 0.2}" fill="${ink}" opacity=".9"/></g>`;
+const bits = (c) => [[34, 96, 20], [262, 52, -30], [22, 236, 40], [280, 214, 12], [58, 330, -18]].map(([x, y, r]) => `<rect x="${x}" y="${y}" width="13" height="9" rx="2" fill="${c}" opacity=".85" transform="rotate(${r} ${x} ${y})"/>`).join('');
+const svg = (body) => `<svg viewBox="0 0 300 360" aria-hidden="true">${body}</svg>`;
+
+/** Havada üst üste kitaplar. @param c beş kapak rengi */
+export const stackArt = (c, bit = PAPER) => svg(`${bits(bit)}${slab(78, 16, 152, 40, -9, c[0])}${slab(52, 84, 196, 46, 5, c[1], c[3])}${slab(72, 156, 164, 38, -4, c[2])}
+  ${slab(44, 220, 212, 50, 3, c[3], c[0])}${slab(66, 300, 178, 42, -2, c[4])}`);
+/** Ayracı sayfa numarasını gösteren tek kitap. */
+export const markArt = (c, bit = PAPER) => svg(`${bits(bit)}${front(66, 26, 170, 244, 7, c[0], c[1])}
+  <g transform="rotate(7 150 150)"><path d="M184 18h34v112l-17-15-17 15z" fill="${c[2]}"/></g>
+  <g transform="rotate(-5 150 310)"><rect x="70" y="284" width="168" height="58" rx="29" fill="${PAPER}"/>
+  <path d="M104 313h46" stroke="${EDGE}" stroke-width="9" stroke-linecap="round"/><circle cx="208" cy="313" r="20" fill="${c[2]}"/><path d="M208 322v-18m-8 8l8-8 8 8" stroke="${PAPER}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`);
+/** Yan yana, farklı yükseklikte süzülen kitaplar. */
+export const rowArt = (c, bit = PAPER) => svg(`${bits(bit)}${front(16, 96, 112, 164, -10, c[0], c[3])}${front(172, 40, 108, 158, 9, c[1], c[4])}${front(94, 156, 124, 182, 2, c[2], c[0])}`);

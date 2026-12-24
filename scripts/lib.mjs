@@ -88,7 +88,7 @@ export async function layoutProblems(page) {
     const W = document.documentElement.clientWidth, out = [];
     for (const el of document.querySelectorAll('#view *, #sheet *')) {
       const r = el.getBoundingClientRect();
-      if (!r.width || getComputedStyle(el).position === 'fixed' || el.closest('.chips:not(.wrap):not(.seg)') || el.closest('.segscroll') || el.closest('.shelf') || el.closest('.slide[aria-hidden=true]')) continue;
+      if (!r.width || getComputedStyle(el).position === 'fixed' || el.closest('.chips:not(.wrap):not(.seg)') || el.closest('.segscroll') || el.closest('.shelf') || el.closest('.strip') || el.closest('.heroes') || el.closest('svg') || el.closest('.slide[aria-hidden=true]')) continue;
       if (r.right > W + 1 || r.left < -1) { out.push('taşma: ' + (el.className && el.className.baseVal === undefined ? el.className : el.tagName)); break; }
     }
     for (const e of document.querySelectorAll('.cover .ct')) if (e.scrollWidth > e.clientWidth + 1) out.push('kapak kesik: ' + e.textContent.slice(0, 20));

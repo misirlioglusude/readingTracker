@@ -27,5 +27,6 @@ export default defineConfig({
   plugins: [csp()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: { outDir: 'dist', target: 'es2020' },
-  test: { environment: 'node' }
+  // Var olan denemeler gizli bölümleri de kapsar; sade sürümünkiler tests/simple.test.js (VITE_FULL'ü kendisi kapatır).
+  test: { environment: 'node', env: { VITE_FULL: '1' } }
 });

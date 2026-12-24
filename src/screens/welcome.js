@@ -9,7 +9,10 @@ import { afterImport } from '../offers.js';
 import { scheduleReminder } from './settings.js';
 import { syncAvailable } from '../sync.js';
 import { setAuthMode } from './account.js';
-import { INTRO_ART } from './introArt.js';
+import { PALETTES, palStyle, fitHeading } from '../lib/palette.js';
+import { FULL } from '../config.js';
+import { stackArt, markArt, rowArt } from './art.js';
+import { viewWidth } from './bookpage.js';
 import './goodreads.js';   // "Goodreads'ten aktar" rehberi (data-act="goodreadsGuide")
 
 
@@ -19,22 +22,30 @@ const TIME_NAMES = ['onbMorning', 'onbNoon', 'onbEvening'];
 const top = (n) => `<div class="onbtop">${n > 1 ? `<button class="iconbtn" data-act="onbBack" aria-label="${esc(t('onbBack'))}">${icon.back}</button>` : ''}
     <div class="ticks" role="img" aria-label="${esc(t('onbStep', { n }))}">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div></div>`;
 
-/* ---------- tanıtım: kaydırarak ya da "Devam" ile geçilen 5 sayfa ---------- */
-const PAGES = INTRO_ART.length, LAST = PAGES - 1;
+/* ---------- tanıtım: her sayfa tam ekran tek renk; kaydırarak ya da "Devam" ile geçilir ---------- */
+const C = Object.fromEntries(Object.entries(PALETTES).map(([k, p]) => [k, p.bg]));
+const INTRO = [
+  ['red', stackArt([C.saffron, C.navy, C.cream, C.teal, C.pink])],
+  ['navy', markArt([C.saffron, C.navy, C.red])],
+  ['green', rowArt([C.saffron, C.red, C.cream, C.navy, C.pink])],
+  ...(FULL ? [['pink', stackArt([C.navy, C.cream, C.red, C.saffron, C.teal])], ['saffron', rowArt([C.navy, C.red, C.teal, C.cream, C.saffron])]] : [])
+];
+const PAGES = INTRO.length, LAST = PAGES - 1;
 let introAt = 0, heading = null;   // görünen sayfa; düğmeyle gidilirken hedef sayfa
 /** Aynı tanıtım açıkken yeniden çizilmez: uygulama öne gelince ilk sayfaya dönmesin. */
 export const introKey = () => S.lang;
 
 export function introView() {
   introAt = 0; heading = null;
-  return `<div class="onb" id="introPage" data-k="${esc(introKey())}">
+  const p = PALETTES[INTRO[0][0]];
+  return `<div class="intro pal" id="introPage" data-k="${esc(introKey())}" data-top="${p.bg}" style="${palStyle(p)}">
     <div class="introtop"><button class="btn ghost" id="introSkip" data-act="introNext" data-mode="signup">${esc(t('introSkip'))}</button></div>
-    <div class="slides">${INTRO_ART.map((art, i) => `<section class="slide" aria-hidden="${i > 0}">${art}
-      <div><h1 class="h1" tabindex="-1">${esc(t(`intro${i + 1}T`))}</h1><p class="mute">${esc(t(`intro${i + 1}B`))}</p>
-      ${i === LAST && syncAvailable() ? `<p class="small" style="font-weight:600;margin-top:8px">${esc(t('lockTag'))}</p>` : ''}</div></section>`).join('')}</div>
-    <div class="dots" role="img" aria-label="${esc(t('introPage', { n: 1, all: PAGES }))}">${INTRO_ART.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-    <div class="onbend"><button class="btn pri block" id="introBtn" data-act="introGo" data-mode="signup">${esc(t('onbNext'))}</button>
-      ${syncAvailable() ? `<button class="btn ghost block" data-act="introNext" data-mode="login">${esc(t('accHave'))}</button>` : ''}</div></div>`;
+    <div class="slides">${INTRO.map(([, art], i) => `<section class="slide" aria-hidden="${i > 0}"><div class="sart">${art}</div>
+      <div><h1 tabindex="-1" style="${fitHeading(t(`intro${i + 1}T`), viewWidth() - 60, 42)}">${esc(t(`intro${i + 1}T`))}</h1><p class="by">${esc(t(`intro${i + 1}B`))}</p>
+      ${FULL && i === LAST && syncAvailable() ? `<p class="small" style="margin-top:8px">${esc(t('lockTag'))}</p>` : ''}</div></section>`).join('')}</div>
+    <div class="introend"><div class="dots" role="img" aria-label="${esc(t('introPage', { n: 1, all: PAGES }))}">${INTRO.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+      <button class="btn pill" id="introBtn" data-act="introGo" data-mode="signup"><span>${esc(t('onbNext'))}</span> ${icon.arrow}</button></div>
+    ${syncAvailable() ? `<button class="btn ghost block" data-act="introNext" data-mode="login">${esc(t('accHave'))}</button>` : ''}</div>`;
 }
 
 function paintIntro(n) {
@@ -44,7 +55,9 @@ function paintIntro(n) {
   [...dots.children].forEach((d, i) => d.classList.toggle('on', i === n));
   dots.setAttribute('aria-label', t('introPage', { n: n + 1, all: PAGES }));
   page.querySelectorAll('.slide').forEach((el, i) => el.setAttribute('aria-hidden', String(i !== n)));
-  btn.textContent = t(n === LAST ? 'introStart' : 'onbNext');
+  const p = PALETTES[INTRO[n][0]];
+  page.setAttribute('style', palStyle(p)); page.dataset.top = p.bg;
+  btn.firstElementChild.textContent = t(n === LAST ? 'introStart' : 'onbNext');
   btn.dataset.act = n === LAST ? 'introNext' : 'introGo';
   $('#introSkip', page).classList.toggle('off', n === LAST);
 }

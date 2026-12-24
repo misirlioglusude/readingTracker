@@ -3,10 +3,10 @@ import { coverFit, coverTitle, softHyphens, wordEm, COVER } from '../src/lib/cov
 import { coverHtml } from '../src/ui.js';
 
 describe('varsayılan kapakta uzun kelime kesilmez', () => {
-  it('kısa başlık: temel boy', () => { expect(coverFit('Ozan')).toEqual({ fs: 7, brk: false }); expect(coverFit('Ozan', 'lg')).toEqual({ fs: 13, brk: false }); });
+  it('kısa başlık: temel boy', () => { expect(coverFit('Ozan')).toEqual({ fs: COVER.sm.base, brk: false }); expect(coverFit('Ozan', 'lg')).toEqual({ fs: COVER.lg.base, brk: false }); });
   it('her başlık ve boyutta: ya en uzun kelime sığar ya da her hecesi sığar (hiçbir şey kesilmez)', () => {
     for (const title of ['Saatleri Ayarlama Enstitüsü', 'Kürk Mantolu Madonna', 'KÜRK MANTOLU MADONNA', 'Şeker Portakalı', 'İstanbul Hatırası', 'Tutunamayanlar']) {
-      for (const size of ['sm', 'lg']) {
+      for (const size of ['sm', 'md', 'lg', 'xl']) {
         const f = coverFit(title, size);
         if (!f.brk) {
           expect(Math.max(...title.split(' ').map(wordEm)) * f.fs, `${title} ${size}`).toBeLessThanOrEqual(COVER[size].avail + 0.01);

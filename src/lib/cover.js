@@ -1,11 +1,10 @@
 // Varsayılan (kâğıt) kapakta kitap adının yazı boyu: en uzun kelime kapağın iç genişliğine sığsın, kesilmesin.
-// Saf; testleri tests/cover.test.js. Harf genişlikleri Newsreader kalın için temkinli (biraz geniş) tahmin.
+// Saf; testleri tests/cover.test.js. Harf genişlikleri Inter 800 (-%3 aralık) için temkinli (biraz geniş) tahmin.
 
 const NARROW = /[iılıjtfr.,:;'’!|()\-\s]/;
 const WIDE = /[mwMWĞÖÜÇŞ@%&]/;
 
-/** Tarayıcıda ölçülen gerçek genişlik / tahmin oranı en çok ~1,16 (büyük harfli başlıklar); güvenlik payıyla 1,2. */
-const SAFETY = 1.2;
+const SAFETY = 1.1;
 
 /** Kelimenin "em" cinsinden yaklaşık genişliği (güvenlik payı dahil). */
 export function wordEm(w) {
@@ -14,12 +13,12 @@ export function wordEm(w) {
 
 function rawEm(w) {
   let em = 0;
-  for (const ch of w) em += NARROW.test(ch) ? 0.32 : WIDE.test(ch) ? 0.86 : ch === ch.toLocaleUpperCase('tr') && ch !== ch.toLocaleLowerCase('tr') ? 0.7 : 0.54;
+  for (const ch of w) em += NARROW.test(ch) ? 0.36 : WIDE.test(ch) ? 0.88 : ch === ch.toLocaleUpperCase('tr') && ch !== ch.toLocaleLowerCase('tr') ? 0.74 : 0.6;
   return em;
 }
 
-// avail: iç genişlik (küçük 27 px, büyük 60 px) eksi küçük boyda piksel yuvarlama payı (tarayıcıda ölçüldü).
-export const COVER = { sm: { avail: 24, base: 7, min: 5 }, lg: { avail: 56, base: 13, min: 9 } };
+// avail: kapağın iç genişliği (styles.css .cover .ct kenar boşlukları) eksi yuvarlama payı.
+export const COVER = { sm: { avail: 31, base: 7, min: 5 }, md: { avail: 62, base: 13, min: 8 }, lg: { avail: 68, base: 14, min: 9 }, xl: { avail: 112, base: 23, min: 14 } };
 
 const VOWEL = /[aeıioöuüâîûAEIİOÖUÜÂÎÛ]/;
 

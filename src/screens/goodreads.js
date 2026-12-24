@@ -6,7 +6,7 @@ import { app, register } from '../app.js';
 import { esc, openSheet, closeSheet, ribbonSvg } from '../ui.js';
 import { detectImportFile, planGoodreadsImport } from '../lib/goodreads.js';
 import { afterImport } from '../offers.js';
-import { GOODREADS_EXPORT_URL } from '../config.js';
+import { GOODREADS_EXPORT_URL, FULL } from '../config.js';
 
 export function openGoodreadsGuide() {
   track('goodreads_guide');
@@ -77,7 +77,7 @@ register({
     if (!S.onboarded) return;   // karşılama sürüyor: yolculuk teklifi son adımdan sonra (welcome.js finish)
     app.go('library');
     // Birden fazla yıllık geçmiş: yolculuk teklifi (en güçlü satış anı), özet kapandıktan sonra.
-    const o = afterImport();
+    const o = FULL && afterImport();
     if (o) setTimeout(() => app.offer(o), 700);
   }
 });

@@ -1,5 +1,6 @@
 // Arayüz metinleri. Yeni metin eklerken iki dile de ekle. {x} yer tutucuları t('key', {x}) ile dolar.
 import { S } from './store.js';
+import { FULL } from './config.js';
 
 const tr = {
   tabs: 'Sekmeler', today: 'Bugün', library: 'Kitaplık', stats: 'İstatistik', settings: 'Ayarlar',
@@ -175,6 +176,13 @@ const tr = {
   readerAr: 'Arapça metni göster', readerNoAr: 'Arapça metni gizle',
   lic_izin: '{from} izniyle yayımlanmıştır.', lic_pd: 'Kamu malı (telif süresi dolmuş)', lic_quranenc: 'Kaynak: QuranEnc.com. Metin değiştirilmeden sunulur.',
   lic_ytc: 'Yorumsuz Türkçe Çeviri (YTC) © 2023-2025 İsmail Serinken ve eBible.org. CC BY-ND 4.0: metin değiştirilmeden sunulur.',
+  // Sade sürüm (screens/home.js, bookpage.js)
+  nowReading: 'Şu an okuyorsun', openBook: 'Kitabı aç', nextUp: 'Sırada', seeAll: 'Tümü', seeLibrary: 'Kitaplığıma git',
+  heroEmptyT: 'Şu an ne okuyorsun?', heroEmptyB: 'Kitabını ekle, kaldığın sayfa hep burada dursun.',
+  ofPages: '/ {n} sayfa', pageWord: 'sayfa', bumps: 'Sayfa ekle', pct: '%{p}', lastNote: 'Son not: {d}', lastNoteRow: 'Son sayfa notu', onPage: 's. {p}',
+  pageSaved: '{p}. sayfa kaydedildi', addPages: 'Toplam sayfa sayısını ekle', startPage: 'Kaldığın sayfa (isteğe bağlı)',
+  fPage: 'sayfadasın', fLeft: 'sayfa kaldı', fPct: 'tamamlandı', addedOn: 'Kitaplığa eklendi', finishedRow: 'Bitirdin',
+  sumLine: '{r} okunuyor · {d} bitti',
 };
 
 const en = {
@@ -351,7 +359,40 @@ const en = {
   readerAr: 'Show Arabic text', readerNoAr: 'Hide Arabic text',
   lic_izin: 'Published with permission from {from}.', lic_pd: 'Public domain', lic_quranenc: 'Source: QuranEnc.com. Presented without changes.',
   lic_ytc: 'Yorumsuz Türkçe Çeviri (YTC) © 2023-2025 İsmail Serinken and eBible.org. CC BY-ND 4.0: presented unchanged.',
+  // Simple version (screens/home.js, bookpage.js)
+  nowReading: 'Now reading', openBook: 'Open book', nextUp: 'Up next', seeAll: 'See all', seeLibrary: 'Go to my library',
+  heroEmptyT: 'What are you reading?', heroEmptyB: 'Add your book and your page will always be here.',
+  ofPages: 'of {n}', pageWord: 'page', bumps: 'Add pages', pct: '{p}%', lastNote: 'Last noted: {d}', lastNoteRow: 'Page last noted', onPage: 'p. {p}',
+  pageSaved: 'Page {p} saved', addPages: 'Add the total page count', startPage: 'Page you’re on (optional)',
+  fPage: 'current page', fLeft: 'pages left', fPct: 'complete', addedOn: 'Added to library', finishedRow: 'Finished',
+  sumLine: '{r} reading · {d} finished',
 };
+
+// Sade sürümde gizli bölümlerden (sayaç, seri, istatistik, alıntı) söz eden metinlerin yerine geçenler.
+if (!FULL) {
+  Object.assign(tr, {
+    today: 'Ana sayfa', theme: 'Görünüm', theme_auto: 'Otomatik', theme_paper: 'Açık', theme_night: 'Koyu',
+    intro1T: 'Kitapların tek yerde', intro1B: 'Okuduğun, okuyacağın ve bitirdiğin kitaplar renkli bir kitaplıkta.',
+    intro2T: 'Kaldığın sayfayı not et', intro2B: 'Okumayı bırakınca sayfanı yaz, kaydet. O kadar.',
+    intro3T: 'Nerede kaldığını hep bil', intro3B: 'Kitabı yeniden eline aldığında hangi sayfada olduğun hazır.',
+    authSignupLead: 'Ücretsiz hesabını oluştur; kitapların yedeklensin, telefon değiştirsen de seninle gelsin.',
+    authGuestNote: 'Kitaplığın hemen hazır. Yedeklemek için istediğin zaman ücretsiz hesap oluşturabilirsin.',
+    accWhy: 'Kitapların şu an yalnız bu telefonda. Ücretsiz hesap oluştur, kitapların ve kaldığın sayfalar yedeklensin.',
+    accSignupLead: 'E-postan ve defterin (kitapların, kaldığın sayfalar ve varsa önceki kayıtların) sunucumuzda saklanır; telefonundaki defter olduğu gibi kalır.',
+    delBookLead: '“{t}”, kaldığın sayfa ve bu kitaba ait bütün notlar silinecek.', delBookFinished: 'Bitirdiğin kitaplardan da çıkar.', delBookDone: 'Kitap silindi'
+  });
+  Object.assign(en, {
+    today: 'Home', theme: 'Appearance', theme_auto: 'Auto', theme_paper: 'Light', theme_night: 'Dark',
+    intro1T: 'All your books in one place', intro1B: 'What you’re reading, what’s next and what you’ve finished, in one colourful library.',
+    intro2T: 'Note the page you’re on', intro2B: 'When you stop reading, type your page and save. That’s it.',
+    intro3T: 'Always know where you left off', intro3B: 'Pick the book up again and your page is waiting.',
+    authSignupLead: 'Create a free account to back up your books and take them with you to a new phone.',
+    authGuestNote: 'Your library is ready right away. Create a free account whenever you want a backup.',
+    accWhy: 'Your books are only on this phone. Create a free account to back up your books and pages.',
+    accSignupLead: 'Your email and notebook (books, pages and any earlier records) are stored on our server; the notebook on your phone stays as it is.',
+    delBookLead: '“{t}”, your page and every note for this book will be deleted.', delBookFinished: 'It will also leave your finished books.', delBookDone: 'Book deleted'
+  });
+}
 
 export const DICT = { tr, en };
 

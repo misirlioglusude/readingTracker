@@ -3,7 +3,9 @@
 import { S, save, reset, track } from '../store.js';
 import { t, fmtDate, locale } from '../i18n.js';
 import { app, register } from '../app.js';
-import { $, esc, icon, ribbonSvg, toast, openSheet, closeSheet, confirmSheet, whileBusy, loaderHtml } from '../ui.js';
+import { PALETTES, palStyle } from '../lib/palette.js';
+import { stackArt } from './art.js';
+import { $, esc, icon, toast, openSheet, closeSheet, confirmSheet, whileBusy, loaderHtml } from '../ui.js';
 import { syncAvailable, syncInfo, syncNow, signIn, signUp, signOut, forgotPassword, resetPassword, changePassword, deleteAccount, socialSignIn, finishSocial, deleteAccountSocial } from '../sync.js';
 import { providers } from '../social.js';
 import { scheduleReminder } from './settings.js';
@@ -103,10 +105,9 @@ export function authView() {
   const main = mode === 'signup' || mode === 'login';
   const form = `<form id="accForm" novalidate>${fields}<p class="err" id="accErr" role="alert"></p>
       ${submitBtn(ok, 'pri')}</form>`;
-  const leadHtml = `<p class="mute">${esc(note || t(S.books.length || !main ? lead : mode === 'signup' ? 'authSignupLead' : 'authLoginLead'))}</p>`;
-  return `<div class="onb" id="authPage" data-k="${esc(authKey())}">
-    ${main ? `<div class="authbrand" aria-hidden="true">${ribbonSvg(18, 24)}<span class="serif">Sayfa</span></div>
-      <div class="authhead"><h1 class="h1" tabindex="-1">${esc(t(mode === 'signup' ? 'authT' : 'authLoginT'))}</h1>${leadHtml}</div>
+  const leadHtml = `<p class="${main ? 'by' : 'mute'}">${esc(note || t(S.books.length || !main ? lead : mode === 'signup' ? 'authSignupLead' : 'authLoginLead'))}</p>`;
+  return `<div class="onb${main ? ' auth' : ''}" id="authPage" data-k="${esc(authKey())}">
+    ${main ? `<div class="authhead pal" style="${palStyle(PALETTES.red)}" data-top="${PALETTES.red.bg}">${stackArt([PALETTES.saffron.bg, PALETTES.navy.bg, PALETTES.cream.bg, PALETTES.teal.bg, PALETTES.pink.bg])}<p class="over">Sayfa</p><h1 class="h1" tabindex="-1">${esc(t(mode === 'signup' ? 'authT' : 'authLoginT'))}</h1>${leadHtml}</div>
       <section class="card authcard"><div class="chips seg two" role="group" aria-label="${esc(t('account'))}">${[['signup', 'accSignup'], ['login', 'accLogin']].map(([m, k]) => `<button class="chip" data-act="accOpen" data-mode="${m}" aria-pressed="${mode === m}">${esc(t(k))}</button>`).join('')}</div>
         ${form}</section>
       <div>${socialHtml()}${mode === 'signup' ? legalHtml() : ''}</div>`

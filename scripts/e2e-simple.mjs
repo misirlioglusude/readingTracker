@@ -1,0 +1,109 @@
+// Sade sürümün uçtan uca denemesi: gerçek tıklama ve yazma, internet KAPALI.
+//   npm run e2e            # sonuç tablosu; bir adım bile başarısızsa çıkış kodu 1 (gizli bölümler: npm run e2e:full)
+import { startServer, launch, openApp, seed } from './lib.mjs';
+
+const results = [];
+const check = (name, ok, info = '') => results.push([ok, name, info]);
+const S = (page) => page.evaluate(async () => JSON.parse(JSON.stringify((await import('/src/store.js')).S)));
+const GR = 'Book Id,Title,Author,ISBN,ISBN13,My Rating,Number of Pages,Date Read,Date Added,Exclusive Shelf\n'
+  + '1,ŞEKER PORTAKALI,José Mauro de Vasconcelos,,,5,200,2025/03/01,2025/01/01,read\n2,İnce Memed,Yaşar Kemal,,,0,436,,2025/01/10,to-read\n';
+
+const server = await startServer(), browser = await launch();
+try { await run(); } catch (e) { check('adım başarısız: ' + e.message.split('\n')[0], false); } finally { await browser.close(); await server.close(); }
+
+async function run() {
+  const { page, ctx, errors } = await openApp(browser, server.url, { width: 390 });
+  const tap = async (sel) => { await page.click(sel); await page.waitForTimeout(420); };   // çift dokunma koruması 350 ms
+  const text = (sel) => page.locator(sel).innerText();
+  const top = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--top'));
+
+  // Tanıtım → giriş → uygulama (kurulum adımı yok)
+  check('tanıtım ilk sayfa kırmızı, saat arkası da', await top() === '#e2402d', await top());
+  await tap('#introBtn'); await page.waitForTimeout(700); await tap('#introBtn'); await page.waitForTimeout(700);
+  check('üçüncü sayfada "Başla"', /Başla/.test(await text('#introBtn')));
+  await tap('#introBtn');
+  check('giriş sayfası', await page.isVisible('#authPage'));
+  await tap('[data-act=accGuest]');
+  check('hesapsız devam: doğrudan ana sayfa', await page.isVisible('.herobox') && (await S(page)).onboarded);
+  check('üç sekme', await page.locator('[data-tab]').count() === 3);
+
+  // Kitap ekle: kaldığı sayfayla
+  await tap('.herobox [data-act=add]');
+  await page.fill('#ft', 'Beyaz Zambaklar Ülkesinde'); await page.fill('#fa', 'Grigoriy Petrov'); await page.fill('#fp', '160'); await page.fill('#fn', '200');
+  await tap('#addOk');
+  check('sayfa sayısından büyük başlangıç reddedilir', /160/.test(await text('#fnErr')));
+  await page.selectOption('#fs', 'tbr');
+  check('okunacak kitapta kalınan sayfa sorulmaz', !(await page.isVisible('#fn')));
+  await page.selectOption('#fs', 'reading'); await page.fill('#fn', '54'); await tap('#addOk');
+  let s = await S(page);
+  check('kitap 54. sayfayla eklendi', s.books.length === 1 && s.books[0].page === 54 && !!s.books[0].pal);
+
+  // Sayfa notu
+  await page.click('#pg_home'); await page.keyboard.type('33');
+  check('dokunup yazınca eski sayının yerine geçer', await page.inputValue('#pg_home') === '33');
+  await page.fill('#pg_home', '70'); await page.press('#pg_home', 'Enter'); await page.waitForTimeout(200);
+  check('Enter ile kaydedilir', (await S(page)).books[0].page === 70);
+  await tap('[data-act=bumpPage][data-n="10"]'); await tap('#pf_home .send');
+  check('+10 ve Kaydet', (await S(page)).books[0].page === 80);
+  await tap('[data-act=toastAct]');
+  check('Geri al', (await S(page)).books[0].page === 70 && await page.inputValue('#pg_home') === '70');
+  await page.fill('#pg_home', '999'); await tap('#pf_home .send');
+  check('kitaptan büyük sayfa: hata, kayıt yok', (await S(page)).books[0].page === 70 && /160/.test(await text('#pe_home')));
+  await page.reload(); await page.waitForSelector('#pg_home');
+  check('kapat-aç: sayfa duruyor', await page.inputValue('#pg_home') === '70');
+
+  // İkinci kitap ve kaydırma
+  await tap('.htop [data-act=add]'); await page.fill('#ft', 'Huzur'); await page.fill('#fp', '300'); await tap('#addOk');
+  s = await S(page);
+  check('iki kitap iki ayrı renk', s.books[0].pal !== s.books[1].pal);
+  await page.evaluate(() => { const h = document.getElementById('heroes'); h.scrollTo({ left: h.clientWidth }); }); await page.waitForTimeout(500);
+  check('kaydırınca kutu o kitaba geçer', await page.inputValue('#pg_home') === '70' && (await S(page)).current === s.books[0].id);
+
+  // Kitap sayfası
+  await tap(`.hero[data-id="${s.books[0].id}"] [data-act=openBook]`);
+  check('kitap sayfası açılır', await page.isVisible('#pf_book'));
+  await page.fill('#pg_book', '160'); await tap('#pf_book .send');
+  check('son sayfa: bitti, paylaşım kartı açılmaz', (await S(page)).books[0].status === 'done' && await page.isVisible('#bookPanel') && !(await page.isVisible('#pf_book')));
+  await tap('[data-act=toastAct]');
+  check('yanlışlıkla bitirme geri alınır', (await S(page)).books[0].status === 'reading' && await page.inputValue('#pg_book') === '70');
+  await tap('[data-act=rate][data-n="4"]');
+  await tap('.bbar [data-act=editBookInfo]'); await page.fill('#bp', '180'); await tap('#bi .pri');
+  s = await S(page);
+  check('puan ve bilgi düzenleme', s.books[0].rating === 4 && s.books[0].pages === 180);
+  await tap('.bbar [data-act=closeSheet]');
+
+  // Kitaplık
+  await tap('[data-tab=library]');
+  check('kitaplıkta iki karo, gizli bölüm yok', await page.locator('.tile').count() === 2 && await page.locator('[data-act=openFree], [data-act=openRecs]').count() === 0);
+  await page.fill('#libq', 'huz'); await page.waitForTimeout(100);
+  check('arama', await page.locator('.tile').count() === 1);
+  await tap('.tile'); await tap('[data-act=delBook]');
+  check('silme onayı seri / alıntıdan söz etmez', !/seri|alıntı|oturum/.test(await text('#sheet')));
+  await tap('[data-act=confirmYes]');
+  check('kitap silindi', (await S(page)).books.length === 1);
+
+  // Ayarlar
+  await tap('[data-tab=settings]');
+  check('Sayfa+, hedef ve hatırlatma yok', await page.locator('[data-act=plusFromSettings], #gm, #remSw, [data-act=restore]').count() === 0);
+  await tap('[data-act=theme][data-th=night]');
+  check('koyu görünüm', await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(23, 17, 13)');
+  await tap('[data-act=lang][data-l=en]'); check('İngilizce', (await text('#view h1')) === 'Settings');
+  await tap('[data-act=lang][data-l=tr]');
+  await tap('.quick[data-act=goodreadsGuide]');
+  await page.setInputFiles('#grFile', { name: 'g.csv', mimeType: 'text/csv', buffer: Buffer.from(GR) }); await page.waitForSelector('[data-act=goodreadsDone]'); await tap('[data-act=goodreadsDone]'); await page.waitForTimeout(900);
+  check('Goodreads aktarımı, ardından teklif çıkmaz', (await S(page)).books.length === 3 && !(await page.evaluate(() => document.getElementById('sheet').classList.contains('on'))));
+  check('JS hatası yok', !errors.length, errors.join(' | '));
+  await ctx.close();
+
+  // Eski kullanıcı: önceki kayıtlar durur, çalışan sayaç ve hatırlatma rahatsız etmez
+  const old = seed({ timer: { bookId: 'b1', startedAt: Date.now() - 6e5, accum: 0, running: true, firstStartedAt: Date.now() - 6e5 }, theme: 'sage', offers: { lastShownAt: 0, shown: {}, dismissed: {} } });
+  const o = await openApp(browser, server.url, { width: 360, state: old }); await o.page.waitForTimeout(1600);
+  const s2 = await S(o.page);
+  check('eski defter: oturum ve alıntılar duruyor, teklif yok', s2.sessions.length === old.sessions.length && s2.books[0].quotes.length === 3 && s2.timer.running && !(await o.page.evaluate(() => document.getElementById('sheet').classList.contains('on'))));
+  check('eski Sayfa+ teması otomatiğe döner', ['paper', 'night'].includes(await o.page.evaluate(() => document.documentElement.dataset.theme)));
+  check('eski kayıtta JS hatası yok', !o.errors.length, o.errors.join(' | '));
+}
+for (const [ok, name, info] of results) console.log(`${ok ? '✓' : '✗'} ${name}${!ok && info ? '  → ' + info : ''}`);
+const bad = results.filter(([ok]) => !ok).length;
+console.log(bad ? `${bad} adım BAŞARISIZ` : `${results.length} adımın hepsi geçti`);
+process.exitCode = bad ? 1 : 0;

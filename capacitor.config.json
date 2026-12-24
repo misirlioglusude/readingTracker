@@ -4,7 +4,7 @@
   "webDir": "dist",
   "plugins": {
     "LocalNotifications": {
-      "iconColor": "#C2412F",
+      "iconColor": "#F97316",
       "smallIcon": "ic_stat_sayfa"
     },
     "SocialLogin": {
@@ -17,5 +17,5 @@
       "logLevel": 1
     }
   },
-  "backgroundColor": "#F4EDE1"
+  "backgroundColor": "#FBF7F2"
 }

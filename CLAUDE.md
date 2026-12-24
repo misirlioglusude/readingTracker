@@ -3,6 +3,17 @@
 Türkçe öncelikli, sakin, alışkanlık odaklı okuma uygulaması. Vanilla JS + Vite, Capacitor ile iOS/Android.
 Sahibi: Sude. Arayüz dili Türkçe; kod yorumları Türkçe.
 
+## ŞU ANKİ KAPSAM: sade sürüm (karar 24.12.2026, Mirza)
+Uygulama şimdilik yalnız **kitap kaydet → kaldığın sayfayı not et → bak**. `src/config.js` `FULL` (`VITE_FULL=1`) kapalıyken GİZLİ, silinmedi:
+ücretsiz kitaplık ve okuyucu, sayaç/seri/hedef, hatırlatma, alıntı ve tarama, istatistik, öneri, paylaşım kartı, Sayfa+ ve reklam. Aşağıdaki bu
+bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü silme; yeni kodu `FULL`'e göre ayır.
+- Sade ekranlar: `screens/home.js` (ana sayfa), `screens/bookpage.js` (kitap sayfası + "Kaçıncı sayfadasın?" kutusu `pageForm`), `settings.js` `simpleView`.
+  Kitaplık, kitap ekleme, tanıtım, giriş iki sürümde ortak. Kurulum adımları (hedef/hatırlatma) sade sürümde atlanır (`access.js`).
+- Sayfa kaydı oturum açmaz: `b.page` + `b.pageAt`; bildirimde "Geri al" (bitirme dahil). Kitap rengi `b.pal` kalıcıdır (`lib/palette.js paintBooks`), eşitlenir.
+- Gizli bölümlerden söz eden metinlerin sade karşılığı `i18n.js` sonundaki `if (!FULL)` bloğunda.
+- Tasarımın kaynağı **`TASARIM-REHBERI.md`**: sakin zemin, renkli kartlar, turuncu yalnız eylem, turuncu üstüne koyu yazı. Çizimler `screens/art.js`.
+- Ekranın üstündeki renkli alana `data-top="#renk"` ver: saatin arkası ve simge rengi ona uyar (`main.js syncTop`, `themes.js paintTop`).
+
 ## Komutlar
 - `npm run dev` → tarayıcıda geliştirme (http://localhost:5173). Geliştirmede Ayarlar'ın altında "Sayfa+ aç/kapat" var.
 - `npm test` → vitest (lib/, premium, teklif kuralları)
@@ -14,7 +25,7 @@ Sahibi: Sude. Arayüz dili Türkçe; kod yorumları Türkçe.
 
 ## Betikler (Playwright, yalnız Chromium)
 İlk kurulumda bir kez: `npx playwright install chromium` (tarayıcı kullanıcı önbelleğine iner, repoya girmez).
-- `npm run e2e` → uçtan uca deneme (`scripts/e2e.mjs`): internet KAPALI, gerçek tıklama/yazma/klavye/dosya seçimi;
+- `npm run e2e` → sade sürümün uçtan uca denemesi (`scripts/e2e-simple.mjs`). `npm run e2e:full` → gizli bölümler dahil (`scripts/e2e.mjs`): internet KAPALI, gerçek tıklama/yazma/klavye/dosya seçimi;
   tanıtım, giriş sayfası, hesapsız sınır, sayaç (kapat-aç, duraklat, çift kaydet, unutulan sayaç), alıntı, Goodreads, takvim,
   bozuk kayıt. Bir adım bile başarısızsa çıkış kodu 1.
 - `node scripts/catalog/build.mjs [kimlik…]` → ücretsiz kitaplığı derler (`public/books/<id>.book` gzip'li JSON + `index.json`); kaynaklar `.catalog-cache/`'e iner
@@ -25,7 +36,7 @@ Sahibi: Sude. Arayüz dili Türkçe; kod yorumları Türkçe.
   (PDF: pdfjs-dist, yalnız derlemede; taranmış PDF'te metin yoksa hata verir, metin tanıma yok).
 - `node scripts/catalog/pg-pick.mjs [adet]` → Gutenberg'in en çok indirilenlerinden uygun İngilizce kitapları `scripts/catalog/pg-auto.json`'a seçer
   (herkes ≤1955 ölmüş, ölüm yılı bilinmeyen yok, cilt/bütün eserler/başvuru kitabı yok; `BLOCK` elle çıkarılanlar). Girdi `.catalog-cache/pgmeta/`.
-- `npm run shots -- --out screenshots/tur4` → her ekran × 360/390 px × açık/gece × TR/EN (`scripts/shots.mjs`),
+- `npm run shots -- --out screenshots/tur4` (gizli bölümler için başına `VITE_FULL=1`) → her ekran × 360/390 px × açık/gece × TR/EN (`scripts/shots.mjs`),
   çentik taklidiyle; yatay taşma, kesik kapak başlığı, çakışan dokunma alanı ve JS hatası varsa çıkış kodu 1.
   Seçenekler: `--only today,book --lang tr --width 360 --theme night`. Yeni ekran eklerken `SC` listesine senaryo ekle.
   Görüntüler `screenshots/` altına (git'e girmez); `index.html` hepsini yan yana gösterir.
@@ -154,8 +165,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   sayfasında "Bitti" aynı sayfada kalır, kutlama kartı oradaki "Kart olarak paylaş" düğmesiyle açılır (sayaçtan bitince kendiliğinden).
 - Bekleme: 300 ms'yi aşabilen her işte `loaderHtml(metin)` (sayfaları çevrilen defter) ya da düğmede `whileBusy(btn, iş)`. "…" yazma.
   Açılışta `index.html` `#boot` görünür, `boot()` kaldırır. iOS açılış görseli `Splash.imageset` (açık/koyu) aynı zeminde.
-- Alt menü yüzen cam (`.nav`): yeri `--nav-b` / `--nav-h`; altına sabitlenen öğeler `--above-nav` kullanır. `renderNav` düğmeleri
-  yeniden çizmez (damla kayabilsin). Altından koyu kart geçerken yazı okunmalı; saydamlığı artırmadan önce bunu dene.
+- Alt menü yüzen, opak hap (`.nav`): açık sekme turuncu ve yazılı, diğerleri yalnız ikon. Yeri `--nav-b` / `--nav-h`; altına sabitlenen öğeler `--above-nav` kullanır. `renderNav` düğmeleri yeniden çizmez (geçiş görünsün).
 - Süre her yerde saat + dakika (`fmtDuration`: "7 sa 12 dk"); ondalık saat ("7,2 sa") yazma. Ay farkı sözle: "2 sa 48 dk daha fazla".
 - **Tarama** (`src/scan.js`): sayfa ve kitap barkodu ikisi de telefonun "Fotoğraf çek / Galeriden seç" penceresiyle (`source: 'PROMPT'`);
   yalnız kamera açma (simülatörde ve izin yokken tarama hiç çalışmıyordu). Barkod fotoğraftan okunur (`readBarcodesFromImage`, EAN-13).
@@ -176,11 +186,10 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
   hesaba sessizce bağlama, şifre sorulur (`link`). Şifresiz hesap olabilir: `S.sync.methods`. Düğme renkleri marka kuralıdır, temaya boyama.
   Eklentinin Facebook/Twitter parçaları `capacitor.config.json`'da kapalı; açma (gizlilik metni).
 - İnternet yalnız hesap eşitleme (açıksa), kitap arama/kapak/öneri (Google Books, Open Library), satın alma ve ücretsizde reklam (AdMob) için. Yazı tipleri pakette (`@fontsource-variable`).
-- Tasarım: "Defter" dili (`src/styles.css` başı). Renkler tema değişkenleriyle; yeni renk sabit yazma.
-  Köşe: `--r-box` (kart/kutu) ve `--r-ctl` (buton/alan), başka ölçü ekleme. Seçili öğe ve koyu buton `--sel/--on-sel`
-  (koyu temalarda açık renge döner; koyu üstüne koyu kullanma). Kitap kapağı yoksa kâğıt kapak (`coverHtml`).
-  Satır kırpan kutularda (`line-clamp`, `.one`) üstte pay bırak: İ/Ö/Ü noktaları kesilmesin. `.empty` boş durum
-  metnidir, başka amaçla sınıf adı olarak kullanma. Koyu temalarda fosfor şeridi tam satır (Türkçe noktalar).
+- Tasarım: `TASARIM-REHBERI.md` (`src/styles.css` başı). Renkler tema değişkenleriyle, kitap renkleri `.pal` ile; başka sabit renk yazma. Turuncu metin `--accent-text`,
+  hata/silme `--danger`. Köşe: `--r-box` (kart), `--r-ctl` (alan), düğme ve etiket tam hap. Başlık Inter 800, gövde Nunito Sans (600; kalın 900).
+  Seçili öğe `--sel/--on-sel` (koyu temada açık renge döner). Kapak resmi yoksa kitabın renginde düz kapak (`coverHtml`).
+  Satır kırpan kutularda (`line-clamp`, `.one`) üstte pay bırak: İ/Ö/Ü noktaları kesilmesin. `.empty` boş durum metnidir.
 - Metin: ekran dosyalarında `S.lang === 'tr' ? 'x' : 'y'` yazma, her metin `i18n.js`'te (testi var). İngilizcede sayılı
   isim tekil/çoğul: `{n} {n:book|books}` (t() çözer; "1 books" kalıbını yakalayan test var). Seri/teklif dili
   suçlayıcı ya da kaygılandırıcı olmaz ("bozulur", "bitiyor" yok; bir sonraki küçük adımı söyler).

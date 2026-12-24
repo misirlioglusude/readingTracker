@@ -2,7 +2,8 @@
 // Her görüntüde: yatay taşma, kesilen kapak başlığı, çakışan dokunma alanı, JS hatası denetlenir (varsa çıkış kodu 1).
 //
 //   npm run shots -- --out screenshots/tur4                 # hepsi (tr+en, 360+390, açık+gece)
-//   npm run shots -- --only today,book --lang tr --width 360
+//   npm run shots -- --only home,book --lang tr --width 360
+//   VITE_FULL=1 npm run shots                               # gizli bölümler dahil eski ekran listesi
 //
 // Çıktı: <out>/<dil>/<ekran>-<genişlik>-<tema>.png ve <out>/index.html (hepsini yan yana görmek için).
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -136,6 +137,25 @@ const SC = {
   goodreads: { state: (l) => seed({}, l), act: async (p) => { await appCall(p, 'app.openAdd()'); await p.click('[data-act=goodreadsGuide]'); await wait(p); }, sheet: true }
 };
 
+/** Sade sürümün ekranları (varsayılan). Ortak olanlar yukarıdaki listeden alınır. */
+const few = (l) => { const s = seed({}, l); s.books.push(...[['Beyaz Zambaklar Ülkesinde', 'Grigoriy Petrov', 'reading', 54, 160], ['Puslu Kıtalar Atlası', 'İhsan Oktay Anar', 'tbr', 0, 238], ['Şeker Portakalı', 'José Mauro de Vasconcelos', 'tbr', 0, 200]].map(([title, author, status, page, pages], i) => ({ id: 'f' + i, title, author, status, page, pages, pageAt: page ? now() : 0, added: now() - i * 1e6, rating: 0, finished: null, quotes: [], isbn: '', cover: '' }))); return s; };
+const one = (l) => { const s = few(l); s.books = s.books.slice(-3); s.current = 'f0'; return s; };
+const pick = (...names) => Object.fromEntries(names.map((n) => [n, SC[n]]));
+const SIMPLE = {
+  ...pick('intro', 'intro2', 'intro3', 'auth_signup', 'auth_login_error', 'auth_reset', 'auth_social'),
+  home: { state: few }, home_one: { state: one },
+  home_empty: { state: (l) => seed({ books: [], sessions: [], current: null }, l) },
+  home_noreading: { state: (l) => { const s = seed({}, l); s.books = s.books.filter((b) => b.status !== 'reading'); return s; } },
+  home_error: { state: one, act: async (p) => { await p.fill('#pg_home', '999'); await p.click('#pf_home .send'); await wait(p); } },
+  home_saved: { state: one, fixedH: 800, act: async (p) => { await p.click('[data-act=bumpPage]'); await p.click('#pf_home .send'); await wait(p, 400); } },
+  library: { state: few, act: go('library') },
+  ...pick('library_all', 'library_empty', 'lib_search', 'lib_nomatch', 'covers'),
+  covers_home: { state: coversState }, covers_lg: SC.covers_lg,
+  book: { state: few, act: openBook('f0'), sheet: true },
+  ...pick('book_done', 'book_edit', 'book_delete', 'book_delete_done', 'add', 'add_same', 'goodreads', 'settings', 'account_signup', 'account_signed', 'account_delete', 'account_logout', 'privacy')
+};
+const LIST = process.env.VITE_FULL === '1' ? SC : SIMPLE;
+
 const server = await startServer();
 const browser = await launch();
 const problems = [];
@@ -144,7 +164,7 @@ const index = [];
 try {
   for (const lang of LANGS) {
     mkdirSync(join(OUT, lang), { recursive: true });
-    for (const [name, sc] of Object.entries(SC)) {
+    for (const [name, sc] of Object.entries(LIST)) {
       if (ONLY && !ONLY.includes(name)) continue;
       const row = [];
       for (const w of WIDTHS) for (const theme of THEMES) {

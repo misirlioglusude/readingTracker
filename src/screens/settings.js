@@ -13,8 +13,30 @@ import { checkCount } from '../lib/validate.js';
 import { reminderTimes, REMIND_DAYS } from '../lib/remind.js';
 import { byDay } from '../lib/stats.js';
 import { dkey } from '../lib/dates.js';
+import { PALETTES, palStyle } from '../lib/palette.js';
+import { stackArt } from './art.js';
+import { FULL } from '../config.js';
+
+/** Sade sürüm: renkli özet, iki kısayol, dil + görünüm, hesap. */
+function simpleView() {
+  const n = (s) => S.books.filter((b) => b.status === s).length, p = PALETTES.navy;
+  const seg = (label, act, key, items, cur) => `<div class="setrow"><b>${esc(label)}</b><div class="chips seg n${items.length}" role="group" aria-label="${esc(label)}">${items.map(([k, l]) => `<button class="chip" data-act="${act}" data-${key}="${k}"${key === 'l' ? ` lang="${k}"` : ''} aria-pressed="${cur === k}">${esc(l)}</button>`).join('')}</div></div>`;
+  const quick = (pal, act, ic, label) => `<button class="quick pal" data-act="${act}" style="${palStyle(pal)}">${ic}<span>${esc(label)}</span></button>`;
+  return `<h1 class="h1">${esc(t('settings'))}</h1>
+    <section class="sumcard pal" style="${palStyle(p)}"><div><p class="over">${esc(t('library'))}</p><p class="serif big">${esc(t('nBooks', { n: S.books.length }))}</p>
+      <p class="by">${esc(t('sumLine', { r: n('reading'), d: n('done') }))}</p></div>${stackArt([PALETTES.saffron.bg, PALETTES.red.bg, PALETTES.cream.bg, PALETTES.teal.bg, PALETTES.pink.bg])}</section>
+    <div class="grid2">${quick(PALETTES.pink, 'add', icon.plus, t('addBook'))}${quick(PALETTES.saffron, 'goodreadsGuide', icon.library, t('welcomeGoodreads'))}</div>
+    <section class="card setcard">
+      ${seg(t('lang'), 'lang', 'l', [['tr', 'Türkçe'], ['en', 'English']], S.lang)}
+      ${seg(t('theme'), 'theme', 'th', THEMES.filter((x) => x.free).map((x) => [x.id, t('theme_' + x.id)]), ['paper', 'night'].includes(S.theme) ? S.theme : 'auto')}
+    </section>
+    ${accountCard()}
+    ${legalLinks()}
+    <p class="mute small" style="text-align:center">Sayfa ${esc(__APP_VERSION__)}</p>`;
+}
 
 export function view() {
+  if (!FULL) return simpleView();
   const plus = isPremium();
   const manage = manageUrl();
   const theme = (id) => t('theme_' + id);
@@ -63,6 +85,9 @@ export function view() {
 let run = 0;
 /** Okuma kaydı değişince: hedef tamamsa bugünkü hatırlatma kalkar, geri alındıysa yeniden kurulur. */
 export const refreshReminder = () => { if (S.remind.on) scheduleReminder({ quiet: true }); };
+const reminderIds = () => ({ notifications: Array.from({ length: REMIND_DAYS }, (_, i) => ({ id: i + 1 })) });
+/** Sade sürümde hatırlatma yok: daha önce kurulmuş olanlar gelmesin. Tercih (S.remind) olduğu gibi kalır. */
+export function cancelReminders() { const LN = LocalNotifications(); if (LN && S.remind.on) LN.cancel(reminderIds()).catch(() => {}); }
 export async function scheduleReminder({ quiet = false } = {}) {
   const LN = LocalNotifications();
   if (!LN) {
@@ -78,7 +103,7 @@ export async function scheduleReminder({ quiet = false } = {}) {
       if (p.display !== 'granted') { S.remind.on = false; save(); app.render(); if (!quiet) toast(t('remDenied')); }
     }
     if (me !== run) return;   // daha yeni bir çağrı var (ör. saat iki kez değişti)
-    try { await LN.cancel({ notifications: Array.from({ length: REMIND_DAYS }, (_, i) => ({ id: i + 1 })) }); } catch (e) { /* kurulu değil */ }
+    try { await LN.cancel(reminderIds()); } catch (e) { /* kurulu değil */ }
     if (!S.remind.on || me !== run) return;
     const today = (byDay(S.sessions)[dkey(new Date())] || { min: 0 }).min;
     await LN.schedule({ notifications: reminderTimes(S.remind.time, { skipToday: today >= S.goalMin }).map((at, i) => ({
@@ -103,7 +128,7 @@ function setGoal(el, key, max) {
 
 register({
   plusFromSettings() { app.openPaywall('settings'); },
-  lang(el) { S.lang = el.dataset.l; save(); app.render(); if (S.remind.on) scheduleReminder({ quiet: true }); },
+  lang(el) { S.lang = el.dataset.l; save(); app.render(); if (FULL && S.remind.on) scheduleReminder({ quiet: true }); },
   goal(el) { if (setGoal(el, 'goalMin', 600)) refreshReminder(); },
   yearGoal(el) { setGoal(el, 'yearGoal', 1000); },
   remindTime(el) { S.remind.time = el.value || '21:30'; save(); if (S.remind.on) scheduleReminder(); },
