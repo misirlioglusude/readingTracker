@@ -4,7 +4,7 @@
  * @returns {'pull'|'reader'|'reading'|'sheet'|'introPrev'|'authLogin'|'toIntro'|'toAuth'|'setupPrev'|'today'|'minimize'}
  */
 export function backStep({ pull = false, reader, reading = false, sheet, stage, introPage = 0, authMode = 'login', onboarded, guest, accounts, onbStep = 1, tab = 'today' }) {
-  if (pull) return 'pull';   // kitap raftan çekiliyor (src/pull.js): rafa döner
+  if (pull) return 'pull';   // kitap ya da fincan raftan alınıyor (src/pull.js, src/mug.js): rafa döner
   if (reader) return 'reader';   // gizlilik / koşullar metni, pencerenin de üstünde
   if (reading) return 'reading';   // ücretsiz kitaplıktaki kitap (screens/read.js)
   if (sheet) return 'sheet';

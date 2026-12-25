@@ -98,6 +98,15 @@ async function run() {
   // Kitaplık
   await tap('[data-tab=library]');
   check('rafta iki kitap, gizli bölüm yok', await page.locator('.bk').count() === 2 && await page.locator('[data-act=openFree], [data-act=openRecs]').count() === 0);
+  const smoke = () => page.evaluate(() => [...document.querySelectorAll('.mug .s1, .mug .s2')].filter((e) => getComputedStyle(e).opacity === '1').length);
+  const cups = [await smoke()];
+  for (let i = 0; i < 3; i++) { await page.click('.mug'); await page.waitForTimeout(i < 2 ? 3000 : 2300); cups.push(await smoke()); }
+  check('kahve: iki yudumda biter, üçüncü dokunuşta dolar', cups.join() === '2,1,0,2', cups.join());
+  const view = () => page.evaluate(() => [document.querySelectorAll('.sipview').length, document.querySelector('.mug').style.opacity].join());
+  await page.click('.mug'); await page.waitForTimeout(500); const seen = await view();
+  await page.evaluate(async () => (await import('/src/back.js')).goBack());
+  check('fincan yaklaşır; geri tuşu rafına döndürür, sekme değişmez', seen === '1,0' && await view() === '0,' && await page.isVisible('#libq'), seen + ' → ' + await view());
+  check('kahveye dokunmak pencere açmaz', !(await page.evaluate(() => document.getElementById('sheet').classList.contains('on'))));
   await page.fill('#libq', 'huz'); await page.waitForTimeout(100);
   check('arama', await page.locator('.bk').count() === 1);
   const pull = () => page.evaluate(() => [document.querySelectorAll('.pull').length, document.getElementById('sheet').classList.contains('on')].join());

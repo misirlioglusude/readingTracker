@@ -14,6 +14,8 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
   Kitaplık raf (`listHtml`: okunan kapağı öne, diğeri sırt; ölçüler `lib/shelf.js`, saf ve testli), kitap sayfasında damgalı okuma kartı.
 - **Raftan kitap alma** (`src/pull.js`, 25.12.2026): Kitaplık'ta `.bk`'ye dokununca kitap raftan çekilir, kapağını döner, sayfaları açılır,
   sonra kitap sayfası gelir (~1 sn; yalnız raftan, ana sayfada yok). Beklemeden dokunmak hemen açar, geri tuşu rafa döndürür (`backStep` `pull`), "hareketi azalt"ta doğrudan açılır.
+- **Kahve fincanı** (`src/mug.js`, 25.12.2026): raftaki fincana dokununca fincan ekrana yaklaşır, eğilir, içi görünür ve kahve azalır (içen kullanıcının gözünden; çizim açıdan hesaplanır, `lib/cup.js`, saf ve testli); iki yudumda biter, üçüncü dokunuşta cezveyle dolar. Yalnız süs:
+  kayıt tutmaz, uyarı/yazı çıkarmaz (karar, Mirza: "fal" gibi bir işlev istenmedi, yalnız animasyon).
 - Kart kaydı `b.log = [{p, at}]` (`addNote`: gün başına tek satır, en çok 60; eşitlenir). Sayfayı yazan yeni yer hem `pageAt` hem `log` yazsın; okurken `noteLog(b)` kullan.
 - Sayfa kaydı oturum açmaz: `b.page` + `b.pageAt`; bildirimde "Geri al" (bitirme dahil). Kitap rengi `b.pal` kalıcıdır (`lib/palette.js paintBooks`), eşitlenir.
 - **Ana ekran widget'ı** (25.12.2026): okunan kitap + kaldığın sayfa. Bilgi `lib/widget.js` (saf, testli) → `src/widget.js` → yerel `BookWidget` eklentisi; çizim iOS

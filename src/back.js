@@ -9,12 +9,13 @@ import { readingOpen, closeReading } from './screens/read.js';
 import { syncAvailable } from './sync.js';
 import { backStep, EDGE, swipeable, swipeDone } from './lib/back.js';
 import { pulling, cancelPull } from './pull.js';
+import { sipping, cancelSip } from './mug.js';
 import { introPage, introTo } from './screens/welcome.js';
 import { authMode, setAuthMode } from './screens/account.js';
 
 const redraw = () => { save(); app.render(); window.scrollTo(0, 0); };
 const STEPS = {
-  pull() { cancelPull(); },
+  pull() { cancelPull(); cancelSip(); },
   reader() { closeReader(); },
   reading() { closeReading(); },
   // Onay penceresinde geri = Vazgeç (kitap silmede kitap sayfasına döner); diğerlerinde perdeye dokunmakla aynı.
@@ -28,7 +29,7 @@ const STEPS = {
   minimize() { const a = App(); if (a && a.minimizeApp) a.minimizeApp().catch(() => {}); }
 };
 
-const nextStep = () => backStep({ pull: pulling(), reader: readerOpen(), reading: readingOpen(), sheet: sheetOpen(), stage: stage(), introPage: introPage(), authMode: authMode(),
+const nextStep = () => backStep({ pull: pulling() || sipping(), reader: readerOpen(), reading: readingOpen(), sheet: sheetOpen(), stage: stage(), introPage: introPage(), authMode: authMode(),
   onboarded: S.onboarded, guest: S.guest, accounts: syncAvailable(), onbStep: S.onbStep, tab: app.tab });
 
 export function goBack() {
