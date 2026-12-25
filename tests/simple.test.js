@@ -5,6 +5,7 @@ import { S, reset } from '../src/store.js';
 import { FULL } from '../src/config.js';
 import { app, actions } from '../src/app.js';
 import { stage } from '../src/access.js';
+import { pickCurrent } from '../src/lib/widget.js';
 import * as home from '../src/screens/home.js';
 import * as library from '../src/screens/library.js';
 import { bookPageHtml } from '../src/screens/bookpage.js';
@@ -39,7 +40,7 @@ describe('sade sürüm', () => {
   });
   it('okunan kitap yoksa ekleme çağrısı; seçili kitap bitince sıradaki okunan seçilir', () => {
     expect(home.view()).toContain('data-act="add"');
-    expect(home.pickCurrent([mk({ status: 'done' }), mk({ id: 'a', added: 2 }), mk({ id: 'b', added: 1, pageAt: 9 })], 'k')).toBe('b');
+    expect(pickCurrent([mk({ status: 'done' }), mk({ id: 'a', added: 2 }), mk({ id: 'b', added: 1, pageAt: 9 })], 'k')).toBe('b');
   });
   it('üst alanda en çok 8 kitap, seçili kitap hep içinde', () => {
     const many = Array.from({ length: 12 }, (_, i) => mk({ id: 'b' + i, added: i }));

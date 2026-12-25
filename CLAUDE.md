@@ -14,6 +14,10 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
   Kitaplık raf (`listHtml`: okunan kapağı öne, diğeri sırt; ölçüler `lib/shelf.js`, saf ve testli), kitap sayfasında damgalı okuma kartı.
 - Kart kaydı `b.log = [{p, at}]` (`addNote`: gün başına tek satır, en çok 60; eşitlenir). Sayfayı yazan yeni yer hem `pageAt` hem `log` yazsın; okurken `noteLog(b)` kullan.
 - Sayfa kaydı oturum açmaz: `b.page` + `b.pageAt`; bildirimde "Geri al" (bitirme dahil). Kitap rengi `b.pal` kalıcıdır (`lib/palette.js paintBooks`), eşitlenir.
+- **Ana ekran widget'ı** (25.12.2026): okunan kitap + kaldığın sayfa. Bilgi `lib/widget.js` (saf, testli) → `src/widget.js` → yerel `BookWidget` eklentisi; çizim iOS
+  `ios/App/BookWidget/BookWidget.swift` (küçük, geniş, kilit ekranı; App Group `group.com.sayfadefteri.app`), Android `BookWidgetProvider.java` (dar/geniş; seçme ekranındaki
+  örnek `widget_preview.xml`). Alan adları üç yerde aynı kalsın; metni uygulama gönderir. Dokununca `com.sayfadefteri.app://kitap?id=…` o kitapta ana sayfayı açar.
+  Android'de denendi; iPhone'da ana ekranda GÖRÜLMEDİ (izinli simülatörde widget servisi `chronod` kapalı): TestFlight'ta bak.
 - Gizli bölümlerden söz eden metinlerin sade karşılığı `i18n.js` sonundaki `if (!FULL)` bloğunda.
 - Tasarımın kaynağı **`TASARIM-REHBERI.md`**: sakin zemin, renkli kartlar. **Rehberden tek fark (karar 24.12.2026, Mirza): ana/eylem rengi turuncu değil ikondaki yeşil** (`--accent`, üstüne krem yazı `--on-accent`); turuncu yalnız ayraç ve yıldızda (`--ribbon`). Çizimler `screens/art.js`.
 - Ekranın üstündeki renkli alana `data-top="#renk"` ver: saatin arkası ve simge rengi ona uyar (`main.js syncTop`, `themes.js paintTop`).
@@ -23,7 +27,7 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
 - `npm test` → vitest (lib/, premium, teklif kuralları)
 - `npm run build` → `dist/`
 - `npm run db:up` / `db:down` / `db:backup`, `npm run server` (hesap sunucusu, 8787), `npm run test:server`, `npm run e2e:sync` (iki telefon) → yerel PostgreSQL (Docker); kurallar `server/README.md`
-- `npm run testflight` → derler, arşivler, TestFlight'a yükler (`scripts/testflight.sh`; önce `CURRENT_PROJECT_VERSION`'ı artır; son yüklenen 8, 24.12.2026)
+- `npm run testflight` → derler, arşivler, TestFlight'a yükler (`scripts/testflight.sh`; önce `CURRENT_PROJECT_VERSION`'ı dört yerde artır (uygulama + widget); son yüklenen 8, 24.12.2026)
 - `npm run ios` / `npm run android` → derle + `cap sync` + Xcode/Android Studio
 - `npm run android:run` → sanal telefonu (`Sayfa_Pixel`, Android 16, Play Store'lu) açar, derler, kurar, başlatır; Android Studio gerekmez
   (Java 21 + `~/Library/Android/sdk`). Denenirken kullanıcının telefonuna dokunma, gerekirse geçici ikinci AVD kullan.
@@ -252,7 +256,7 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 ## Yol haritası (sırayla)
 1. Cihazda deneme (TestFlight), eklenti doğrulamaları
 2. App Store/Play ürünleri + RevenueCat
-3. Ana ekran widget'ı ve kilit ekranında sayaç (Live Activity) — Swift tarafı
+3. Kilit ekranında sayaç (Live Activity) — Swift tarafı; ana ekran widget'ı yapıldı
 4. Hesap + veritabanı + eşitleme: yerel PostgreSQL (Docker) + Node sunucusu, Supabase yok; plan `docs/superpowers/specs/2026-12-19-veritabani-giris-plan.md`.
    Beş adım da bitti (yalnız yerel). Yayın için kalanlar planın "Yayından önce" bölümünde. `VITE_API_URL` boşken hesap tamamen kapalı.
 5. Okuma eşi (ortak seri) — küçük bir sunucu gerekir

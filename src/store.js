@@ -143,8 +143,8 @@ export async function load() {
   return S;
 }
 
-/** Kayıttan sonra haber verilecekler (sync.js bağlanır; store ağ bilmez). */
-export const hooks = { saved: null };
+/** Kayıttan sonra haber verilecekler (sync.js ve widget.js bağlanır; store ağ bilmez). */
+export const hooks = { saved: null, widget: null };
 
 export function save() {
   if (S.sync) noteChanges(S);
@@ -154,6 +154,7 @@ export function save() {
   const P = Preferences();
   if (P) P.set({ key: KEY, value: j }).then(() => P.set({ key: STAMP, value: at })).catch(() => {});
   if (hooks.saved) hooks.saved();
+  if (hooks.widget) hooks.widget();
 }
 
 /** Bu telefondaki tüm verileri siler; hesap bağlıysa telefon hesaptan ayrılır, hesaptaki defter SİLİNMEZ. Dil ve satın alınmış Sayfa+ korunur (satın alım kullanıcı verisi değil, mağazanın kaydı). */

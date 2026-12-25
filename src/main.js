@@ -28,6 +28,7 @@ import * as settings from './screens/settings.js';
 import * as welcome from './screens/welcome.js';
 import { paintState, authView, authKey } from './screens/account.js';
 import { stage } from './access.js';
+import { startWidget, flushWidget } from './widget.js';
 import { watchBack, watchSwipeBack } from './back.js';
 import { readerOpen, closeReader } from './screens/legal.js';
 import './screens/recommend.js';
@@ -181,7 +182,8 @@ async function boot() {
     changed: () => { app.render(); if (FULL && S.remind.on) settings.scheduleReminder({ quiet: true }); },
     state: paintState
   });
-  watchBack(); watchSwipeBack();
+  watchBack(); watchSwipeBack(); startWidget();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushWidget(); });
   watchSystemTheme(() => { applyTheme(isPremium()); syncTop(); });
   // Sayfa kapanırken son durumu yaz (sayaç başlangıç zamanı zaten kayıtlı).
   window.addEventListener('pagehide', save);

@@ -35,6 +35,19 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- Ana ekran widget'ı: okunan kitap ve kaldığın sayfa -->
+        <receiver
+            android:name=".BookWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/book_widget" />
+        </receiver>
+
         <!-- Barkod ve sayfa tarama modelleri uygulamayla birlikte Google Play üzerinden iner -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

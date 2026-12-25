@@ -23,6 +23,12 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>com.sayfadefteri.app</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
 				<string>com.googleusercontent.apps.350637145150-6c8cluv3aclfad92t2u0go8j3kduaqqc</string>
 			</array>
 		</dict>

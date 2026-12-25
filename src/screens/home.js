@@ -8,6 +8,7 @@ import { haptic } from '../native.js';
 import { pageForm, spreadHtml, viewWidth } from './bookpage.js';
 import { setFilter } from './library.js';
 import { slabHeight } from '../lib/shelf.js';
+import { pickCurrent } from '../lib/widget.js';
 
 const MAX = 8;
 
@@ -17,13 +18,6 @@ export function heroBooks(books, currentId) {
   const cur = all.find((b) => b.id === currentId);
   return cur && all.indexOf(cur) >= MAX ? [cur, ...all.slice(0, MAX - 1)] : all.slice(0, MAX);
 }
-/** Seçili kitap artık okunmuyorsa: en son sayfası yazılan. */
-export function pickCurrent(books, currentId) {
-  const r = books.filter((b) => b.status === 'reading');
-  if (r.some((b) => b.id === currentId)) return currentId;
-  return r.length ? r.reduce((a, b) => ((b.pageAt || b.added || 0) > (a.pageAt || a.added || 0) ? b : a)).id : null;
-}
-
 const addBtn = () => `<button class="pbtn" data-act="add" aria-label="${esc(t('addBook'))}">${icon.plus}</button>`;
 function slide(b) {
   return `<article class="hero pal" style="${palStyle(paletteOf(b))}" data-id="${esc(b.id)}"><p class="over">${esc(t('nowReading'))}</p>${spreadHtml(b, 'h1')}</article>`;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Your page</string>
+    <string name="widget_about">The book you’re reading and the page you’re on.</string>
+    <string name="widget_empty">What are you reading?</string>
+    <string name="widget_add">Add book</string>
+    <string name="widget_at">You’re here</string>
+</resources>

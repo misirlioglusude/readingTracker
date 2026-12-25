@@ -1,6 +1,6 @@
 // `npx cap sync` bitince kendiliğinden çalışır (package.json capacitor:sync:after).
 // Google girişi iPhone'da uygulamaya "ters çevrilmiş istemci kimliği" adresiyle döner; adres Info.plist'te yoksa giriş uygulamayı çökertir.
-// Kimlik .env'den okunur; boşsa kayıt kaldırılır.
+// Kimlik .env'den okunur; boşsa kayıt kaldırılır. Uygulamanın kendi adresi (ana ekran widget'ı, src/lib/widget.js) her zaman yazılır.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadEnv } from '../server/env.mjs';
@@ -11,7 +11,8 @@ if (id && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)) { console.error('V
 if (existsSync(FILE)) {
   const old = readFileSync(FILE, 'utf8');
   const clean = old.replace(/\t<key>CFBundleURLTypes<\/key>\n\t<array>[\s\S]*?\n\t<\/array>\n/, '');
-  const part = id ? `\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>${id.split('.').reverse().join('.')}</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n` : '';
+  const schemes = ['com.sayfadefteri.app', ...(id ? [id.split('.').reverse().join('.')] : [])];
+  const part = `\t<key>CFBundleURLTypes</key>\n\t<array>\n${schemes.map((s) => `\t\t<dict>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>${s}</string>\n\t\t\t</array>\n\t\t</dict>\n`).join('')}\t</array>\n`;
   const text = clean.replace('\t<key>CFBundleVersion</key>', () => part + '\t<key>CFBundleVersion</key>');
-  if (text !== old) { writeFileSync(FILE, text); if (process.platform === 'darwin') execFileSync('plutil', ['-lint', '-s', FILE.pathname]); console.log('Info.plist: Google dönüş adresi güncellendi'); }
+  if (text !== old) { writeFileSync(FILE, text); if (process.platform === 'darwin') execFileSync('plutil', ['-lint', '-s', FILE.pathname]); console.log('Info.plist: uygulama ve Google dönüş adresleri güncellendi'); }
 }
