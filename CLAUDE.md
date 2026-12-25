@@ -12,6 +12,8 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
 - Nesneler (karar 24.12.2026, "kitap uygulaması gibi, özgün"): ana sayfada açık kitap `spreadHtml` (yaprak yığını `--r` ile kalınlaşır, kaydedince yaprak çevrilir),
   `pageForm`'da kitabın yan kenarında sürüklenen ayraç (`input type=range`; sürüklemek KAYDETMEZ, `preview` yalnız gösterir), okunacaklar yatık yığın,
   Kitaplık raf (`listHtml`: okunan kapağı öne, diğeri sırt; ölçüler `lib/shelf.js`, saf ve testli), kitap sayfasında damgalı okuma kartı.
+- **Raftan kitap alma** (`src/pull.js`, 25.12.2026): Kitaplık'ta `.bk`'ye dokununca kitap raftan çekilir, kapağını döner, sayfaları açılır,
+  sonra kitap sayfası gelir (~1 sn; yalnız raftan, ana sayfada yok). Beklemeden dokunmak hemen açar, geri tuşu rafa döndürür (`backStep` `pull`), "hareketi azalt"ta doğrudan açılır.
 - Kart kaydı `b.log = [{p, at}]` (`addNote`: gün başına tek satır, en çok 60; eşitlenir). Sayfayı yazan yeni yer hem `pageAt` hem `log` yazsın; okurken `noteLog(b)` kullan.
 - Sayfa kaydı oturum açmaz: `b.page` + `b.pageAt`; bildirimde "Geri al" (bitirme dahil). Kitap rengi `b.pal` kalıcıdır (`lib/palette.js paintBooks`), eşitlenir.
 - **Ana ekran widget'ı** (25.12.2026): okunan kitap + kaldığın sayfa. Bilgi `lib/widget.js` (saf, testli) → `src/widget.js` → yerel `BookWidget` eklentisi; çizim iOS

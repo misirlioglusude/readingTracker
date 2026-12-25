@@ -6,6 +6,10 @@ describe('Android geri tuşu', () => {
   it('açık pencere her ekranda önce kapanır', () => {
     for (const stage of ['intro', 'auth', 'setup', 'app']) expect(b({ stage, sheet: true, tab: 'stats', onbStep: 2 })).toBe('sheet');
   });
+  it('kitap raftan çekilirken geri: sayfa açılmaz, sekme değişmez', () => {
+    expect(b({ pull: true, tab: 'library' })).toBe('pull');
+    expect(swipeable('pull')).toBe(false);
+  });
   it('sekmeden Bugün’e, Bugün’den arka plana', () => {
     expect(b({ tab: 'stats' })).toBe('today');
     expect(b({ tab: 'today' })).toBe('minimize');

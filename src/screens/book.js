@@ -20,6 +20,7 @@ import { forgotHtml } from './today.js';
 import { sheetSession } from './session.js';
 import { refreshReminder } from './settings.js';
 import { bookPageHtml } from './bookpage.js';
+import { pullBook } from '../pull.js';
 import { FULL } from '../config.js';
 
 let current = null;
@@ -179,7 +180,11 @@ function sheetScanResult(lines) {
 }
 
 register({
-  openBook(el) { if (el.closest('#same')) clearDraft('add:'); sheetBook(el.dataset.id); },
+  openBook(el) {
+    if (el.closest('#same')) clearDraft('add:');
+    const id = el.dataset.id;
+    if (el.matches('.bk') && book(id)) pullBook(el, book(id), () => sheetBook(id)); else sheetBook(id);   // raftaki kitap çekilip açılır
+  },
   backToBook() { reopen(current); },
   quickQuote(el) {
     sheetQuickQuote(el.dataset.id);

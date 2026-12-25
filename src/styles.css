@@ -260,6 +260,26 @@ input[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .face .cover { box-shadow: 0 6px 14px rgba(20, 10, 4, .3); }
 .fmark { position: absolute; right: 18px; top: -15px; width: 13px; height: 16px; background: var(--ribbon); border-radius: 3px 3px 0 0; }   /* kapağın üstünden görünen ayraç ucu */
 .talker { position: absolute; left: 0; right: 0; top: calc(100% + 5px); height: 34px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 6px; background: var(--card); color: var(--ink); border: 1px solid var(--line2); font-size: 12px; font-weight: 900; white-space: nowrap; overflow: hidden; }
+
+/* Raftan kitap alma (src/pull.js): kapak, sırt ve sayfalardan üç boyutlu kutu. preserve-3d öğelerine opacity/overflow verme, düzleşir. */
+.pull { --paper: #fff8ec; position: fixed; inset: 0; z-index: 12; overflow: hidden; touch-action: none; }
+.pull.out { pointer-events: none; }
+.pull.out .pdim { display: none; }
+.pdim { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.pmove { position: absolute; will-change: transform; }
+.pbook, .pcover { position: absolute; inset: 0; transform-style: preserve-3d; }
+.pback, .ppage, .pleaf, .pinside, .pfront { position: absolute; inset: 0; border-radius: 6px 16px 16px 6px; }
+.pback { background: var(--p-accent, #3b1d10); box-shadow: 0 24px 50px rgba(20, 10, 4, .4); }
+.ppage, .pleaf { inset: 6px 7px 6px 0; border-radius: 3px 10px 10px 3px; transform-origin: left; background: linear-gradient(90deg, rgba(90, 50, 20, .28), transparent 22%), repeating-linear-gradient(transparent 0 19px, rgba(59, 29, 16, .14) 19px 22px) content-box, var(--paper); padding: 34px 26px; }
+.ppage { transform: translateZ(-3px); }
+.pmark { position: absolute; height: 62%; background: var(--ribbon); border-radius: 6px 6px 0 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 94%, 0 100%); transform: translateZ(-2px); }
+.pleaf { box-shadow: inset -1px 0 0 rgba(90, 50, 20, .2); }
+.pcover { transform-origin: left; }
+.pfront, .pinside { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pfront { inset: 0 auto auto 0; }
+.pfront .cover { box-shadow: none; }
+.pinside { transform: rotateY(180deg); background: linear-gradient(270deg, rgba(90, 50, 20, .28), transparent 20%) var(--paper); }
+.pspine { position: absolute; top: 0; height: 100%; transform-origin: right; transform: rotateY(-90deg); }
 .talker b { font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: -.03em; }
 .talker span { color: var(--mute); }
 .talker i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); }
