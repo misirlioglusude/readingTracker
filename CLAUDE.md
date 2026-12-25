@@ -33,7 +33,7 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
 - `npm test` → vitest (lib/, premium, teklif kuralları)
 - `npm run build` → `dist/`
 - `npm run db:up` / `db:down` / `db:backup`, `npm run server` (hesap sunucusu, 8787), `npm run test:server`, `npm run e2e:sync` (iki telefon) → yerel PostgreSQL (Docker); kurallar `server/README.md`
-- `npm run testflight` → derler, arşivler, TestFlight'a yükler (`scripts/testflight.sh`; önce `CURRENT_PROJECT_VERSION`'ı dört yerde artır (uygulama + widget); son yüklenen 8, 24.12.2026)
+- `npm run testflight` → derler, arşivler, TestFlight'a yükler (`scripts/testflight.sh`; önce `CURRENT_PROJECT_VERSION`'ı dört yerde artır (uygulama + widget); son yüklenen 9, 25.12.2026)
 - `npm run ios` / `npm run android` → derle + `cap sync` + Xcode/Android Studio
 - `npm run android:run` → sanal telefonu (`Sayfa_Pixel`, Android 16, Play Store'lu) açar, derler, kurar, başlatır; Android Studio gerekmez
   (Java 21 + `~/Library/Android/sdk`). Denenirken kullanıcının telefonuna dokunma, gerekirse geçici ikinci AVD kullan.
