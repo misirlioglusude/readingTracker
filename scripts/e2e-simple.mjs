@@ -102,7 +102,7 @@ async function run() {
   const cups = [await smoke()];
   for (let i = 0; i < 3; i++) { await page.click('.mug'); await page.waitForTimeout(i < 2 ? 3000 : 2300); cups.push(await smoke()); }
   check('kahve: iki yudumda biter, üçüncü dokunuşta dolar', cups.join() === '2,1,0,2', cups.join());
-  const view = () => page.evaluate(() => [document.querySelectorAll('.sipview').length, document.querySelector('.mug').style.opacity].join());
+  const view = () => page.evaluate(() => [document.querySelectorAll('.closeup').length, document.querySelector('.mug').style.opacity].join());
   await page.click('.mug'); await page.waitForTimeout(500); const seen = await view();
   await page.evaluate(async () => (await import('/src/back.js')).goBack());
   check('fincan yaklaşır; geri tuşu rafına döndürür, sekme değişmez', seen === '1,0' && await view() === '0,' && await page.isVisible('#libq'), seen + ' → ' + await view());
@@ -137,6 +137,15 @@ async function run() {
   await tap('.quick[data-act=goodreadsGuide]');
   await page.setInputFiles('#grFile', { name: 'g.csv', mimeType: 'text/csv', buffer: Buffer.from(GR) }); await page.waitForSelector('[data-act=goodreadsDone]'); await tap('[data-act=goodreadsDone]'); await page.waitForTimeout(900);
   check('Goodreads aktarımı, ardından teklif çıkmaz', (await S(page)).books.length === 3 && !(await page.evaluate(() => document.getElementById('sheet').classList.contains('on'))));
+
+  // Raftaki bitki (sırtı dönük kitapların rafında)
+  await tap('[data-tab=library]'); await page.fill('#libq', ''); await page.waitForTimeout(150);
+  const plant = async (ms) => { if (ms) { await page.click('[data-act=tendPlant]'); await page.waitForTimeout(ms); } return page.evaluate(() => [document.querySelector('[data-act=tendPlant]').dataset.stage, document.querySelectorAll('[data-act=tendPlant] svg > g').length, document.querySelectorAll('.closeup').length].join()); };
+  const grown = [await plant(), await plant(700), await page.waitForTimeout(2500).then(() => plant()), await plant(3200)];
+  check('bitki: sulanınca uzar', grown.join(' ') === '0,1,0 1,4,1 1,4,0 2,4,0', grown.join(' '));
+  await page.reload(); await page.waitForSelector('[data-tab=library]'); await page.click('[data-tab=library]'); await page.waitForTimeout(300);
+  check('bitkinin boyu kapat-açta durur', await plant() === '2,4,0', await plant());
+  check('üçüncü dokunuş budar', await plant(3200) === '0,1,0', await plant());
   check('JS hatası yok', !errors.length, errors.join(' | '));
   await ctx.close();
 

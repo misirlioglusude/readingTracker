@@ -16,6 +16,8 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
   sonra kitap sayfası gelir (~1 sn; yalnız raftan, ana sayfada yok). Beklemeden dokunmak hemen açar, geri tuşu rafa döndürür (`backStep` `pull`), "hareketi azalt"ta doğrudan açılır.
 - **Kahve fincanı** (`src/mug.js`, 25.12.2026): raftaki fincana dokununca fincan ekrana yaklaşır, eğilir, içi görünür ve kahve azalır (içen kullanıcının gözünden; çizim açıdan hesaplanır, `lib/cup.js`, saf ve testli); iki yudumda biter, üçüncü dokunuşta cezveyle dolar. Yalnız süs:
   kayıt tutmaz, uyarı/yazı çıkarmaz (karar, Mirza: "fal" gibi bir işlev istenmedi, yalnız animasyon).
+- **Bitki** (`src/plant.js`, 25.12.2026): son raftaki bitkiye dokununca yaklaşır, sulanır ve dalları uzar; iki sulamadan sonraki dokunuşta makas budar. Dallar `lib/plant.js` (saf, testli;
+  en uzun hâli raf boyunu aşmaz, yoksa kesilir). Boyu yalnız telefonda (`sayfa.plant`). Yaklaşma, dönüş, dokununca kapanma ve geri tuşu fincanla ortak: `src/closeup.js`; yeni eşya eklersen onu kullan.
 - Kart kaydı `b.log = [{p, at}]` (`addNote`: gün başına tek satır, en çok 60; eşitlenir). Sayfayı yazan yeni yer hem `pageAt` hem `log` yazsın; okurken `noteLog(b)` kullan.
 - Sayfa kaydı oturum açmaz: `b.page` + `b.pageAt`; bildirimde "Geri al" (bitirme dahil). Kitap rengi `b.pal` kalıcıdır (`lib/palette.js paintBooks`), eşitlenir.
 - **Ana ekran widget'ı** (25.12.2026): okunan kitap + kaldığın sayfa. Bilgi `lib/widget.js` (saf, testli) → `src/widget.js` → yerel `BookWidget` eklentisi; çizim iOS

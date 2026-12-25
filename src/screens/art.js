@@ -28,8 +28,9 @@ export const markArt = (c, bit = PAPER) => svg(`${bits(bit)}${front(66, 26, 170,
 export const rowArt = (c, bit = PAPER) => svg(`${bits(bit)}${front(16, 96, 112, 164, -10, c[0], c[3])}${front(172, 40, 108, 158, 9, c[1], c[4])}${front(94, 156, 124, 182, 2, c[2], c[0])}`);
 
 /** Raftaki eşyalar: rafın boş kalan ucunda durur (kitap paletinin renkleriyle). */
-export const plantArt = `<svg width="78" height="128" viewBox="0 0 78 128" aria-hidden="true"><g fill="#1e7553"><path d="M38 84C36 52 22 34 6 30c-2 26 10 46 32 54z"/><path d="M40 84c0-34 14-54 32-60 4 28-8 50-32 60z"/></g><path d="M39 88C28 58 30 28 40 4c12 24 12 56-1 84z" fill="#2f7075"/>
-  <path d="M39 86C36 60 37 40 40 22" stroke="#fff6de" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M15 82h48l-6 46H21z" fill="#e2402d"/><rect x="11" y="78" width="56" height="13" rx="4" fill="#3b0604"/></svg>`;
+/** Bitki iki parça: dipteki yapraklar ve saksı; uzayan dallar (src/plant.js) yaprakların arkasında, saksının üstünde durur. */
+export const plantArt = `<g fill="#1e7553"><path d="M38 84C36 52 22 34 6 30c-2 26 10 46 32 54z"/><path d="M40 84c0-34 14-54 32-60 4 28-8 50-32 60z"/></g><path d="M39 88C28 58 30 28 40 4c12 24 12 56-1 84z" fill="#2f7075"/><path d="M39 86C36 60 37 40 40 22" stroke="#fff6de" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+export const plantPot = `<path d="M15 82h48l-6 46H21z" fill="#e2402d"/><rect x="11" y="78" width="56" height="13" rx="4" fill="#3b0604"/>`;
 /** Parçaları src/mug.js oynatır: duman (s1, s2), akış, damlalar, fincan (mbody), cezve. */
 export const mugArt = `<svg width="78" height="92" viewBox="0 0 78 92" aria-hidden="true"><g fill="none" stroke="#b5a598" stroke-width="4" stroke-linecap="round" stroke-opacity=".7"><path class="s1" d="M22 28c-6-8 6-12 0-21"/><path class="s2" d="M39 28c-6-8 6-12 0-21"/></g>
   <rect class="pour" x="28" y="8" width="5" height="34" rx="2.5" fill="#5a2f1a"/><circle class="d1" cx="25" cy="37" r="3" fill="#5a2f1a"/><circle class="d2" cx="37" cy="37" r="2.5" fill="#5a2f1a"/>

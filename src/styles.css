@@ -248,8 +248,8 @@ input[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .plank { list-style: none; margin: 0; padding: 0 8px; display: flex; align-items: flex-end; gap: 3px; min-height: 178px; border-bottom: 12px solid var(--shelf); border-radius: 0 0 5px 5px; box-shadow: 0 3px 0 color-mix(in srgb, var(--shelf) 72%, #4a2600); content-visibility: auto; contain-intrinsic-size: auto 228px; }
 .plank .decor { margin-left: auto; padding-right: 14px; }
 .plank li { flex: none; display: flex; }
-.mug { display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* kahve fincanı (src/mug.js); imleç: iOS süs öğesinde dokunuşu ancak böyle iletir */
-.mug svg { display: block; overflow: visible; }
+.toy { display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* raftaki fincan ve bitki (src/mug.js, src/plant.js); imleç: iOS süs öğesinde dokunuşu ancak böyle iletir */
+.toy svg { display: block; overflow: visible; }
 .mug .mbody { transform-origin: 31px 92px; }
 .mug .pour, .mug .d1, .mug .d2, .mug .cezve, .mug:not([data-sips="0"]) .s2, .mug[data-sips="2"] .s1 { opacity: 0; }
 .bk { position: relative; border: 0; padding: 0; background: none; transition: transform .16s; }
@@ -269,7 +269,7 @@ input[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .pull { --paper: #fff8ec; position: fixed; inset: 0; z-index: 12; overflow: hidden; touch-action: none; }
 .pull.out { pointer-events: none; }
 .pull.out .pdim { display: none; }
-.sipview svg { position: absolute; inset: 0; }   /* yaklaşan fincan (src/mug.js) */
+.closeup svg { position: absolute; inset: 0; }   /* yaklaşan fincan ya da bitki (src/closeup.js) */
 .pdim { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
 .pmove { position: absolute; will-change: transform; }
 .pbook, .pcover { position: absolute; inset: 0; transform-style: preserve-3d; }

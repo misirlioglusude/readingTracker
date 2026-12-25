@@ -13,8 +13,8 @@ import { timerBusy } from '../lib/timer.js';
 import { limited } from '../access.js';
 import { findSame } from '../lib/duplicate.js';
 import { checkPage } from '../lib/validate.js';
-import { plantArt } from './art.js';
 import { mugHtml } from '../mug.js';
+import { plantHtml } from '../plant.js';
 import { spineOf, packRows } from '../lib/shelf.js';
 import { newBook, searchLibrary, sortLibrary, SORTS } from '../lib/library.js';
 
@@ -47,7 +47,7 @@ export function listHtml(arr) {
   const faces = packRows(face, w, () => 96, 14), spines = packRows(rest, w, (b) => spineOf(b).w);
   // Son rafta yer kaldıysa bir eşya durur (süs; ekran okuyucu görmez)
   const decor = (r, all, widthOf, gap, art) => (r === all[all.length - 1] && w - r.reduce((s, b) => s + widthOf(b) + gap, 0) > 92 ? `<li class="decor" aria-hidden="true">${art}</li>` : '');
-  return `<div class="shelves">${faces.map((r) => row(r.map(faceHtml).join('') + decor(r, faces, () => 96, 14, mugHtml()), ' faces')).join('')}${spines.map((r) => row(r.map(spineHtml).join('') + decor(r, spines, (b) => spineOf(b).w, 3, plantArt))).join('')}</div>`;
+  return `<div class="shelves">${faces.map((r) => row(r.map(faceHtml).join('') + decor(r, faces, () => 96, 14, mugHtml()), ' faces')).join('')}${spines.map((r) => row(r.map(spineHtml).join('') + decor(r, spines, (b) => spineOf(b).w, 3, plantHtml()))).join('')}</div>`;
 }
 
 /** Ana sayfadaki "Tümü": Kitaplık o durumla açılır. */
