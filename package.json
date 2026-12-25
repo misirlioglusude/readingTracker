@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "cap:sync": "npm run build && npx cap sync",
+    "fps": "node scripts/fps.mjs",
     "android:run": "sh scripts/android.sh",
     "ios": "npm run cap:sync && npx cap open ios",
     "android": "npm run cap:sync && npx cap open android",

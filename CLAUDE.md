@@ -51,6 +51,8 @@ bölümlerle ilgili kurallar `FULL` açılınca geçerlidir. Gizli bölümü sil
   (PDF: pdfjs-dist, yalnız derlemede; taranmış PDF'te metin yoksa hata verir, metin tanıma yok).
 - `node scripts/catalog/pg-pick.mjs [adet]` → Gutenberg'in en çok indirilenlerinden uygun İngilizce kitapları `scripts/catalog/pg-auto.json`'a seçer
   (herkes ≤1955 ölmüş, ölüm yılı bilinmeyen yok, cilt/bütün eserler/başvuru kitabı yok; `BLOCK` elle çıkarılanlar). Girdi `.catalog-cache/pgmeta/`.
+- `npm run fps` → akıcılık ölçümü (`scripts/fps.mjs`, sahneler `fps-page.js`): yavaşlatılmış işlemcide 27 ve 600 kitapla her animasyon, sekme, arama. `--serve` iPhone Safari'sinde,
+  `--cdp` Android uygulamasında aynı sahneleri oynar. Sanal Android'i `-gpu host` ile aç (penceresiz açılınca işlemciyle çizer, 20 fps görünür); `denetim` satırı düşükse suç cihazda.
 - `npm run shots -- --out screenshots/tur4` (gizli bölümler için başına `VITE_FULL=1`) → her ekran × 360/390 px × açık/gece × TR/EN (`scripts/shots.mjs`),
   çentik taklidiyle; yatay taşma, kesik kapak başlığı, çakışan dokunma alanı ve JS hatası varsa çıkış kodu 1.
   Seçenekler: `--only today,book --lang tr --width 360 --theme night`. Yeni ekran eklerken `SC` listesine senaryo ekle.
@@ -178,6 +180,8 @@ Bu tutarlar GEÇİCİ (49,99 / 299,99 / 699,99 ₺); mağaza ürünleri AYNI tut
 - Alttan açılan sayfayı aynı içerikle yeniden çizerken `openSheet(html, { key })` ver: kaydırma, kapak ve odak korunur, pencere
   kapanıp açılmış gibi görünmez (`keepFields`: yarım yazılar da). Bir dokunuşta bir sayfayı kapatıp başkasını AÇMA: kitap
   sayfasında "Bitti" aynı sayfada kalır, kutlama kartı oradaki "Kart olarak paylaş" düğmesiyle açılır (sayaçtan bitince kendiliğinden).
+- iPhone açılışı: web motoru açılana kadar `LaunchScreen` görseli üstte durur (`AppViewController`, `BookWidgetPlugin.swift`); görsel küçük ve ortada, zemin `SplashBg`. `Intl` biçimlendiricisini
+  döngüde kurma (pahalı; `fmtDate` saklar): 600 kitapta sekme ve arama bundan takılıyordu.
 - Bekleme: 300 ms'yi aşabilen her işte `loaderHtml(metin)` (sayfaları çevrilen defter) ya da düğmede `whileBusy(btn, iş)`. "…" yazma.
   Açılışta `index.html` `#boot` görünür, `boot()` kaldırır. iOS açılış görseli `Splash.imageset` (açık/koyu) aynı zeminde.
 - Alt menü yüzen, opak hap (`.nav`): açık sekme yeşil ve yazılı, diğerleri yalnız ikon. Yeri `--nav-b` / `--nav-h`; altına sabitlenen öğeler `--above-nav` kullanır. `renderNav` düğmeleri yeniden çizmez (geçiş görünsün).

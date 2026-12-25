@@ -26,4 +26,28 @@ class AppViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(BookWidgetPlugin())
     }
+
+    private var cover: UIView?
+    private var loading: NSKeyValueObservation?
+
+    /// Web motoru açılırken boş ekran görünmesin: açılış görseli, sayfa yüklenene kadar üstte durur.
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        guard let v = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view else { return }
+        v.frame = view.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(v)
+        cover = v
+        loading = webView?.observe(\.estimatedProgress) { [weak self] web, _ in
+            if web.estimatedProgress >= 1 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self?.uncover() } }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.uncover() }   // sayfa hiç yüklenmese de ekran kilitli kalmasın
+    }
+
+    private func uncover() {
+        loading = nil
+        guard let v = cover else { return }
+        cover = nil
+        UIView.animate(withDuration: 0.15, animations: { v.alpha = 0 }, completion: { _ in v.removeFromSuperview() })
+    }
 }

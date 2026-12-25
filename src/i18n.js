@@ -414,8 +414,10 @@ export function t(key, vars) {
 
 export const locale = () => (S.lang === 'tr' ? 'tr-TR' : 'en-US');
 
+const dateFormats = {};   // biçimlendiriciyi kurmak pahalı: her kitapta yeniden kurulunca kalabalık kitaplık takılıyordu
 /** Uygulamadaki TEK tarih biçimi. TR: 06.12.2026 · EN: Dec 6, 2026. Tarih gösterirken hep bunu kullan. */
 export function fmtDate(d) {
-  const o = S.lang === 'tr' ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
-  return new Date(d).toLocaleDateString(locale(), o);
+  const x = new Date(d), k = S.lang + new Date().getTimezoneOffset();   // yolculukta saat dilimi değişirse yeniden kurulur
+  if (isNaN(x)) return 'Invalid Date';
+  return (dateFormats[k] ||= new Intl.DateTimeFormat(locale(), S.lang === 'tr' ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })).format(x);
 }
